@@ -7,6 +7,8 @@ export const env = {
     '',
   tenorKey: process.env.EXPO_PUBLIC_TENOR_KEY ?? '',
   geminiKey: process.env.EXPO_PUBLIC_GEMINI_KEY ?? '',
+  // Public by design — uploads are signed server-side; the secret never ships in the app.
+  cloudinaryCloudName: process.env.EXPO_PUBLIC_CLOUDINARY_CLOUD_NAME ?? 'dxbpb73i3',
 };
 
 export function assertEnv() {

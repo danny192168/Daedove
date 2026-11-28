@@ -1,11 +1,10 @@
 import React, { useEffect } from 'react';
-import { Tabs } from 'expo-router';
+import { Tabs, router } from 'expo-router';
 import { View, Pressable } from 'react-native';
 import { useTheme } from '@/design/theme';
 import { Text } from '@/ui/Text';
 import { Hairline } from '@/ui/Hairline';
 import { supabase } from '@/lib/supabase';
-import { router } from 'expo-router';
 
 const TABS = [
   { name: 'chats', label: 'Chats' },

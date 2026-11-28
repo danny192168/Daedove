@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable as RNPressable, Platform, type ViewStyle } from 'react-native';
+import { Pressable as RNPressable, type ViewStyle } from 'react-native';
 import * as Haptics from 'expo-haptics';
 
 type Props = React.ComponentProps<typeof RNPressable> & {
