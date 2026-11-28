@@ -1,9 +1,8 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, TextInput, ActivityIndicator, Pressable } from 'react-native';
 import { Screen } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
 import { Box } from '@/ui/Box';
-import { Button } from '@/ui/Button';
 import { Avatar } from '@/ui/Avatar';
 import { useTheme } from '@/design/theme';
 import { supabase } from '@/lib/supabase';
@@ -11,6 +10,8 @@ import {
   searchProfiles, getContactStatus, sendRequest, acceptRequest, declineRequest,
   listIncomingRequests, type ProfileHit, type ContactStatus, type IncomingRequest,
 } from '@/lib/contacts';
+import { router } from 'expo-router';
+import { getOrCreateDirectConversation } from '@/lib/chat';
 
 export default function People() {
   const t = useTheme();
@@ -38,8 +39,8 @@ export default function People() {
   // Debounced search
   useEffect(() => {
     if (!me) return;
-    if (q.trim().length < 2) { setResults([]); return; }
-    setSearching(true);
+    if (q.trim().length < 2) return;
+    void Promise.resolve().then(() => setSearching(true));
     const timer = setTimeout(async () => {
       try {
         const hits = await searchProfiles(q, me);
@@ -60,16 +61,12 @@ export default function People() {
     return () => clearTimeout(timer);
   }, [q, me]);
 
-  const refreshIncoming = useCallback(async () => {
-    try { setIncoming(await listIncomingRequests()); } catch {}
-  }, []);
-
   async function connect(id: string) {
     setBusy((b) => ({ ...b, [id]: true }));
     try {
       await sendRequest(id);
       setStatusMap((m) => ({ ...m, [id]: 'pending_out' }));
-    } catch (e: any) {
+    } catch {
       // ignore; status stays
     } finally {
       setBusy((b) => ({ ...b, [id]: false }));
@@ -186,9 +183,15 @@ export default function People() {
                     <Text variant="caption" color={t.colors.onAccent}>Accept</Text>
                   </Pressable>
                 ) : st === 'accepted' ? (
-                  <View style={{ paddingHorizontal: 14, paddingVertical: 6, borderRadius: 6, borderWidth: 1, borderColor: t.colors.hairline }}>
-                    <Text variant="caption" color={t.colors.success}>Connected</Text>
-                  </View>
+                  <Pressable onPress={async () => {
+                    try {
+                      const cid = await getOrCreateDirectConversation(p.id);
+                      router.push(`/(app)/chats?id=${cid}`);
+                    } catch {}
+                  }} disabled={busy[p.id]}
+                    style={{ paddingHorizontal: 14, paddingVertical: 6, borderRadius: 6, backgroundColor: t.colors.accent }}>
+                    <Text variant="caption" color={t.colors.onAccent}>Message</Text>
+                  </Pressable>
                 ) : (
                   <View style={{ paddingHorizontal: 14, paddingVertical: 6, borderRadius: 6, borderWidth: 1, borderColor: t.colors.hairline }}>
                     <Text variant="caption" color={t.colors.textTertiary}>Declined</Text>
