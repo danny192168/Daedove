@@ -1,33 +1,36 @@
 {
   "expo": {
     "name": "Daedove",
-    "slug": "Daedove",
+    "slug": "daedove",
     "version": "1.0.0",
     "orientation": "portrait",
+    "scheme": "daedove",
+    "userInterfaceStyle": "automatic",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
-    "ios": {
-      "supportsTablet": true
-    },
-    "android": {
-      "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png"
-      },
-      "predictiveBackGestureEnabled": false
-    },
-    "web": {
-      "favicon": "./assets/favicon.png"
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#EDE9E1"
     },
     "plugins": [
       "expo-router",
-      "expo-web-browser",
-      "expo-secure-store",
+      ["expo-splash-screen", { "backgroundColor": "#EDE9E1" }],
       "expo-font",
-      "expo-splash-screen",
+      "expo-secure-store",
+      "expo-web-browser",
       "expo-image"
-    ]
+    ],
+    "experiments": { "typedRoutes": true },
+    "android": {
+      "package": "com.daedove.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#EDE9E1",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": true
+    },
+    "ios": { "supportsTablet": true },
+    "web": { "bundler": "metro", "favicon": "./assets/favicon.png" }
   }
 }

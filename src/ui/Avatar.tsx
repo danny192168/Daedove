@@ -1,0 +1,60 @@
+import React from 'react';
+import { View } from 'react-native';
+import { Image } from 'expo-image';
+import { Text } from './Text';
+import { useTheme } from '@/design/theme';
+
+type Props = {
+  seed: string;
+  url?: string | null;
+  size?: number;
+  radius?: number;
+};
+
+// DiceBear cats — CC0, free, no API key. PNG endpoint renders like a normal image.
+export function dicebearUrl(seed: string, size = 128) {
+  const bg = seedHashColor(seed);
+  return `https://api.dicebear.com/9.x/cats/png?seed=${encodeURIComponent(seed)}&size=${size}&backgroundColor=${bg}`;
+}
+
+function seedHashColor(seed: string) {
+  const palette = ['b6e3f4', 'c0aede', 'd1d4f9', 'ffd5dc', 'ffdfbf', 'a9c0b0', 'e8ce8e'];
+  let h = 0;
+  for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
+  return palette[h % palette.length];
+}
+
+export function Avatar({ seed, url, size = 40, radius = size / 2 }: Props) {
+  const t = useTheme();
+  const src = url || dicebearUrl(seed, size * 2);
+  return (
+    <View
+      style={{
+        width: size, height: size, borderRadius: radius, overflow: 'hidden',
+        backgroundColor: t.colors.surfaceSunk,
+      }}
+    >
+      <Image
+        source={{ uri: src }}
+        style={{ width: size, height: size }}
+        contentFit="cover"
+        transition={120}
+      />
+    </View>
+  );
+}
+
+export function InitialsAvatar({ name, size = 40 }: { name: string; size?: number }) {
+  const t = useTheme();
+  const initials = name.trim().split(/\s+/).slice(0, 2).map((s) => s[0]?.toUpperCase() ?? '').join('');
+  return (
+    <View
+      style={{
+        width: size, height: size, borderRadius: size / 2,
+        backgroundColor: t.colors.accentTint, alignItems: 'center', justifyContent: 'center',
+      }}
+    >
+      <Text variant="title" color={t.colors.accent}>{initials || '?'}</Text>
+    </View>
+  );
+}
