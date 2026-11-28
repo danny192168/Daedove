@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
-import { View, Text as RNText } from 'react-native';
+import { View } from 'react-native';
+import { router } from 'expo-router';
 import { Screen } from '@/ui/Screen';
 import { Box } from '@/ui/Box';
 import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
 import { Avatar } from '@/ui/Avatar';
-import { redirectUri, signInWithGoogle } from '@/lib/auth';
+import { signInWithGoogle } from '@/lib/auth';
 import { useTheme } from '@/design/theme';
 
 export default function SignIn() {
@@ -18,6 +19,7 @@ export default function SignIn() {
     setError(null);
     try {
       await signInWithGoogle();
+      router.replace('/');
     } catch (e: any) {
       setError(e?.message ?? 'Sign-in failed');
     } finally {
@@ -46,15 +48,6 @@ export default function SignIn() {
 
         <Text variant="micro" color={t.colors.textTertiary} style={{ marginTop: 32, textAlign: 'center' }}>
           By continuing you agree to our terms. Your data stays yours.
-        </Text>
-
-        <Text
-          variant="micro"
-          color={t.colors.textTertiary}
-          selectable
-          style={{ marginTop: 16, textAlign: 'center', opacity: 0.6 }}
-        >
-          {redirectUri}
         </Text>
       </View>
     </Screen>
