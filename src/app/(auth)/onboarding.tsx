@@ -50,10 +50,10 @@ export default function Onboarding() {
 
   // Debounced handle availability check
   useEffect(() => {
-    if (!handle) { setHandleStatus('idle'); return; }
+    if (!handle) { void Promise.resolve().then(() => setHandleStatus('idle')); return; }
     const vErr = validateHandle(handle);
-    if (vErr) { setHandleStatus('invalid'); return; }
-    setHandleStatus('checking');
+    if (vErr) { void Promise.resolve().then(() => setHandleStatus('invalid')); return; }
+    void Promise.resolve().then(() => setHandleStatus('checking'));
     const timer = setTimeout(async () => {
       try {
         const ok = await isHandleAvailable(handle, profile?.id);
