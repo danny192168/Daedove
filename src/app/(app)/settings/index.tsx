@@ -6,8 +6,7 @@ import { Text } from '@/ui/Text';
 import { Box } from '@/ui/Box';
 import { Button } from '@/ui/Button';
 import { Avatar } from '@/ui/Avatar';
-import { useTheme } from '@/design/theme';
-import { useThemeStore } from '@/design/theme';
+import { useTheme, useThemeStore } from '@/design/theme';
 import { signOut } from '@/lib/auth';
 import { getMyProfile, type Profile } from '@/lib/profile';
 
