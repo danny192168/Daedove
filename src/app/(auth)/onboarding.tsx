@@ -3,10 +3,9 @@ import { View, TextInput, Pressable, ActivityIndicator, Alert } from 'react-nati
 import { router } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { Screen } from '@/ui/Screen';
-import { Box } from '@/ui/Box';
 import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
-import { Avatar, dicebearUrl } from '@/ui/Avatar';
+import { Avatar } from '@/ui/Avatar';
 import { useTheme } from '@/design/theme';
 import {
   getMyProfile, updateMyProfile, validateHandle, isHandleAvailable,

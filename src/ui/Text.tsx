@@ -1,5 +1,5 @@
 import React from 'react';
-import { Text as RNText, type TextStyle } from 'react-native';
+import { Text as RNText } from 'react-native';
 import { useTheme } from '@/design/theme';
 import { type as typeTokens } from '@/design/tokens';
 

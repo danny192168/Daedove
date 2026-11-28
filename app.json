@@ -14,13 +14,21 @@
     },
     "plugins": [
       "expo-router",
-      ["expo-splash-screen", { "backgroundColor": "#EDE9E1" }],
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#EDE9E1"
+        }
+      ],
       "expo-font",
       "expo-secure-store",
       "expo-web-browser",
-      "expo-image"
+      "expo-image",
+      "expo-video"
     ],
-    "experiments": { "typedRoutes": true },
+    "experiments": {
+      "typedRoutes": true
+    },
     "android": {
       "package": "com.daedove.app",
       "adaptiveIcon": {
@@ -30,7 +38,12 @@
       },
       "predictiveBackGestureEnabled": true
     },
-    "ios": { "supportsTablet": true },
-    "web": { "bundler": "metro", "favicon": "./assets/favicon.png" }
+    "ios": {
+      "supportsTablet": true
+    },
+    "web": {
+      "bundler": "metro",
+      "favicon": "./assets/favicon.png"
+    }
   }
 }

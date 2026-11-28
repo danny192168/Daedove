@@ -180,3 +180,90 @@ export function subscribeToConversations(onUpdate: () => void) {
     .subscribe();
   return () => { supabase.removeChannel(channel); };
 }
+
+export async function searchMessages(convId: string, query: string, limit = 30): Promise<Message[]> {
+  const escaped = query.replace(/[\\%_]/g, '\\$&');
+  const { data, error } = await supabase
+    .from('messages')
+    .select('*')
+    .eq('conversation_id', convId)
+    .is('deleted_at', null)
+    .ilike('body', `%${escaped}%`)
+    .order('seq', { ascending: false })
+    .limit(limit);
+  if (error) throw error;
+  return ((data ?? []) as Message[]).reverse();
+}
+
+export type ReactionSummary = { emoji: string; count: number; mine: boolean };
+
+export async function listReactions(convId: string): Promise<Record<string, ReactionSummary[]>> {
+  const { data: msgs, error: mErr } = await supabase
+    .from('messages')
+    .select('id')
+    .eq('conversation_id', convId);
+  if (mErr) throw mErr;
+  const ids = (msgs ?? []).map((m) => m.id);
+  if (!ids.length) return {};
+
+  const { data: { user } } = await supabase.auth.getUser();
+  const { data, error } = await supabase
+    .from('message_reactions')
+    .select('message_id,user_id,emoji')
+    .in('message_id', ids);
+  if (error) throw error;
+
+  const grouped: Record<string, Record<string, ReactionSummary>> = {};
+  for (const r of data ?? []) {
+    if (!grouped[r.message_id]) grouped[r.message_id] = {};
+    const current = grouped[r.message_id][r.emoji] ?? {
+      emoji: r.emoji,
+      count: 0,
+      mine: false,
+    };
+    current.count += 1;
+    if (r.user_id === user?.id) current.mine = true;
+    grouped[r.message_id][r.emoji] = current;
+  }
+  return Object.fromEntries(
+    Object.entries(grouped).map(([id, byEmoji]) => [id, Object.values(byEmoji)])
+  );
+}
+
+export async function toggleReaction(messageId: string, emoji: string): Promise<void> {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error('Not signed in');
+  const { data: existing } = await supabase
+    .from('message_reactions')
+    .select('user_id')
+    .eq('message_id', messageId)
+    .eq('emoji', emoji)
+    .eq('user_id', user.id)
+    .maybeSingle();
+  if (existing) {
+    const { error } = await supabase
+      .from('message_reactions')
+      .delete()
+      .eq('message_id', messageId)
+      .eq('emoji', emoji)
+      .eq('user_id', user.id);
+    if (error) throw error;
+  } else {
+    const { error } = await supabase
+      .from('message_reactions')
+      .insert({ message_id: messageId, user_id: user.id, emoji });
+    if (error) throw error;
+  }
+}
+
+export function subscribeToReactions(convId: string, onChange: () => void) {
+  const channel = supabase
+    .channel(`reactions:${convId}`)
+    .on(
+      'postgres_changes',
+      { event: '*', schema: 'public', table: 'message_reactions' },
+      () => onChange()
+    )
+    .subscribe();
+  return () => { supabase.removeChannel(channel); };
+}
