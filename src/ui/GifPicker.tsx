@@ -134,6 +134,10 @@ export function GifPicker({ visible, onClose, onSelect }: Props) {
             }
           />
         )}
+
+        <View style={{ paddingVertical: 8, alignItems: 'center' }}>
+          <Text variant="micro" color={t.colors.textTertiary}>Powered by GIPHY</Text>
+        </View>
       </KeyboardAvoidingView>
     </Modal>
   );
