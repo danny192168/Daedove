@@ -32,11 +32,13 @@ export default function AppLayout() {
           <View style={{ flexDirection: 'row', height: 56, alignItems: 'center' }}>
             {state.routes.map((route, i) => {
               const focused = state.index === i;
-              const tab = TABS.find((x) => x.name === route.name);
+              const tab = TABS.find((x) => route.name.split('/')[0] === x.name);
               if (!tab) return null;
               return (
                 <Pressable
                   key={route.key}
+                  accessibilityRole="button"
+                  accessibilityState={focused ? { selected: true } : {}}
                   onPress={() => navigateToTab(route.key)}
                   style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2 }}
                 >
