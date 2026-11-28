@@ -167,12 +167,13 @@ export async function sendPickedMedia(convId: string, media: PickedMedia): Promi
 }
 
 export async function searchGifs(query: string): Promise<GifResult[]> {
-  if (!env.tenorKey) throw new Error('GIF search is not configured.');
+  if (!env.gifKey) throw new Error('Add EXPO_PUBLIC_GIF_KEY to .env.local to enable GIFs.');
   const q = query.trim();
   if (!q) return [];
-  const url = `https://tenor.googleapis.com/v2/search?q=${encodeURIComponent(q)}&key=${encodeURIComponent(
-    env.tenorKey
-  )}&limit=16&media_filter=gif,tinygif`;
+  // GIPHY exposes a Tenor-compatible /v2/search, so the response shape stays the same.
+  const url = `https://api.giphy.com/v2/search?q=${encodeURIComponent(q)}&key=${encodeURIComponent(
+    env.gifKey
+  )}&client_key=daedove&limit=16&media_filter=gif,tinygif`;
   const res = await fetch(url);
   if (!res.ok) throw new Error('GIF search failed. Try again.');
   const json = await res.json();
@@ -201,8 +202,8 @@ export async function sendGifMessage(convId: string, gif: GifResult): Promise<Me
       kind: 'gif',
       body: null,
       metadata: {
-        provider: 'tenor',
-        tenor_id: gif.id,
+        provider: 'giphy',
+        giphy_id: gif.id,
         title: gif.title,
         url: gif.url,
         preview_url: gif.previewUrl,
