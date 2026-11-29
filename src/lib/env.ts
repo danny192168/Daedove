@@ -7,7 +7,6 @@ export const env = {
     '',
   // GIPHY's Tenor-compatible API uses the same `key` param; Tenor stopped onboarding in 2026.
   gifKey: process.env.EXPO_PUBLIC_GIF_KEY ?? '',
-  geminiKey: process.env.EXPO_PUBLIC_GEMINI_KEY ?? '',
   // Public by design — uploads are signed server-side; the secret never ships in the app.
   cloudinaryCloudName: process.env.EXPO_PUBLIC_CLOUDINARY_CLOUD_NAME ?? 'dxbpb73i3',
 };
