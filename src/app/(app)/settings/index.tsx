@@ -26,7 +26,7 @@ export default function Settings() {
 
       {/* Profile card */}
       <Box style={{ marginTop: 20, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-        <Avatar seed={profile?.avatar_seed ?? 'seed'} url={profile?.avatar_url} size={56} />
+        <Avatar seed={profile?.avatar_seed ?? 'seed'} url={profile?.avatar_url} name={profile?.display_name} size={56} />
         <View style={{ flex: 1 }}>
           <Text variant="title">{profile?.display_name ?? '—'}</Text>
           <Text variant="caption" color={t.colors.textSecondary}>@{profile?.handle ?? '—'}</Text>

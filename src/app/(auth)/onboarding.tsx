@@ -146,7 +146,7 @@ export default function Onboarding() {
 
         {/* Avatar picker */}
         <View style={{ alignItems: 'center', marginBottom: 24 }}>
-          <Avatar seed={previewSeed} url={previewUrl} size={88} />
+          <Avatar seed={previewSeed} url={previewUrl} name={displayName} size={88} />
           <View style={{ flexDirection: 'row', gap: 12, marginTop: 12 }}>
             <Pressable onPress={shuffleAvatar} style={{ paddingVertical: 8, paddingHorizontal: 14 }}>
               <Text variant="caption" color={t.colors.accent}>Shuffle cat</Text>
