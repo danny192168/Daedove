@@ -14,7 +14,7 @@ This is a signed production APK. It does not need Expo Go or a development serve
 ## Checksum
 
 ```text
-SHA-256: <pending-build-checksum>
+SHA-256: ed9a9819d8ad5e7198b364c1274014b64cd5fa30c73c77ff9b2336c75c4bc971
 ```
 
 ## Included
