@@ -1,17 +1,82 @@
-import React, { useEffect, useState } from 'react';
-import { View, TextInput, ActivityIndicator, Pressable } from 'react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import { View, ActivityIndicator } from 'react-native';
+import { router } from 'expo-router';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Screen } from '@/ui/Screen';
+import { ScreenHeader } from '@/ui/ScreenHeader';
 import { Text } from '@/ui/Text';
-import { Box } from '@/ui/Box';
 import { Avatar } from '@/ui/Avatar';
+import { Field } from '@/ui/Field';
+import { ListRow } from '@/ui/ListRow';
+import { EmptyState } from '@/ui/EmptyState';
+import { IconButton } from '@/ui/IconButton';
+import { Pressable } from '@/ui/Pressable';
 import { useTheme } from '@/design/theme';
 import { supabase } from '@/lib/supabase';
 import {
   searchProfiles, getContactStatus, sendRequest, acceptRequest, declineRequest,
-  listIncomingRequests, type ProfileHit, type ContactStatus, type IncomingRequest,
+  listIncomingRequests, listAcceptedContacts,
+  type ProfileHit, type ContactStatus, type IncomingRequest,
 } from '@/lib/contacts';
-import { router } from 'expo-router';
 import { getOrCreateDirectConversation } from '@/lib/chat';
+
+function SectionLabel({ children }: { children: React.ReactNode }) {
+  const t = useTheme();
+  return (
+    <Text
+      variant="micro"
+      color={t.colors.textTertiary}
+      style={{ textTransform: 'uppercase', letterSpacing: 1.1, marginBottom: 6 }}
+    >
+      {children}
+    </Text>
+  );
+}
+
+function ActionButton({
+  label,
+  onPress,
+  tone = 'primary',
+  disabled,
+  busy,
+}: {
+  label: string;
+  onPress?: () => void;
+  tone?: 'primary' | 'quiet';
+  disabled?: boolean;
+  busy?: boolean;
+}) {
+  const t = useTheme();
+  const primary = tone === 'primary';
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled || busy}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: !!(disabled || busy) }}
+      style={{
+        minHeight: 36,
+        paddingHorizontal: 14,
+        borderRadius: 6,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: primary ? t.colors.accent : 'transparent',
+        borderWidth: primary ? 0 : 1,
+        borderColor: t.colors.hairline,
+        opacity: disabled ? 0.4 : 1,
+      }}
+    >
+      {busy ? (
+        <ActivityIndicator size="small" color={primary ? t.colors.onAccent : t.colors.textSecondary} />
+      ) : (
+        <Text variant="caption" color={primary ? t.colors.onAccent : t.colors.textSecondary}>
+          {label}
+        </Text>
+      )}
+    </Pressable>
+  );
+}
 
 export default function People() {
   const t = useTheme();
@@ -20,32 +85,50 @@ export default function People() {
   const [results, setResults] = useState<ProfileHit[]>([]);
   const [searching, setSearching] = useState(false);
   const [incoming, setIncoming] = useState<IncomingRequest[]>([]);
-  const [loadingIncoming, setLoadingIncoming] = useState(true);
+  const [contacts, setContacts] = useState<ProfileHit[]>([]);
+  const [loading, setLoading] = useState(true);
   const [statusMap, setStatusMap] = useState<Record<string, ContactStatus>>({});
   const [busy, setBusy] = useState<Record<string, boolean>>({});
+
+  const loadContacts = useCallback(async () => {
+    try {
+      const [inc, accepted] = await Promise.all([listIncomingRequests(), listAcceptedContacts()]);
+      setIncoming(inc);
+      setContacts(accepted);
+      setStatusMap((m) => {
+        const next = { ...m };
+        accepted.forEach((p) => { next[p.id] = 'accepted'; });
+        inc.forEach((r) => { next[r.requester_id] = 'pending_in'; });
+        return next;
+      });
+    } catch {}
+  }, []);
 
   useEffect(() => {
     (async () => {
       const { data: { user } } = await supabase.auth.getUser();
       setMe(user?.id ?? null);
-      try {
-        const inc = await listIncomingRequests();
-        setIncoming(inc);
-      } catch {}
-      setLoadingIncoming(false);
+      await loadContacts();
+      setLoading(false);
     })();
-  }, []);
+  }, [loadContacts]);
 
   // Debounced search
   useEffect(() => {
     if (!me) return;
-    if (q.trim().length < 2) return;
+    const term = q.trim();
+    if (term.length < 2) {
+      void Promise.resolve().then(() => {
+        setResults([]);
+        setSearching(false);
+      });
+      return;
+    }
     void Promise.resolve().then(() => setSearching(true));
     const timer = setTimeout(async () => {
       try {
-        const hits = await searchProfiles(q, me);
+        const hits = await searchProfiles(term, me);
         setResults(hits);
-        // fetch statuses in parallel
         const statuses: Record<string, ContactStatus> = {};
         await Promise.all(hits.map(async (h) => {
           try { statuses[h.id] = await getContactStatus(me, h.id); }
@@ -67,7 +150,7 @@ export default function People() {
       await sendRequest(id);
       setStatusMap((m) => ({ ...m, [id]: 'pending_out' }));
     } catch {
-      // ignore; status stays
+      // leave status as-is
     } finally {
       setBusy((b) => ({ ...b, [id]: false }));
     }
@@ -78,6 +161,9 @@ export default function People() {
     try {
       await acceptRequest(req.requester_id);
       setIncoming((list) => list.filter((r) => r.requester_id !== req.requester_id));
+      setContacts((list) =>
+        list.some((p) => p.id === req.requester_id) ? list : [req.profile, ...list]
+      );
       setStatusMap((m) => ({ ...m, [req.requester_id]: 'accepted' }));
     } finally {
       setBusy((b) => ({ ...b, [req.requester_id]: false }));
@@ -95,113 +181,202 @@ export default function People() {
     }
   }
 
+  async function openChat(p: ProfileHit) {
+    setBusy((b) => ({ ...b, [p.id]: true }));
+    try {
+      const cid = await getOrCreateDirectConversation(p.id);
+      router.push({
+        pathname: '/(app)/chats',
+        params: { id: cid, name: p.display_name, seed: p.avatar_seed, url: p.avatar_url ?? '' },
+      });
+    } catch {
+      // ignore — user can retry
+    } finally {
+      setBusy((b) => ({ ...b, [p.id]: false }));
+    }
+  }
+
+  const searchingActive = q.trim().length >= 2;
+  const showEmpty = !loading && !searchingActive && contacts.length === 0 && incoming.length === 0;
+
   return (
     <Screen padded={false}>
-      <View style={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: 12 }}>
-        <Text variant="display">People</Text>
-        <View style={{
-          marginTop: 12, height: 40, borderRadius: 6, backgroundColor: t.colors.surface,
-          borderWidth: 1, borderColor: t.colors.hairline, paddingHorizontal: 12,
-          flexDirection: 'row', alignItems: 'center',
-        }}>
-          <TextInput
-            value={q} onChangeText={setQ} placeholder="Search by name or @handle"
-            placeholderTextColor={t.colors.textTertiary}
-            style={{ flex: 1, color: t.colors.text, fontFamily: 'InstrumentSans', fontSize: 15 }}
-            autoCapitalize="none"
-            autoCorrect={false}
-          />
-          {searching ? <ActivityIndicator size="small" /> : null}
-        </View>
+      <View style={{ paddingHorizontal: 20 }}>
+        <ScreenHeader
+          title="People"
+          subtitle="Find someone by name or @handle"
+        />
+        <Field
+          icon="search"
+          value={q}
+          onChangeText={setQ}
+          placeholder="Search people"
+          autoCapitalize="none"
+          autoCorrect={false}
+          returnKeyType="search"
+          trailing={
+            searching ? (
+              <ActivityIndicator size="small" color={t.colors.textTertiary} />
+            ) : q ? (
+              <Pressable onPress={() => setQ('')} accessibilityLabel="Clear search" style={{ padding: 6 }}>
+                <MaterialIcons name="close" size={18} color={t.colors.textTertiary} />
+              </Pressable>
+            ) : null
+          }
+        />
       </View>
 
-      {/* Incoming requests */}
-      {loadingIncoming ? null : incoming.length > 0 ? (
-        <View style={{ paddingHorizontal: 20, paddingBottom: 8 }}>
-          <Text variant="caption" color={t.colors.textTertiary} style={{ marginBottom: 8 }}>
-            Requests ({incoming.length})
-          </Text>
-          {incoming.map((r) => (
-            <View key={r.requester_id} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 10, gap: 14 }}>
-              <Avatar seed={r.profile.avatar_seed} url={r.profile.avatar_url} name={r.profile.display_name} size={42} />
-              <View style={{ flex: 1 }}>
-                <Text variant="title">{r.profile.display_name}</Text>
-                <Text variant="caption" color={t.colors.textTertiary}>@{r.profile.handle}</Text>
-              </View>
-              <View style={{ flexDirection: 'row', gap: 8 }}>
-                <Pressable onPress={() => decline(r)} disabled={busy[r.requester_id]}
-                  style={{ paddingHorizontal: 12, paddingVertical: 6, borderRadius: 6, borderWidth: 1, borderColor: t.colors.hairline }}>
-                  <Text variant="caption" color={t.colors.textSecondary}>Decline</Text>
-                </Pressable>
-                <Pressable onPress={() => accept(r)} disabled={busy[r.requester_id]}
-                  style={{ paddingHorizontal: 12, paddingVertical: 6, borderRadius: 6, backgroundColor: t.colors.accent }}>
-                  <Text variant="caption" color={t.colors.onAccent}>Accept</Text>
-                </Pressable>
-              </View>
-            </View>
-          ))}
-          <View style={{ height: 1, backgroundColor: t.colors.hairline, marginTop: 8 }} />
+      {loading ? (
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+          <ActivityIndicator color={t.colors.accent} />
         </View>
-      ) : null}
-
-      {/* Search results */}
-      <View style={{ flex: 1 }}>
-        {q.trim().length < 2 ? (
-          <Box style={{ alignItems: 'center', marginTop: 40 }}>
-            <Text variant="heading" color={t.colors.textSecondary}>Find people</Text>
-            <Text variant="caption" color={t.colors.textTertiary} style={{ marginTop: 6, textAlign: 'center' }}>
-              Search by name or @handle to connect.
-            </Text>
-          </Box>
-        ) : results.length === 0 && !searching ? (
-          <Box style={{ alignItems: 'center', marginTop: 40 }}>
-            <Text variant="caption" color={t.colors.textTertiary}>No one found.</Text>
-          </Box>
-        ) : (
-          results.map((p) => {
-            const st = statusMap[p.id] ?? 'none';
-            return (
-              <View key={p.id} style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 12, gap: 14 }}>
-                <Avatar seed={p.avatar_seed} url={p.avatar_url} name={p.display_name} size={42} />
-                <View style={{ flex: 1 }}>
-                  <Text variant="title">{p.display_name}</Text>
-                  <Text variant="caption" color={t.colors.textTertiary}>@{p.handle}</Text>
-                  {p.bio ? <Text variant="caption" color={t.colors.textSecondary} numberOfLines={1} style={{ marginTop: 2 }}>{p.bio}</Text> : null}
+      ) : searchingActive ? (
+        <View style={{ flex: 1, paddingTop: 18 }}>
+          {results.length === 0 && !searching ? (
+            <EmptyState
+              title="No one found"
+              caption={`No profiles match “${q.trim()}”. Try a different name or handle.`}
+            />
+          ) : (
+            <>
+              {results.length ? (
+                <View style={{ paddingHorizontal: 20, marginBottom: 4 }}>
+                  <SectionLabel>
+                    {results.length} {results.length === 1 ? 'result' : 'results'}
+                  </SectionLabel>
                 </View>
-                {st === 'none' ? (
-                  <Pressable onPress={() => connect(p.id)} disabled={busy[p.id]}
-                    style={{ paddingHorizontal: 14, paddingVertical: 6, borderRadius: 6, backgroundColor: t.colors.accent }}>
-                    <Text variant="caption" color={t.colors.onAccent}>{busy[p.id] ? '…' : 'Connect'}</Text>
-                  </Pressable>
-                ) : st === 'pending_out' ? (
-                  <View style={{ paddingHorizontal: 14, paddingVertical: 6, borderRadius: 6, borderWidth: 1, borderColor: t.colors.hairline }}>
-                    <Text variant="caption" color={t.colors.textTertiary}>Pending</Text>
-                  </View>
-                ) : st === 'pending_in' ? (
-                  <Pressable onPress={() => accept({ requester_id: p.id, created_at: '', profile: p } as any)} disabled={busy[p.id]}
-                    style={{ paddingHorizontal: 14, paddingVertical: 6, borderRadius: 6, backgroundColor: t.colors.accent }}>
-                    <Text variant="caption" color={t.colors.onAccent}>Accept</Text>
-                  </Pressable>
-                ) : st === 'accepted' ? (
-                  <Pressable onPress={async () => {
-                    try {
-                      const cid = await getOrCreateDirectConversation(p.id);
-                      router.push(`/(app)/chats?id=${cid}`);
-                    } catch {}
-                  }} disabled={busy[p.id]}
-                    style={{ paddingHorizontal: 14, paddingVertical: 6, borderRadius: 6, backgroundColor: t.colors.accent }}>
-                    <Text variant="caption" color={t.colors.onAccent}>Message</Text>
-                  </Pressable>
-                ) : (
-                  <View style={{ paddingHorizontal: 14, paddingVertical: 6, borderRadius: 6, borderWidth: 1, borderColor: t.colors.hairline }}>
-                    <Text variant="caption" color={t.colors.textTertiary}>Declined</Text>
-                  </View>
-                )}
+              ) : null}
+              {results.map((p) => {
+                const st = statusMap[p.id] ?? 'none';
+                return (
+                  <ListRow
+                    key={p.id}
+                    avatar={<Avatar seed={p.avatar_seed} url={p.avatar_url} name={p.display_name} size={46} />}
+                    title={p.display_name}
+                    subtitle={`@${p.handle}`}
+                    preview={p.bio}
+                    trailing={
+                      st === 'none' ? (
+                        <ActionButton label="Connect" busy={busy[p.id]} onPress={() => connect(p.id)} />
+                      ) : st === 'pending_out' ? (
+                        <ActionButton label="Pending" tone="quiet" disabled />
+                      ) : st === 'pending_in' ? (
+                        <ActionButton
+                          label="Accept"
+                          busy={busy[p.id]}
+                          onPress={() => accept({ requester_id: p.id, created_at: '', profile: p })}
+                        />
+                      ) : st === 'accepted' ? (
+                        <ActionButton
+                          label="Message"
+                          busy={busy[p.id]}
+                          onPress={() => openChat(p)}
+                        />
+                      ) : (
+                        <ActionButton label="Declined" tone="quiet" disabled />
+                      )
+                    }
+                  />
+                );
+              })}
+            </>
+          )}
+        </View>
+      ) : (
+        <View style={{ flex: 1, paddingTop: 18 }}>
+          {incoming.length ? (
+            <View style={{ marginBottom: 18 }}>
+              <View style={{ paddingHorizontal: 20 }}>
+                <SectionLabel>
+                  Requests · {incoming.length}
+                </SectionLabel>
               </View>
-            );
-          })
-        )}
-      </View>
+              {incoming.map((r) => (
+                <View
+                  key={r.requester_id}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 14,
+                    paddingHorizontal: 20,
+                    paddingVertical: 10,
+                  }}
+                >
+                  <Avatar
+                    seed={r.profile.avatar_seed}
+                    url={r.profile.avatar_url}
+                    name={r.profile.display_name}
+                    size={46}
+                  />
+                  <View style={{ flex: 1 }}>
+                    <Text variant="title" numberOfLines={1}>{r.profile.display_name}</Text>
+                    <Text variant="micro" color={t.colors.textTertiary} numberOfLines={1}>
+                      @{r.profile.handle}
+                    </Text>
+                  </View>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                    <IconButton
+                      icon="close"
+                      label={`Decline ${r.profile.display_name}`}
+                      size={19}
+                      disabled={busy[r.requester_id]}
+                      onPress={() => decline(r)}
+                    />
+                    <ActionButton
+                      label="Accept"
+                      busy={busy[r.requester_id]}
+                      onPress={() => accept(r)}
+                    />
+                  </View>
+                </View>
+              ))}
+              <View style={{ height: 1, backgroundColor: t.colors.hairline, marginHorizontal: 20, marginTop: 10 }} />
+            </View>
+          ) : null}
+
+          {contacts.length ? (
+            <View style={{ flex: 1 }}>
+              <View style={{ paddingHorizontal: 20 }}>
+                <SectionLabel>Your people · {contacts.length}</SectionLabel>
+              </View>
+              {contacts.map((p) => (
+                <ListRow
+                  key={p.id}
+                  avatar={<Avatar seed={p.avatar_seed} url={p.avatar_url} name={p.display_name} size={46} />}
+                  title={p.display_name}
+                  subtitle={`@${p.handle}`}
+                  preview={p.bio}
+                  onPress={() => openChat(p)}
+                  trailing={
+                    <View
+                      style={{
+                        width: 34,
+                        height: 34,
+                        borderRadius: 6,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        backgroundColor: t.colors.accentTint,
+                      }}
+                    >
+                      <MaterialIcons name="chat-bubble-outline" size={18} color={t.colors.accent} />
+                    </View>
+                  }
+                />
+              ))}
+            </View>
+          ) : showEmpty ? (
+            <EmptyState
+              title="No one here yet"
+              caption="Search for a friend above, send a request, and start talking once they accept."
+            />
+          ) : (
+            <EmptyState
+              title="Search to connect"
+              caption="Type at least two characters of a name or @handle to find people on Daedove."
+            />
+          )}
+        </View>
+      )}
     </Screen>
   );
 }

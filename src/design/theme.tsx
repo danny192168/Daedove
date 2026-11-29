@@ -35,7 +35,7 @@ const darkColors: ThemeColors = {
   bg: palette.night, surface: palette.nightRaised, surfaceSunk: palette.nightSunk,
   text: palette.nightInk, textSecondary: palette.nightInkSoft, textTertiary: palette.inkFaint,
   hairline: palette.nightHairline, accent: palette.plumLight, accentTint: palette.plumTintDark,
-  onAccent: palette.nightInk, danger: palette.rustLight, success: '#8DB5A0',
+  onAccent: palette.night, danger: palette.rustLight, success: '#8DB5A0',
   highlight: '#5A4A2A', iconMuted: palette.nightInkSoft,
 };
 

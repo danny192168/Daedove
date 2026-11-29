@@ -1,13 +1,29 @@
 import React, { useEffect, useState, useRef, useCallback, useMemo } from 'react';
 import {
-  View, TextInput, Pressable, FlatList, ScrollView, ActivityIndicator, Alert,
+  View,
+  TextInput,
+  FlatList,
+  ScrollView,
+  ActivityIndicator,
+  Alert,
+  Modal,
+  KeyboardAvoidingView,
+  Platform,
+  RefreshControl,
+  StyleSheet,
 } from 'react-native';
 import { useLocalSearchParams, router } from 'expo-router';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Screen } from '@/ui/Screen';
+import { ScreenHeader } from '@/ui/ScreenHeader';
 import { Text } from '@/ui/Text';
-import { Box } from '@/ui/Box';
 import { Avatar } from '@/ui/Avatar';
+import { IconButton } from '@/ui/IconButton';
+import { Field } from '@/ui/Field';
+import { ListRow } from '@/ui/ListRow';
+import { EmptyState } from '@/ui/EmptyState';
+import { Pressable } from '@/ui/Pressable';
 import { MediaBubble } from '@/ui/MediaBubble';
 import { GifPicker } from '@/ui/GifPicker';
 import { MessageActionsSheet } from '@/ui/MessageActionsSheet';
@@ -24,15 +40,58 @@ import {
 } from '@/lib/media';
 import { translateToEnglish } from '@/lib/translate';
 
+function formatClock(iso: string) {
+  return new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+}
+
+function formatListTime(iso: string | null) {
+  if (!iso) return null;
+  const d = new Date(iso);
+  const now = new Date();
+  if (d.toDateString() === now.toDateString()) return formatClock(iso);
+  const days = (now.getTime() - d.getTime()) / 86_400_000;
+  if (days < 7) return d.toLocaleDateString([], { weekday: 'short' });
+  return d.toLocaleDateString([], { month: 'short', day: 'numeric' });
+}
+
+function withinGroup(a: Message, b: Message) {
+  return a.sender_id === b.sender_id &&
+    Math.abs(new Date(a.created_at).getTime() - new Date(b.created_at).getTime()) < 5 * 60_000;
+}
+
+function UnreadPill({ count }: { count: number }) {
+  const t = useTheme();
+  return (
+    <View
+      style={{
+        minWidth: 20,
+        height: 20,
+        borderRadius: 10,
+        paddingHorizontal: 6,
+        backgroundColor: t.colors.accent,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <Text variant="micro" color={t.colors.onAccent} style={{ fontSize: 10 }}>
+        {count > 99 ? '99+' : count}
+      </Text>
+    </View>
+  );
+}
+
 export default function Chats() {
-  const params = useLocalSearchParams<{ id?: string }>();
-  const chatId = params.id;
-
-  // If chatId is present, render chat view
-  if (chatId) {
-    return <ChatView convId={chatId} />;
+  const params = useLocalSearchParams<{ id?: string; name?: string; seed?: string; url?: string }>();
+  if (params.id) {
+    return (
+      <ChatView
+        convId={params.id}
+        initialName={params.name}
+        initialSeed={params.seed}
+        initialUrl={params.url}
+      />
+    );
   }
-
   return <ChatsList />;
 }
 
@@ -43,14 +102,15 @@ function ChatsList() {
   const [convs, setConvs] = useState<Conversation[]>([]);
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => {
     if (!me) return;
     try {
-      const c = await listConversations(me);
-      setConvs(c);
+      setConvs(await listConversations(me));
     } catch {}
     setLoading(false);
+    setRefreshing(false);
   }, [me]);
 
   useEffect(() => {
@@ -97,25 +157,42 @@ function ChatsList() {
         data={filtered}
         keyExtractor={(c) => c.id}
         contentContainerStyle={{ paddingBottom: 24 }}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => { setRefreshing(true); void load(); }}
+            tintColor={t.colors.accent}
+            colors={[t.colors.accent]}
+          />
+        }
         ListHeaderComponent={
-          <View style={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: 8 }}>
-            <Text variant="display">Chats</Text>
-            <View
-              style={{
-                flexDirection: 'row', alignItems: 'center', gap: 8,
-                marginTop: 12, minHeight: 40, paddingHorizontal: 12,
-                borderRadius: 6, backgroundColor: t.colors.surface,
-              }}
-            >
-              <MaterialIcons name="search" size={18} color={t.colors.textTertiary} />
-              <TextInput
-                value={query}
-                onChangeText={setQuery}
-                placeholder="Search chats"
-                placeholderTextColor={t.colors.textTertiary}
-                style={{ flex: 1, fontSize: 15, fontFamily: 'InstrumentSans', color: t.colors.text }}
-              />
-            </View>
+          <View style={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 8 }}>
+            <ScreenHeader
+              title="Chats"
+              action={
+                <IconButton
+                  icon="edit-square"
+                  label="Start a new chat"
+                  onPress={() => router.push('/(app)/people')}
+                />
+              }
+            />
+            <Field
+              icon="search"
+              value={query}
+              onChangeText={setQuery}
+              placeholder="Search chats"
+              returnKeyType="search"
+              autoCapitalize="none"
+              autoCorrect={false}
+              trailing={
+                query ? (
+                  <Pressable onPress={() => setQuery('')} accessibilityLabel="Clear search" style={{ padding: 6 }}>
+                    <MaterialIcons name="close" size={18} color={t.colors.textTertiary} />
+                  </Pressable>
+                ) : null
+              }
+            />
           </View>
         }
         renderItem={({ item: c }) => {
@@ -124,49 +201,34 @@ function ChatsList() {
           const url = c.kind === 'group' ? c.avatar_url : c.other?.avatar_url;
           const handle = c.kind === 'direct' && c.other?.handle ? `@${c.other.handle}` : null;
           return (
-            <Pressable onPress={() => router.push(`/(app)/chats?id=${c.id}`)}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 14, gap: 14 }}>
-                <Avatar seed={seed} url={url} name={name} size={46} />
-                <View style={{ flex: 1 }}>
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
-                    <Text variant="title">{name}</Text>
-                    {c.last_message_at ? (
-                      <Text variant="micro" color={t.colors.textTertiary} mono>
-                        {new Date(c.last_message_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                      </Text>
-                    ) : null}
-                  </View>
-                  {handle ? <Text variant="micro" color={t.colors.textTertiary}>{handle}</Text> : null}
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 2 }}>
-                    <Text variant="body" color={t.colors.textSecondary} numberOfLines={1} style={{ flex: 1 }}>
-                      {c.last_preview ?? 'No messages yet'}
-                    </Text>
-                    {c.unread > 0 ? (
-                      <View style={{
-                        minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 5, marginLeft: 8,
-                        backgroundColor: t.colors.accent, alignItems: 'center', justifyContent: 'center',
-                      }}>
-                        <Text variant="micro" color={t.colors.onAccent} style={{ fontSize: 10 }}>{c.unread}</Text>
-                      </View>
-                    ) : null}
-                  </View>
-                </View>
-              </View>
-              <View style={{ height: 1, backgroundColor: t.colors.hairline, marginLeft: 80 }} />
-            </Pressable>
+            <ListRow
+              avatar={<Avatar seed={seed} url={url} name={name} size={52} />}
+              title={name}
+              subtitle={handle}
+              meta={formatListTime(c.last_message_at)}
+              preview={c.last_preview ?? 'No messages yet'}
+              trailing={c.unread > 0 ? <UnreadPill count={c.unread} /> : null}
+              accessibilityLabel={`${name}${c.unread ? `, ${c.unread} unread` : ''}`}
+              onPress={() =>
+                router.push({
+                  pathname: '/(app)/chats',
+                  params: { id: c.id, name, seed, url: url ?? '' },
+                })
+              }
+            />
           );
         }}
         ListEmptyComponent={
-          <Box style={{ alignItems: 'center', marginTop: 80, paddingHorizontal: 32 }}>
-            <Text variant="heading" color={t.colors.textSecondary}>
-              {convs.length === 0 ? 'No chats yet' : 'No matching chats'}
-            </Text>
-            <Text variant="caption" color={t.colors.textTertiary} style={{ marginTop: 6, textAlign: 'center' }}>
-              {convs.length === 0
-                ? 'Find someone in People to start.'
-                : 'Try a different name, handle, or word from a message.'}
-            </Text>
-          </Box>
+          <EmptyState
+            title={convs.length === 0 ? 'No chats yet' : 'No matching chats'}
+            caption={
+              convs.length === 0
+                ? 'Find someone in People and start a conversation.'
+                : 'Try a different name, handle, or word from a message.'
+            }
+            actionLabel={convs.length === 0 ? 'Find people' : undefined}
+            onAction={convs.length === 0 ? () => router.push('/(app)/people') : undefined}
+          />
         }
       />
     </Screen>
@@ -174,8 +236,19 @@ function ChatsList() {
 }
 
 // ---------- Chat View ----------
-function ChatView({ convId }: { convId: string }) {
+function ChatView({
+  convId,
+  initialName,
+  initialSeed,
+  initialUrl,
+}: {
+  convId: string;
+  initialName?: string;
+  initialSeed?: string;
+  initialUrl?: string;
+}) {
   const t = useTheme();
+  const insets = useSafeAreaInsets();
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(true);
   const [text, setText] = useState('');
@@ -184,9 +257,10 @@ function ChatView({ convId }: { convId: string }) {
   const [attachOpen, setAttachOpen] = useState(false);
   const [gifsOpen, setGifsOpen] = useState(false);
   const [me, setMe] = useState<string | null>(null);
-  const [otherName, setOtherName] = useState('Chat');
-  const [otherSeed, setOtherSeed] = useState('seed');
-  const [otherUrl, setOtherUrl] = useState<string | null>(null);
+  const [otherName, setOtherName] = useState(initialName || 'Chat');
+  const [otherHandle, setOtherHandle] = useState<string | null>(null);
+  const [otherSeed, setOtherSeed] = useState(initialSeed || 'seed');
+  const [otherUrl, setOtherUrl] = useState<string | null>(initialUrl || null);
 
   const [replyTo, setReplyTo] = useState<Message | null>(null);
   const [actionsFor, setActionsFor] = useState<Message | null>(null);
@@ -201,6 +275,8 @@ function ChatView({ convId }: { convId: string }) {
 
   const listRef = useRef<FlatList>(null);
   const inputRef = useRef<React.ElementRef<typeof TextInput>>(null);
+  // Inverted list: newest first in data, newest at the visual bottom.
+  const ordered = useMemo(() => [...messages].reverse(), [messages]);
 
   useEffect(() => {
     (async () => {
@@ -222,11 +298,12 @@ function ChatView({ convId }: { convId: string }) {
         if (otherId) {
           const { data: prof } = await supabase
             .from('profiles')
-            .select('display_name,avatar_seed,avatar_url')
+            .select('display_name,handle,avatar_seed,avatar_url')
             .eq('id', otherId)
             .maybeSingle();
           if (prof) {
             setOtherName(prof.display_name);
+            setOtherHandle(prof.handle ? `@${prof.handle}` : null);
             setOtherSeed(prof.avatar_seed);
             setOtherUrl(prof.avatar_url);
           }
@@ -257,14 +334,10 @@ function ChatView({ convId }: { convId: string }) {
         return [...prev, m];
       });
       markRead(convId, m.seq).catch(() => {});
-      setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 50);
+      setTimeout(() => listRef.current?.scrollToOffset({ offset: 0, animated: true }), 50);
     });
     return () => unsub();
   }, [convId, loadMessages]);
-
-  useEffect(() => {
-    if (!loading && messages.length) setTimeout(() => listRef.current?.scrollToEnd({ animated: false }), 50);
-  }, [loading, messages.length]);
 
   const loadReactions = useCallback(async () => {
     try {
@@ -317,10 +390,11 @@ function ChatView({ convId }: { convId: string }) {
 
   function appendMessage(m: Message) {
     setMessages((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, m]));
-    setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 50);
+    setTimeout(() => listRef.current?.scrollToOffset({ offset: 0, animated: true }), 50);
   }
 
   async function handlePick(type: 'image' | 'video') {
+    if (sending || uploading) return;
     setAttachOpen(false);
     setUploading(true);
     try {
@@ -335,6 +409,7 @@ function ChatView({ convId }: { convId: string }) {
   }
 
   async function handleGif(gif: GifResult) {
+    if (sending || uploading) return;
     setGifsOpen(false);
     setUploading(true);
     try {
@@ -404,20 +479,22 @@ function ChatView({ convId }: { convId: string }) {
     const combined = messages.some((x) => x.id === m.id)
       ? messages
       : [...messages, m].sort((a, b) => a.seq - b.seq);
-    const index = combined.findIndex((x) => x.id === m.id);
+    const chronologicalIndex = combined.findIndex((x) => x.id === m.id);
+    // Inverted list: data is newest-first.
+    const index = Math.max(0, combined.length - 1 - chronologicalIndex);
     setMessages(combined);
     setHighlightId(m.id);
     setTimeout(() => {
       try {
         listRef.current?.scrollToIndex({ index, animated: true, viewPosition: 0.5 });
       } catch {
-        listRef.current?.scrollToEnd({ animated: true });
+        listRef.current?.scrollToOffset({ offset: 0, animated: true });
       }
     }, 60);
     setTimeout(() => setHighlightId(null), 2000);
   }
 
-  function renderMessage(m: Message) {
+  function renderMessage(m: Message, index: number, data: Message[]) {
     const isMine = m.sender_id === me;
     const hasMedia = (m.kind === 'image' || m.kind === 'video' || m.kind === 'gif') && !!mediaUrl(m);
     const quoted = m.reply_to_id ? messages.find((x) => x.id === m.reply_to_id) : null;
@@ -425,92 +502,132 @@ function ChatView({ convId }: { convId: string }) {
     const reactionList = reactions[m.id] ?? [];
     const highlighted = highlightId === m.id;
 
+    // Visual order is inverted: data[index + 1] is older, data[index - 1] is newer.
+    const older = data[index + 1];
+    const newer = data[index - 1];
+    const groupedWithOlder = older ? withinGroup(older, m) : false;
+    const groupedWithNewer = newer ? withinGroup(m, newer) : false;
+    const showAvatar = !isMine && !groupedWithOlder;
+    const isLastInGroup = !groupedWithNewer;
+
+    const bubbleBg = hasMedia ? 'transparent' : (isMine ? t.colors.accent : t.colors.surface);
+    const bodyColor = isMine ? t.colors.onAccent : t.colors.text;
+
     return (
       <View
         style={{
-          flexDirection: 'row', justifyContent: isMine ? 'flex-end' : 'flex-start',
-          marginBottom: 10, paddingHorizontal: 12,
+          flexDirection: 'row',
+          justifyContent: isMine ? 'flex-end' : 'flex-start',
+          marginTop: groupedWithOlder ? 2 : 10,
+          paddingHorizontal: 12,
         }}
       >
-        {!isMine ? <Avatar seed={otherSeed} url={otherUrl} name={otherName} size={28} /> : null}
-        <View style={{ maxWidth: '78%', marginLeft: isMine ? 0 : 8, marginRight: isMine ? 8 : 0 }}>
+        {!isMine ? (
+          showAvatar ? (
+            <Avatar seed={otherSeed} url={otherUrl} name={otherName} size={28} />
+          ) : (
+            <View style={{ width: 28 }} />
+          )
+        ) : null}
+        <View style={{ maxWidth: '78%', marginLeft: isMine ? 0 : 8 }}>
           <Pressable
             onLongPress={() => setActionsFor(m)}
             accessibilityLabel="Message actions"
             style={{
               borderRadius: 10,
-              borderWidth: highlighted ? 2 : 0,
-              borderColor: highlighted ? t.colors.highlight : 'transparent',
-              backgroundColor: isMine ? t.colors.accent : t.colors.surface,
+              borderBottomRightRadius: isMine && isLastInGroup ? 4 : 10,
+              borderBottomLeftRadius: !isMine && isLastInGroup ? 4 : 10,
+              backgroundColor: bubbleBg,
+              borderWidth: !hasMedia && !isMine ? StyleSheet.hairlineWidth : 0,
+              borderColor: t.colors.hairline,
+              overflow: 'hidden',
+              ...(highlighted ? { borderWidth: 2, borderColor: t.colors.highlight } : null),
             }}
           >
-            <View
-              style={{
-                paddingHorizontal: hasMedia ? 4 : 12,
-                paddingVertical: hasMedia ? 4 : 8,
-                borderRadius: 10,
-              }}
-            >
-              {quoted ? (
-                <View
-                  style={{
-                    borderLeftWidth: 2,
-                    borderLeftColor: isMine ? t.colors.onAccent : t.colors.accent,
-                    paddingLeft: 8,
-                    marginBottom: 6,
-                    opacity: 0.8,
-                  }}
+            {quoted ? (
+              <View
+                style={{
+                  borderLeftWidth: 2,
+                  borderLeftColor: isMine ? t.colors.onAccent : t.colors.accent,
+                  paddingLeft: 8,
+                  marginHorizontal: hasMedia ? 8 : 12,
+                  marginTop: hasMedia ? 8 : 10,
+                  marginBottom: 2,
+                  opacity: 0.85,
+                }}
+              >
+                <Text variant="micro" color={isMine ? t.colors.onAccent : t.colors.textSecondary} mono>
+                  {senderLabel(quoted)}
+                </Text>
+                <Text
+                  variant="caption"
+                  color={isMine ? t.colors.onAccent : t.colors.textSecondary}
+                  numberOfLines={1}
                 >
-                  <Text variant="micro" color={isMine ? t.colors.onAccent : t.colors.textSecondary} mono>
-                    {senderLabel(quoted)}
-                  </Text>
-                  <Text
-                    variant="caption"
-                    color={isMine ? t.colors.onAccent : t.colors.textSecondary}
-                    numberOfLines={1}
-                  >
-                    {previewFor(quoted)}
-                  </Text>
-                </View>
-              ) : null}
-              {hasMedia ? (
-                <MediaBubble message={m} isMine={isMine} />
-              ) : (
-                <Text variant="body" color={isMine ? t.colors.onAccent : t.colors.text}>
+                  {previewFor(quoted)}
+                </Text>
+              </View>
+            ) : null}
+
+            {hasMedia ? (
+              <MediaBubble message={m} />
+            ) : (
+              <View style={{ paddingHorizontal: 12, paddingTop: 8, paddingBottom: 6 }}>
+                <Text variant="body" color={bodyColor}>
                   {m.body ?? ''}
                 </Text>
-              )}
-              {translated ? (
-                <View style={{ marginTop: 8, paddingTop: 8, borderTopWidth: 1, borderTopColor: isMine ? t.colors.onAccent : t.colors.hairline }}>
-                  <Text variant="micro" color={isMine ? t.colors.onAccent : t.colors.textTertiary} mono>
-                    Translated
-                  </Text>
-                  <Text
-                    variant="body"
-                    color={isMine ? t.colors.onAccent : t.colors.text}
-                    style={{ marginTop: 2 }}
+                {translated ? (
+                  <View
+                    style={{
+                      marginTop: 8,
+                      paddingTop: 8,
+                      borderTopWidth: StyleSheet.hairlineWidth,
+                      borderTopColor: isMine ? 'rgba(237,233,225,0.35)' : t.colors.hairline,
+                    }}
                   >
-                    {translated}
-                  </Text>
-                </View>
-              ) : null}
-              <Text
-                variant="micro"
-                color={isMine && !hasMedia ? t.colors.onAccent : t.colors.textTertiary}
-                style={{ marginTop: 2, marginHorizontal: hasMedia ? 6 : 0, opacity: hasMedia ? 1 : 0.7 }}
-                mono
-              >
-                {translatingId === m.id
-                  ? 'Translating…'
-                  : new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-              </Text>
-            </View>
+                    <Text
+                      variant="micro"
+                      color={isMine ? t.colors.onAccent : t.colors.textTertiary}
+                      mono
+                      style={{ opacity: 0.8 }}
+                    >
+                      Translated
+                    </Text>
+                    <Text variant="body" color={bodyColor} style={{ marginTop: 2 }}>
+                      {translated}
+                    </Text>
+                  </View>
+                ) : null}
+                <Text
+                  variant="micro"
+                  color={isMine ? t.colors.onAccent : t.colors.textTertiary}
+                  style={{ marginTop: 3, textAlign: 'right', opacity: 0.72 }}
+                  mono
+                >
+                  {translatingId === m.id ? 'Translating…' : formatClock(m.created_at)}
+                </Text>
+              </View>
+            )}
           </Pressable>
+
+          {hasMedia ? (
+            <Text
+              variant="micro"
+              color={t.colors.textTertiary}
+              style={{ marginTop: 4, textAlign: isMine ? 'right' : 'left', paddingHorizontal: 4 }}
+              mono
+            >
+              {translatingId === m.id ? 'Translating…' : formatClock(m.created_at)}
+            </Text>
+          ) : null}
 
           {reactionList.length ? (
             <View
               style={{
-                flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginTop: 4,
+                flexDirection: 'row',
+                flexWrap: 'wrap',
+                gap: 4,
+                marginTop: 4,
                 justifyContent: isMine ? 'flex-end' : 'flex-start',
               }}
             >
@@ -520,8 +637,12 @@ function ChatView({ convId }: { convId: string }) {
                   onPress={() => handleReact(m, r.emoji)}
                   accessibilityLabel={`Toggle ${r.emoji} reaction`}
                   style={{
-                    flexDirection: 'row', alignItems: 'center', gap: 2,
-                    minHeight: 26, paddingHorizontal: 8, borderRadius: 999,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 3,
+                    minHeight: 26,
+                    paddingHorizontal: 8,
+                    borderRadius: 999,
                     backgroundColor: r.mine ? t.colors.accentTint : t.colors.surfaceSunk,
                   }}
                 >
@@ -536,38 +657,62 @@ function ChatView({ convId }: { convId: string }) {
     );
   }
 
+  const canSend = !!text.trim() && !sending && !uploading;
+
   return (
-    <View style={{ flex: 1, backgroundColor: t.colors.bg }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 10, gap: 10, borderBottomWidth: 1, borderBottomColor: t.colors.hairline }}>
-        <Pressable onPress={() => router.replace('/(app)/chats')} style={{ padding: 8 }} accessibilityLabel="Back to chats">
-          <Text variant="title" color={t.colors.accent}>‹</Text>
-        </Pressable>
-        <Pressable
+    <View style={{ flex: 1, backgroundColor: t.colors.bg, paddingTop: insets.top }}>
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 4,
+          paddingHorizontal: 8,
+          paddingVertical: 6,
+          borderBottomWidth: StyleSheet.hairlineWidth,
+          borderBottomColor: t.colors.hairline,
+        }}
+      >
+        <IconButton icon="arrow-back" label="Back to chats" size={22} onPress={() => router.replace('/(app)/chats')} />
+        <Avatar seed={otherSeed} url={otherUrl} name={otherName} size={34} />
+        <View style={{ flex: 1, marginLeft: 6 }}>
+          <Text variant="title" numberOfLines={1}>{otherName}</Text>
+          <Text variant="micro" color={t.colors.textTertiary} mono numberOfLines={1}>
+            {otherHandle ?? 'Direct message'}
+          </Text>
+        </View>
+        <IconButton
+          icon="search"
+          label="Search messages"
+          active={searchOpen}
           onPress={() => setSearchOpen((v) => !v)}
-          accessibilityLabel="Search messages"
-          style={{ width: 36, height: 36, alignItems: 'center', justifyContent: 'center', borderRadius: 6, backgroundColor: searchOpen ? t.colors.accentTint : 'transparent' }}
-        >
-          <MaterialIcons name="search" size={20} color={t.colors.textSecondary} />
-        </Pressable>
-        <Avatar seed={otherSeed} url={otherUrl} name={otherName} size={32} />
-        <Text variant="title" style={{ flex: 1 }}>{otherName}</Text>
+        />
       </View>
 
       {searchOpen ? (
-        <View style={{ borderBottomWidth: 1, borderBottomColor: t.colors.hairline, backgroundColor: t.colors.surface }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 8 }}>
-            <TextInput
-              value={searchQuery}
-              onChangeText={setSearchQuery}
-              placeholder="Search in conversation"
-              placeholderTextColor={t.colors.textTertiary}
-              autoFocus
-              style={{ flex: 1, minHeight: 36, paddingHorizontal: 10, borderRadius: 6, backgroundColor: t.colors.bg, color: t.colors.text, fontSize: 15, fontFamily: 'InstrumentSans' }}
-            />
+        <View
+          style={{
+            borderBottomWidth: StyleSheet.hairlineWidth,
+            borderBottomColor: t.colors.hairline,
+            backgroundColor: t.colors.bg,
+            paddingHorizontal: 12,
+            paddingVertical: 8,
+          }}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <View style={{ flex: 1 }}>
+              <Field
+                icon="search"
+                value={searchQuery}
+                onChangeText={setSearchQuery}
+                placeholder="Search in conversation"
+                autoFocus
+                returnKeyType="search"
+              />
+            </View>
             <Pressable
               onPress={() => { setSearchOpen(false); setSearchQuery(''); setSearchResults([]); }}
               accessibilityLabel="Close message search"
-              style={{ minHeight: 36, justifyContent: 'center' }}
+              style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 }}
             >
               <Text variant="caption" color={t.colors.accent}>Done</Text>
             </Pressable>
@@ -576,17 +721,22 @@ function ChatView({ convId }: { convId: string }) {
             <View style={{ paddingVertical: 8, alignItems: 'center' }}><ActivityIndicator size="small" /></View>
           ) : null}
           {searchQuery.trim() && !searching && searchResults.length === 0 ? (
-            <View style={{ paddingHorizontal: 20, paddingBottom: 10 }}>
+            <View style={{ paddingHorizontal: 8, paddingVertical: 10 }}>
               <Text variant="caption" color={t.colors.textTertiary}>No matching messages</Text>
             </View>
           ) : null}
           {searchResults.length ? (
-            <ScrollView style={{ maxHeight: 180 }} contentContainerStyle={{ paddingBottom: 4 }}>
+            <ScrollView style={{ maxHeight: 190 }} contentContainerStyle={{ paddingTop: 4 }} keyboardShouldPersistTaps="handled">
               {searchResults.map((result) => (
                 <Pressable
                   key={result.id}
                   onPress={() => jumpToMessage(result)}
-                  style={{ paddingHorizontal: 20, paddingVertical: 8, borderTopWidth: 1, borderTopColor: t.colors.hairline }}
+                  style={{
+                    paddingHorizontal: 10,
+                    paddingVertical: 9,
+                    borderTopWidth: StyleSheet.hairlineWidth,
+                    borderTopColor: t.colors.hairline,
+                  }}
                 >
                   <Text variant="micro" color={t.colors.textTertiary} mono>{senderLabel(result)}</Text>
                   <Text variant="caption" color={t.colors.text} numberOfLines={1}>{previewFor(result)}</Text>
@@ -598,116 +748,200 @@ function ChatView({ convId }: { convId: string }) {
       ) : null}
 
       <View style={{ flex: 1 }}>
-        <FlatList
-          ref={listRef}
-          data={messages}
-          keyExtractor={(m) => m.id}
-          renderItem={({ item }) => renderMessage(item)}
-          contentContainerStyle={{ paddingVertical: 12 }}
-          ListEmptyComponent={
-            <View style={{ alignItems: 'center', marginTop: 60 }}>
-              <Text variant="caption" color={t.colors.textTertiary}>No messages yet</Text>
-            </View>
-          }
-          onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: false })}
-        />
-      </View>
-
-      <View
-        style={{
-          borderTopWidth: 1, borderTopColor: t.colors.hairline,
-          backgroundColor: t.colors.bg, paddingTop: 8,
-        }}
-      >
-        {replyTo ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 12, marginBottom: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 6, backgroundColor: t.colors.surfaceSunk }}>
-            <View style={{ flex: 1 }}>
-              <Text variant="micro" color={t.colors.textSecondary} mono>Replying to {senderLabel(replyTo)}</Text>
-              <Text variant="caption" color={t.colors.text} numberOfLines={1}>{previewFor(replyTo)}</Text>
-            </View>
-            <Pressable onPress={() => setReplyTo(null)} accessibilityLabel="Cancel reply" style={{ padding: 6 }}>
-              <MaterialIcons name="close" size={18} color={t.colors.textSecondary} />
-            </Pressable>
+        {loading ? (
+          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+            <ActivityIndicator color={t.colors.accent} />
           </View>
-        ) : null}
-        {uploading ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 20, paddingBottom: 6 }}>
-            <ActivityIndicator size="small" />
-            <Text variant="caption" color={t.colors.textSecondary}>Uploading…</Text>
-          </View>
-        ) : null}
-        {attachOpen ? (
-          <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 12, paddingBottom: 8 }}>
-            <Pressable
-              onPress={() => handlePick('image')}
-              style={{
-                flexDirection: 'row', alignItems: 'center', gap: 6,
-                paddingHorizontal: 12, minHeight: 44, borderRadius: 6,
-                backgroundColor: t.colors.surfaceSunk,
-              }}
-            >
-              <MaterialIcons name="photo-library" size={18} color={t.colors.textSecondary} />
-              <Text variant="caption" color={t.colors.text}>Photo</Text>
-            </Pressable>
-            <Pressable
-              onPress={() => handlePick('video')}
-              style={{
-                flexDirection: 'row', alignItems: 'center', gap: 6,
-                paddingHorizontal: 12, minHeight: 44, borderRadius: 6,
-                backgroundColor: t.colors.surfaceSunk,
-              }}
-            >
-              <MaterialIcons name="video-library" size={18} color={t.colors.textSecondary} />
-              <Text variant="caption" color={t.colors.text}>Video</Text>
-            </Pressable>
-          </View>
-        ) : null}
-        <View style={{ flexDirection: 'row', alignItems: 'flex-end', paddingHorizontal: 12, paddingBottom: 8, gap: 8, minHeight: 56 }}>
-          <Pressable
-            onPress={() => setAttachOpen((v) => !v)}
-            accessibilityLabel="Attach media"
-            style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 6 }}
-          >
-            <MaterialIcons name="attach-file" size={20} color={t.colors.textSecondary} />
-          </Pressable>
-          <TextInput
-            ref={inputRef}
-            value={text}
-            onChangeText={setText}
-            placeholder="Message"
-            placeholderTextColor={t.colors.textTertiary}
-            multiline
-            style={{
-              flex: 1, minHeight: 40, maxHeight: 120, paddingHorizontal: 12, paddingVertical: 8,
-              borderRadius: 6, backgroundColor: t.colors.surface, color: t.colors.text,
-              fontSize: 15, fontFamily: 'InstrumentSans',
+        ) : messages.length === 0 ? (
+          <EmptyState title="Say hello" caption="Start the conversation with a message." />
+        ) : (
+          <FlatList
+            ref={listRef}
+            data={ordered}
+            inverted
+            keyExtractor={(m) => m.id}
+            renderItem={({ item, index }) => renderMessage(item, index, ordered)}
+            contentContainerStyle={{ paddingTop: 12, paddingBottom: 8 }}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="interactive"
+            initialNumToRender={30}
+            onScrollToIndexFailed={(info) => {
+              listRef.current?.scrollToOffset({
+                offset: info.averageItemLength * info.index,
+                animated: true,
+              });
+              setTimeout(() => {
+                listRef.current?.scrollToIndex({
+                  index: info.index,
+                  animated: true,
+                  viewPosition: 0.5,
+                });
+              }, 250);
             }}
           />
+        )}
+      </View>
+
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <View
+          style={{
+            borderTopWidth: StyleSheet.hairlineWidth,
+            borderTopColor: t.colors.hairline,
+            backgroundColor: t.colors.bg,
+            paddingHorizontal: 12,
+            paddingTop: 8,
+            paddingBottom: Math.max(insets.bottom, 8),
+          }}
+        >
+          {replyTo ? (
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 8,
+                marginBottom: 8,
+                paddingHorizontal: 10,
+                paddingVertical: 8,
+                borderRadius: 6,
+                backgroundColor: t.colors.surfaceSunk,
+                borderLeftWidth: 2,
+                borderLeftColor: t.colors.accent,
+              }}
+            >
+              <View style={{ flex: 1 }}>
+                <Text variant="micro" color={t.colors.textSecondary} mono>
+                  Replying to {senderLabel(replyTo)}
+                </Text>
+                <Text variant="caption" color={t.colors.text} numberOfLines={1}>{previewFor(replyTo)}</Text>
+              </View>
+              <IconButton icon="close" label="Cancel reply" size={18} onPress={() => setReplyTo(null)} />
+            </View>
+          ) : null}
+
+          {uploading ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingBottom: 8 }}>
+              <ActivityIndicator size="small" color={t.colors.accent} />
+              <Text variant="caption" color={t.colors.textSecondary}>Uploading…</Text>
+            </View>
+          ) : null}
+          {sending ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingBottom: 8 }}>
+              <ActivityIndicator size="small" color={t.colors.accent} />
+              <Text variant="caption" color={t.colors.textSecondary}>Sending…</Text>
+            </View>
+          ) : null}
+
+          <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
+            <IconButton icon="add" label="Attach media" onPress={() => setAttachOpen(true)} />
+            <View
+              style={{
+                flex: 1,
+                flexDirection: 'row',
+                alignItems: 'flex-end',
+                minHeight: 44,
+                paddingLeft: 12,
+                paddingRight: 2,
+                borderRadius: 10,
+                backgroundColor: t.colors.surfaceSunk,
+              }}
+            >
+              <TextInput
+                ref={inputRef}
+                value={text}
+                onChangeText={setText}
+                placeholder="Message"
+                placeholderTextColor={t.colors.textTertiary}
+                multiline
+                maxFontSizeMultiplier={1.3}
+                style={{
+                  flex: 1,
+                  minHeight: 44,
+                  maxHeight: 120,
+                  paddingTop: 11,
+                  paddingBottom: 11,
+                  color: t.colors.text,
+                  fontSize: 15,
+                  lineHeight: 21,
+                  fontFamily: 'InstrumentSans',
+                }}
+              />
+              <Pressable
+                onPress={() => { setAttachOpen(false); setGifsOpen(true); }}
+                accessibilityLabel="Send a GIF"
+                style={{ width: 42, height: 44, alignItems: 'center', justifyContent: 'center' }}
+              >
+                <Text variant="micro" mono color={t.colors.textSecondary}>GIF</Text>
+              </Pressable>
+            </View>
+            <Pressable
+              onPress={handleSend}
+              disabled={!canSend}
+              accessibilityRole="button"
+              accessibilityLabel="Send message"
+              accessibilityState={{ disabled: !canSend }}
+              style={{
+                width: 44,
+                height: 44,
+                borderRadius: 999,
+                backgroundColor: sending || canSend ? t.colors.accent : t.colors.surfaceSunk,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              {sending ? (
+                <ActivityIndicator size="small" color={t.colors.onAccent} />
+              ) : (
+                <MaterialIcons
+                  name="arrow-upward"
+                  size={22}
+                  color={canSend ? t.colors.onAccent : t.colors.textTertiary}
+                />
+              )}
+            </Pressable>
+          </View>
+        </View>
+      </KeyboardAvoidingView>
+
+      <Modal visible={attachOpen} transparent animationType="fade" onRequestClose={() => setAttachOpen(false)}>
+        <View style={{ flex: 1 }}>
           <Pressable
-            onPress={() => { setAttachOpen(false); setGifsOpen(true); }}
-            accessibilityLabel="Send a GIF"
-            style={{ minWidth: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 6 }}
-          >
-            <Text variant="micro" mono color={t.colors.textSecondary}>GIF</Text>
-          </Pressable>
-          <Pressable
-            onPress={handleSend}
-            disabled={!text.trim() || sending || uploading}
+            onPress={() => setAttachOpen(false)}
+            accessibilityLabel="Close attachments"
+            style={{ flex: 1, backgroundColor: 'rgba(23,21,24,0.45)' }}
+          />
+          <View
             style={{
-              paddingHorizontal: 16, paddingVertical: 10, borderRadius: 6,
-              backgroundColor: text.trim() && !uploading ? t.colors.accent : t.colors.surfaceSunk,
-              minHeight: 40, justifyContent: 'center',
+              backgroundColor: t.colors.surface,
+              borderTopLeftRadius: 10,
+              borderTopRightRadius: 10,
+              paddingHorizontal: 20,
+              paddingTop: 8,
+              paddingBottom: insets.bottom + 20,
             }}
           >
-            <Text
-              variant="bodyStrong"
-              color={text.trim() && !uploading ? t.colors.onAccent : t.colors.textTertiary}
-            >
-              Send
-            </Text>
-          </Pressable>
+            <View
+              style={{
+                width: 40,
+                height: 4,
+                borderRadius: 999,
+                backgroundColor: t.colors.hairline,
+                alignSelf: 'center',
+                marginBottom: 14,
+              }}
+            />
+            <Text variant="heading" style={{ marginBottom: 14 }}>Send</Text>
+            <View style={{ flexDirection: 'row', gap: 12 }}>
+              <AttachOption icon="photo-library" label="Photo" onPress={() => handlePick('image')} />
+              <AttachOption icon="video-library" label="Video" onPress={() => handlePick('video')} />
+              <AttachOption
+                icon="gif-box"
+                label="GIF"
+                onPress={() => { setAttachOpen(false); setGifsOpen(true); }}
+              />
+            </View>
+          </View>
         </View>
-      </View>
+      </Modal>
 
       <GifPicker
         visible={gifsOpen}
@@ -723,7 +957,39 @@ function ChatView({ convId }: { convId: string }) {
         onTranslate={() => { if (actionsFor) void handleTranslate(actionsFor); }}
         canTranslate={!!actionsFor?.body?.trim()}
         translating={!!actionsFor && translatingId === actionsFor.id}
+        preview={actionsFor ? previewFor(actionsFor) : null}
       />
     </View>
+  );
+}
+
+function AttachOption({
+  icon,
+  label,
+  onPress,
+}: {
+  icon: React.ComponentProps<typeof MaterialIcons>['name'];
+  label: string;
+  onPress: () => void;
+}) {
+  const t = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={{
+        flex: 1,
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 8,
+        minHeight: 88,
+        borderRadius: 10,
+        backgroundColor: t.colors.surfaceSunk,
+      }}
+    >
+      <MaterialIcons name={icon} size={24} color={t.colors.accent} />
+      <Text variant="caption">{label}</Text>
+    </Pressable>
   );
 }

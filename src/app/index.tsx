@@ -3,8 +3,11 @@ import { View, ActivityIndicator } from 'react-native';
 import { Redirect } from 'expo-router';
 import { supabase } from '@/lib/supabase';
 import { getMyProfile, isProfileComplete } from '@/lib/profile';
+import { useTheme } from '@/design/theme';
+import { DoveMark } from '@/ui/EmptyState';
 
 export default function Index() {
+  const t = useTheme();
   const [ready, setReady] = useState(false);
   const [hasSession, setHasSession] = useState(false);
   const [profileComplete, setProfileComplete] = useState(false);
@@ -40,8 +43,16 @@ export default function Index() {
 
   if (!ready) {
     return (
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-        <ActivityIndicator />
+      <View
+        style={{
+          flex: 1,
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: t.colors.bg,
+        }}
+      >
+        <DoveMark size={32} />
+        <ActivityIndicator color={t.colors.accent} style={{ marginTop: 20 }} />
       </View>
     );
   }

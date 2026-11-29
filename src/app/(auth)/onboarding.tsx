@@ -1,11 +1,14 @@
 import React, { useEffect, useState } from 'react';
-import { View, TextInput, Pressable, ActivityIndicator, Alert } from 'react-native';
+import { View, ActivityIndicator, Alert } from 'react-native';
 import { router } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Screen } from '@/ui/Screen';
 import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
 import { Avatar } from '@/ui/Avatar';
+import { Field } from '@/ui/Field';
+import { Pressable } from '@/ui/Pressable';
 import { useTheme } from '@/design/theme';
 import {
   getMyProfile, updateMyProfile, validateHandle, isHandleAvailable,
@@ -64,7 +67,7 @@ export default function Onboarding() {
     return () => clearTimeout(timer);
   }, [handle, profile?.id]);
 
-  async function shuffleAvatar() {
+  function shuffleAvatar() {
     const seed = SHUFFLE_SEEDS[Math.floor(Math.random() * SHUFFLE_SEEDS.length)] + '-' + Math.random().toString(36).slice(2, 8);
     setAvatarSeed(seed);
     setAvatarUrl(null);
@@ -99,7 +102,6 @@ export default function Onboarding() {
     const vErr = validateHandle(handle);
     if (vErr) { setError(vErr); return; }
     if (handleStatus !== 'ok' && handleStatus !== 'idle') {
-      // allow idle only if handle unchanged from profile
       const unchanged = profile && handle === profile.handle;
       if (!unchanged) { setError('Pick an available handle.'); return; }
     }
@@ -127,7 +129,7 @@ export default function Onboarding() {
     return (
       <Screen>
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-          <ActivityIndicator />
+          <ActivityIndicator color={t.colors.accent} />
         </View>
       </Screen>
     );
@@ -135,100 +137,151 @@ export default function Onboarding() {
 
   const previewSeed = avatarUrl ? (avatarSeed || 'seed') : (avatarSeed || profile?.avatar_seed || 'seed');
   const previewUrl = avatarUrl || null;
+  const editing = isProfileComplete(profile);
 
   return (
-    <Screen>
-      <View style={{ flex: 1, justifyContent: 'center' }}>
-        <Text variant="display" style={{ marginBottom: 8 }}>Set up your profile</Text>
-        <Text variant="body" color={t.colors.textSecondary} style={{ marginBottom: 24 }}>
-          Pick a handle and an avatar. You can change these later.
+    <Screen scroll>
+      <View style={{ paddingTop: 12, paddingBottom: 32 }}>
+        <Text
+          variant="micro"
+          color={t.colors.textTertiary}
+          style={{ textTransform: 'uppercase', letterSpacing: 1.4 }}
+        >
+          {editing ? 'Your profile' : 'First flight'}
+        </Text>
+        <Text variant="display" style={{ marginTop: 6 }}>
+          {editing ? 'Make it yours' : 'Set up your profile'}
+        </Text>
+        <Text variant="body" color={t.colors.textSecondary} style={{ marginTop: 6 }}>
+          A handle, a name, and a face. You can change all of it later.
         </Text>
 
-        {/* Avatar picker */}
-        <View style={{ alignItems: 'center', marginBottom: 24 }}>
-          <Avatar seed={previewSeed} url={previewUrl} name={displayName} size={88} />
-          <View style={{ flexDirection: 'row', gap: 12, marginTop: 12 }}>
-            <Pressable onPress={shuffleAvatar} style={{ paddingVertical: 8, paddingHorizontal: 14 }}>
+        {/* Avatar */}
+        <View
+          style={{
+            marginTop: 28,
+            alignItems: 'center',
+            paddingVertical: 22,
+            borderRadius: 10,
+            borderWidth: 1,
+            borderColor: t.colors.hairline,
+            backgroundColor: t.colors.surface,
+          }}
+        >
+          <Avatar seed={previewSeed} url={previewUrl} name={displayName} size={96} />
+          <View style={{ flexDirection: 'row', gap: 8, marginTop: 16 }}>
+            <Pressable
+              onPress={shuffleAvatar}
+              accessibilityRole="button"
+              accessibilityLabel="Shuffle cat avatar"
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 6,
+                minHeight: 38,
+                paddingHorizontal: 12,
+                borderRadius: 6,
+                borderWidth: 1,
+                borderColor: t.colors.hairline,
+              }}
+            >
+              <MaterialIcons name="casino" size={17} color={t.colors.accent} />
               <Text variant="caption" color={t.colors.accent}>Shuffle cat</Text>
             </Pressable>
-            <Pressable onPress={pickPhoto} style={{ paddingVertical: 8, paddingHorizontal: 14 }}>
+            <Pressable
+              onPress={pickPhoto}
+              accessibilityRole="button"
+              accessibilityLabel="Upload a photo avatar"
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 6,
+                minHeight: 38,
+                paddingHorizontal: 12,
+                borderRadius: 6,
+                borderWidth: 1,
+                borderColor: t.colors.hairline,
+              }}
+            >
+              <MaterialIcons name="photo-camera" size={17} color={t.colors.accent} />
               <Text variant="caption" color={t.colors.accent}>Upload photo</Text>
             </Pressable>
           </View>
           {avatarUrl ? (
-            <Pressable onPress={() => { setAvatarUrl(null); }} style={{ marginTop: 4 }}>
-              <Text variant="micro" color={t.colors.textTertiary}>Use cat instead</Text>
+            <Pressable onPress={() => setAvatarUrl(null)} style={{ marginTop: 12, padding: 6 }}>
+              <Text variant="micro" color={t.colors.textTertiary}>Use a cat instead</Text>
             </Pressable>
           ) : null}
         </View>
 
-        {/* Handle */}
-        <Text variant="caption" color={t.colors.textSecondary} style={{ marginBottom: 6 }}>Handle</Text>
-        <View style={{
-          flexDirection: 'row', alignItems: 'center',
-          borderWidth: 1, borderColor: t.colors.hairline, borderRadius: 6,
-          paddingHorizontal: 12, height: 44, backgroundColor: t.colors.surface,
-        }}>
-          <Text variant="body" color={t.colors.textTertiary}>@</Text>
-          <TextInput
+        <View style={{ marginTop: 22, gap: 18 }}>
+          <Field
+            label="Handle"
+            icon="alternate-email"
             value={handle}
             onChangeText={(v) => setHandle(v.toLowerCase().replace(/[^a-z0-9_]/g, ''))}
             placeholder="your_handle"
-            placeholderTextColor={t.colors.textTertiary}
             autoCapitalize="none"
             autoCorrect={false}
             maxLength={20}
-            style={{ flex: 1, marginLeft: 4, color: t.colors.text, fontSize: 15, fontFamily: 'InstrumentSans' }}
+            helper="3–20 chars: lowercase letters, numbers, underscores."
+            error={
+              handleStatus === 'taken' ? 'That handle is already taken.'
+                : handleStatus === 'invalid' ? 'Handle must be 3–20 lowercase letters, numbers or underscores.'
+                  : null
+            }
+            trailing={
+              handleStatus === 'checking' ? (
+                <ActivityIndicator size="small" color={t.colors.textTertiary} />
+              ) : handleStatus === 'ok' ? (
+                <MaterialIcons name="check-circle" size={18} color={t.colors.success} />
+              ) : null
+            }
           />
-          {handleStatus === 'checking' ? <ActivityIndicator size="small" /> : null}
-          {handleStatus === 'ok' ? <Text variant="caption" color={t.colors.success}>✓</Text> : null}
-          {handleStatus === 'taken' ? <Text variant="caption" color={t.colors.danger}>taken</Text> : null}
-          {handleStatus === 'invalid' ? <Text variant="caption" color={t.colors.danger}>invalid</Text> : null}
+
+          <Field
+            label="Display name"
+            icon="badge"
+            value={displayName}
+            onChangeText={setDisplayName}
+            placeholder="Your name"
+            maxLength={40}
+          />
+
+          <Field
+            label="Bio"
+            icon="notes"
+            value={bio}
+            onChangeText={setBio}
+            placeholder="A short line about you (optional)"
+            maxLength={160}
+            multiline
+            helper={`${bio.length}/160`}
+            style={{ minHeight: 64, textAlignVertical: 'top' }}
+          />
         </View>
-        <Text variant="micro" color={t.colors.textTertiary} style={{ marginTop: 4, marginBottom: 16 }}>
-          3–20 chars: lowercase letters, numbers, underscores. Unique.
-        </Text>
-
-        {/* Display name */}
-        <Text variant="caption" color={t.colors.textSecondary} style={{ marginBottom: 6 }}>Display name</Text>
-        <TextInput
-          value={displayName}
-          onChangeText={setDisplayName}
-          placeholder="Your name"
-          placeholderTextColor={t.colors.textTertiary}
-          maxLength={40}
-          style={{
-            borderWidth: 1, borderColor: t.colors.hairline, borderRadius: 6,
-            paddingHorizontal: 12, height: 44, backgroundColor: t.colors.surface,
-            color: t.colors.text, fontSize: 15, fontFamily: 'InstrumentSans', marginBottom: 16,
-          }}
-        />
-
-        {/* Bio */}
-        <Text variant="caption" color={t.colors.textSecondary} style={{ marginBottom: 6 }}>Bio (optional)</Text>
-        <TextInput
-          value={bio}
-          onChangeText={setBio}
-          placeholder="A short line about you"
-          placeholderTextColor={t.colors.textTertiary}
-          maxLength={160}
-          multiline
-          style={{
-            borderWidth: 1, borderColor: t.colors.hairline, borderRadius: 6,
-            paddingHorizontal: 12, paddingVertical: 10, minHeight: 60,
-            backgroundColor: t.colors.surface, color: t.colors.text,
-            fontSize: 15, fontFamily: 'InstrumentSans', marginBottom: 24,
-            textAlignVertical: 'top',
-          }}
-        />
 
         {error ? (
-          <Text variant="caption" color={t.colors.danger} style={{ marginBottom: 12, textAlign: 'center' }}>
+          <Text variant="caption" color={t.colors.danger} style={{ marginTop: 16, textAlign: 'center' }}>
             {error}
           </Text>
         ) : null}
 
-        <Button label="Continue" onPress={submit} loading={submitting} full />
+        <View style={{ marginTop: 26 }}>
+          <Button
+            label={editing ? 'Save profile' : 'Continue'}
+            icon={editing ? 'check' : 'arrow-forward'}
+            onPress={submit}
+            loading={submitting}
+            full
+          />
+        </View>
+
+        {editing ? (
+          <View style={{ marginTop: 12 }}>
+            <Button label="Cancel" variant="ghost" full onPress={() => router.back()} />
+          </View>
+        ) : null}
       </View>
     </Screen>
   );
