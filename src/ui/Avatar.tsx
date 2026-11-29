@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { View } from 'react-native';
 import { Image } from 'expo-image';
 import { Text } from './Text';
@@ -7,6 +7,7 @@ import { useTheme } from '@/design/theme';
 type Props = {
   seed: string;
   url?: string | null;
+  name?: string | null;
   size?: number;
   radius?: number;
 };
@@ -14,7 +15,7 @@ type Props = {
 // DiceBear cats — CC0, free, no API key. PNG endpoint renders like a normal image.
 export function dicebearUrl(seed: string, size = 128) {
   const bg = seedHashColor(seed);
-  return `https://api.dicebear.com/9.x/cats/png?seed=${encodeURIComponent(seed)}&size=${size}&backgroundColor=${bg}`;
+  return `https://api.dicebear.com/11.x/cats/png?seed=${encodeURIComponent(seed)}&size=${size}&backgroundColor=${bg}`;
 }
 
 function seedHashColor(seed: string) {
@@ -24,9 +25,14 @@ function seedHashColor(seed: string) {
   return palette[h % palette.length];
 }
 
-export function Avatar({ seed, url, size = 40, radius = size / 2 }: Props) {
+export function Avatar({ seed, url, name, size = 40, radius = size / 2 }: Props) {
   const t = useTheme();
   const src = url || dicebearUrl(seed, size * 2);
+  // Track the failed URL, not a boolean, so a shuffled seed or a new upload
+  // automatically retries without an effect.
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const failed = failedSrc === src;
+
   return (
     <View
       style={{
@@ -34,12 +40,18 @@ export function Avatar({ seed, url, size = 40, radius = size / 2 }: Props) {
         backgroundColor: t.colors.surfaceSunk,
       }}
     >
-      <Image
-        source={{ uri: src }}
-        style={{ width: size, height: size }}
-        contentFit="cover"
-        transition={120}
-      />
+      {failed ? (
+        <InitialsAvatar name={name || seed} size={size} />
+      ) : (
+        <Image
+          source={{ uri: src }}
+          style={{ width: size, height: size }}
+          contentFit="cover"
+          transition={120}
+          accessibilityLabel={name ? `${name}'s avatar` : 'Avatar'}
+          onError={() => setFailedSrc(src)}
+        />
+      )}
     </View>
   );
 }
@@ -54,7 +66,7 @@ export function InitialsAvatar({ name, size = 40 }: { name: string; size?: numbe
         backgroundColor: t.colors.accentTint, alignItems: 'center', justifyContent: 'center',
       }}
     >
-      <Text variant="title" color={t.colors.accent}>{initials || '?'}</Text>
+      <Text variant={size < 36 ? 'caption' : 'title'} color={t.colors.accent}>{initials || '?'}</Text>
     </View>
   );
 }

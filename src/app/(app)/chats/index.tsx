@@ -126,7 +126,7 @@ function ChatsList() {
           return (
             <Pressable onPress={() => router.push(`/(app)/chats?id=${c.id}`)}>
               <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 14, gap: 14 }}>
-                <Avatar seed={seed} url={url} size={46} />
+                <Avatar seed={seed} url={url} name={name} size={46} />
                 <View style={{ flex: 1 }}>
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
                     <Text variant="title">{name}</Text>
@@ -432,7 +432,7 @@ function ChatView({ convId }: { convId: string }) {
           marginBottom: 10, paddingHorizontal: 12,
         }}
       >
-        {!isMine ? <Avatar seed={otherSeed} url={otherUrl} size={28} /> : null}
+        {!isMine ? <Avatar seed={otherSeed} url={otherUrl} name={otherName} size={28} /> : null}
         <View style={{ maxWidth: '78%', marginLeft: isMine ? 0 : 8, marginRight: isMine ? 8 : 0 }}>
           <Pressable
             onLongPress={() => setActionsFor(m)}
@@ -549,7 +549,7 @@ function ChatView({ convId }: { convId: string }) {
         >
           <MaterialIcons name="search" size={20} color={t.colors.textSecondary} />
         </Pressable>
-        <Avatar seed={otherSeed} url={otherUrl} size={32} />
+        <Avatar seed={otherSeed} url={otherUrl} name={otherName} size={32} />
         <Text variant="title" style={{ flex: 1 }}>{otherName}</Text>
       </View>
 
