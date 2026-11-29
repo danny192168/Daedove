@@ -123,7 +123,7 @@ export default function People() {
           </Text>
           {incoming.map((r) => (
             <View key={r.requester_id} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 10, gap: 14 }}>
-              <Avatar seed={r.profile.avatar_seed} url={r.profile.avatar_url} size={42} />
+              <Avatar seed={r.profile.avatar_seed} url={r.profile.avatar_url} name={r.profile.display_name} size={42} />
               <View style={{ flex: 1 }}>
                 <Text variant="title">{r.profile.display_name}</Text>
                 <Text variant="caption" color={t.colors.textTertiary}>@{r.profile.handle}</Text>
@@ -162,7 +162,7 @@ export default function People() {
             const st = statusMap[p.id] ?? 'none';
             return (
               <View key={p.id} style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 12, gap: 14 }}>
-                <Avatar seed={p.avatar_seed} url={p.avatar_url} size={42} />
+                <Avatar seed={p.avatar_seed} url={p.avatar_url} name={p.display_name} size={42} />
                 <View style={{ flex: 1 }}>
                   <Text variant="title">{p.display_name}</Text>
                   <Text variant="caption" color={t.colors.textTertiary}>@{p.handle}</Text>
