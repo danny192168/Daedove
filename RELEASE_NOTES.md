@@ -23,6 +23,7 @@ SHA-256: <pending-build-checksum>
 - Discoverable people search by name or `@handle`
 - Real-time one-to-one messaging
 - Text, image, video, and GIF messages
+- English and Korean UI, with Korean as the default on Korean-language devices
 - Reactions and replies
 - Conversation search
 - Message translation
