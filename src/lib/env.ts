@@ -11,6 +11,6 @@ export const env = {
 
 export function assertEnv() {
   if (!env.supabaseUrl || !env.supabaseKey) {
-    throw new Error('Missing EXPO_PUBLIC_SUPABASE_URL / key. See .env.example.');
+    throw new Error('errors.envMissing');
   }
 }

@@ -10,13 +10,19 @@ import { Avatar } from '@/ui/Avatar';
 import { Button } from '@/ui/Button';
 import { Pressable } from '@/ui/Pressable';
 import { useTheme, useThemeStore, type Mode } from '@/design/theme';
+import { useLanguage } from '@/i18n/language';
 import { signOut } from '@/lib/auth';
 import { getMyProfile, updateMyProfile, type Profile } from '@/lib/profile';
 
-const MODES: { key: Mode; label: string; icon: React.ComponentProps<typeof MaterialIcons>['name'] }[] = [
-  { key: 'system', label: 'System', icon: 'brightness-auto' },
-  { key: 'light', label: 'Light', icon: 'light-mode' },
-  { key: 'dark', label: 'Dark', icon: 'dark-mode' },
+const MODES: { key: Mode; labelKey: 'settings.system' | 'settings.light' | 'settings.dark'; icon: React.ComponentProps<typeof MaterialIcons>['name'] }[] = [
+  { key: 'system', labelKey: 'settings.system', icon: 'brightness-auto' },
+  { key: 'light', labelKey: 'settings.light', icon: 'light-mode' },
+  { key: 'dark', labelKey: 'settings.dark', icon: 'dark-mode' },
+];
+
+const LANGUAGES: { key: 'en' | 'ko'; labelKey: 'settings.english' | 'settings.korean' }[] = [
+  { key: 'en', labelKey: 'settings.english' },
+  { key: 'ko', labelKey: 'settings.korean' },
 ];
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
@@ -118,6 +124,7 @@ export default function Settings() {
   const t = useTheme();
   const setMode = useThemeStore((s) => s.setMode);
   const mode = useThemeStore((s) => s.mode);
+  const { t: tr, language, setLanguage } = useLanguage();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [savingDiscoverable, setSavingDiscoverable] = useState(false);
 
@@ -136,16 +143,16 @@ export default function Settings() {
       await updateMyProfile({ is_discoverable: value });
     } catch {
       setProfile({ ...profile, is_discoverable: previous });
-      Alert.alert('Could not save', 'Try again in a moment.');
+      Alert.alert(tr('settings.couldNotSave'), tr('settings.couldNotSaveBody'));
     } finally {
       setSavingDiscoverable(false);
     }
   }
 
   function confirmSignOut() {
-    Alert.alert('Sign out?', 'You will need to sign in again to send and receive messages.', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Sign out', style: 'destructive', onPress: () => { void signOut(); } },
+    Alert.alert(tr('settings.signOutConfirmTitle'), tr('settings.signOutConfirmBody'), [
+      { text: tr('common.cancel'), style: 'cancel' },
+      { text: tr('settings.signOut'), style: 'destructive', onPress: () => { void signOut(); } },
     ]);
   }
 
@@ -157,7 +164,7 @@ export default function Settings() {
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}
         showsVerticalScrollIndicator={false}
       >
-        <ScreenHeader title="Settings" />
+        <ScreenHeader title={tr('settings.title')} />
 
         {/* Profile card */}
         <View
@@ -177,7 +184,7 @@ export default function Settings() {
               size={60}
             />
             <View style={{ flex: 1 }}>
-              <Text variant="heading" numberOfLines={1}>{profile?.display_name ?? '—'}</Text>
+              <Text variant="heading" numberOfLines={1}>{profile?.display_name ?? tr('settings.profileFallbackName')}</Text>
               <Text variant="micro" color={t.colors.textTertiary} numberOfLines={1}>
                 @{profile?.handle ?? '—'}
               </Text>
@@ -189,12 +196,12 @@ export default function Settings() {
             </Text>
           ) : (
             <Text variant="caption" color={t.colors.textTertiary} style={{ marginTop: 12 }}>
-              No bio yet.
+              {tr('settings.noBio')}
             </Text>
           )}
           <View style={{ marginTop: 14 }}>
             <Button
-              label="Edit profile"
+              label={tr('settings.editProfile')}
               variant="ghost"
               icon="edit"
               full
@@ -203,12 +210,12 @@ export default function Settings() {
           </View>
         </View>
 
-        <SectionLabel>Privacy</SectionLabel>
+        <SectionLabel>{tr('settings.sectionPrivacy')}</SectionLabel>
         <Group>
           <SettingsRow
             icon="travel-explore"
-            label="Discoverable"
-            detail={profile?.is_discoverable ? 'On' : 'Off'}
+            label={tr('settings.discoverable')}
+            detail={profile?.is_discoverable ? tr('settings.discoverableDetailOn') : tr('settings.discoverableDetailOff')}
             last
             trailing={
               <Switch
@@ -218,16 +225,16 @@ export default function Settings() {
                 trackColor={{ false: t.colors.hairline, true: t.colors.accent }}
                 thumbColor={t.colors.surface}
                 ios_backgroundColor={t.colors.hairline}
-                accessibilityLabel="Discoverable in search"
+                accessibilityLabel={tr('settings.discoverableA11y')}
               />
             }
           />
         </Group>
         <Text variant="micro" color={t.colors.textTertiary} style={{ marginTop: 8, lineHeight: 16 }}>
-          When off, your profile stops appearing in People search. Existing chats stay open.
+          {tr('settings.discoverableHelper')}
         </Text>
 
-        <SectionLabel>Appearance</SectionLabel>
+        <SectionLabel>{tr('settings.sectionAppearance')}</SectionLabel>
         <View
           style={{
             flexDirection: 'row',
@@ -246,7 +253,7 @@ export default function Settings() {
                 key={m.key}
                 onPress={() => setMode(m.key)}
                 accessibilityRole="radio"
-                accessibilityLabel={`${m.label} appearance`}
+                accessibilityLabel={tr('settings.appearanceA11y', { label: tr(m.labelKey) })}
                 accessibilityState={{ selected: active }}
                 haptic="selection"
                 style={{
@@ -271,21 +278,66 @@ export default function Settings() {
                   color={active ? t.colors.accent : t.colors.textTertiary}
                   style={{ letterSpacing: 0.2 }}
                 >
-                  {m.label}
+                  {tr(m.labelKey)}
                 </Text>
               </Pressable>
             );
           })}
         </View>
 
-        <SectionLabel>About</SectionLabel>
+<SectionLabel>{tr('settings.sectionLanguage')}</SectionLabel>
+        <View
+          style={{
+            flexDirection: 'row',
+            gap: 4,
+            padding: 4,
+            borderRadius: 10,
+            backgroundColor: t.colors.surfaceSunk,
+            borderWidth: 1,
+            borderColor: t.colors.hairline,
+          }}
+        >
+          {LANGUAGES.map((l) => {
+            const active = language === l.key;
+            return (
+              <Pressable
+                key={l.key}
+                onPress={() => setLanguage(l.key)}
+                accessibilityRole="radio"
+                accessibilityLabel={tr(l.labelKey)}
+                accessibilityState={{ selected: active }}
+                haptic="selection"
+                style={{
+                  flex: 1,
+                  minHeight: 44,
+                  borderRadius: 6,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: active ? t.colors.surface : 'transparent',
+                  borderWidth: active ? 1 : 0,
+                  borderColor: t.colors.hairline,
+                }}
+              >
+                <Text
+                  variant="micro"
+                  color={active ? t.colors.accent : t.colors.textTertiary}
+                  style={{ letterSpacing: 0.2 }}
+                >
+                  {tr(l.labelKey)}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
+<SectionLabel>{tr('settings.sectionAbout')}</SectionLabel>
         <Group>
-          <SettingsRow icon="info-outline" label="Version" detail={version} />
-          <SettingsRow icon="favorite-border" label="Made for pigeon post" last />
+          <SettingsRow icon="info-outline" label={tr('settings.version')} detail={version} />
+          <SettingsRow icon="favorite-border" label={tr('settings.madeForPigeonPost')} last />
         </Group>
 
         <View style={{ marginTop: 30 }}>
-          <Button label="Sign out" variant="danger" icon="logout" full onPress={confirmSignOut} />
+          <Button label={tr('settings.signOut')} variant="danger" icon="logout" full onPress={confirmSignOut} />
         </View>
       </ScrollView>
     </Screen>

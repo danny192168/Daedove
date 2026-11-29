@@ -4,6 +4,7 @@ import { Image } from 'expo-image';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useTheme } from '@/design/theme';
+import { useLanguage } from '@/i18n/language';
 import { Text } from './Text';
 import { Pressable } from './Pressable';
 import { mediaUrl } from '@/lib/media';
@@ -55,6 +56,7 @@ function VideoPosterFallback({
   duration: string | null;
 }) {
   const t = useTheme();
+  const { t: tr } = useLanguage();
   return (
     <View
       style={{
@@ -80,7 +82,7 @@ function VideoPosterFallback({
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 10 }}>
         <MaterialIcons name="movie" size={14} color={t.colors.textTertiary} />
         <Text variant="micro" color={t.colors.textTertiary}>
-          Video{duration ? ` · ${duration}` : ''}
+          {tr('shared.video')}{duration ? ` · ${duration}` : ''}
         </Text>
       </View>
     </View>
@@ -89,6 +91,7 @@ function VideoPosterFallback({
 
 export function MediaBubble({ message }: { message: Message }) {
   const t = useTheme();
+  const { t: tr } = useLanguage();
   const [playVideo, setPlayVideo] = useState(false);
   const [failedPoster, setFailedPoster] = useState<string | null>(null);
   const url = mediaUrl(message);
@@ -101,7 +104,7 @@ export function MediaBubble({ message }: { message: Message }) {
   const duration = formatDuration(message.metadata?.duration);
   const posterBroken = !!posterUrl && failedPoster === posterUrl;
 
-  const badge = isGif ? 'GIF' : duration;
+  const badge = isGif ? tr('shared.gifBadge') : duration;
 
   return (
     <View
@@ -116,7 +119,7 @@ export function MediaBubble({ message }: { message: Message }) {
         <Pressable
           onPress={() => setPlayVideo(true)}
           accessibilityRole="button"
-          accessibilityLabel={`Play video${duration ? `, ${duration}` : ''}`}
+          accessibilityLabel={duration ? tr('shared.playVideoA11y', { duration }) : tr('shared.video')}
           style={{ width, height }}
         >
           {posterUrl && !posterBroken ? (
@@ -167,7 +170,7 @@ export function MediaBubble({ message }: { message: Message }) {
           style={{ width, height }}
           contentFit="cover"
           transition={120}
-          accessibilityLabel={isGif ? (message.metadata?.title ?? 'GIF') : 'Photo'}
+          accessibilityLabel={isGif ? (message.metadata?.title ?? tr('shared.gifBadge')) : tr('shared.photo')}
         />
       )}
 

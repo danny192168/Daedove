@@ -17,7 +17,7 @@ export type Profile = {
 export const HANDLE_RE = /^[a-z0-9_]{3,20}$/;
 
 export function validateHandle(h: string): string | null {
-  if (!HANDLE_RE.test(h)) return 'Handle must be 3–20 chars: lowercase letters, numbers, underscores.';
+  if (!HANDLE_RE.test(h)) return 'onboarding.handleInvalid';
   return null;
 }
 
@@ -47,7 +47,7 @@ export type ProfileUpdate = Partial<Pick<Profile,
 
 export async function updateMyProfile(patch: ProfileUpdate): Promise<Profile> {
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) throw new Error('Not signed in');
+  if (!user) throw new Error('errors.notSignedIn');
   const { data, error } = await supabase
     .from('profiles')
     .update(patch)
@@ -67,7 +67,7 @@ export function isProfileComplete(p: Profile | null): boolean {
 
 export async function uploadAvatar(uri: string): Promise<string> {
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) throw new Error('Not signed in');
+  if (!user) throw new Error('errors.notSignedIn');
   const ext = uri.split('.').pop()?.split('?')[0]?.toLowerCase() || 'jpg';
   const path = `${user.id}/avatar.${ext}`;
   const res = await fetch(uri);

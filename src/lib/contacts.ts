@@ -44,7 +44,7 @@ export async function getContactStatus(me: string, other: string): Promise<Conta
 
 export async function sendRequest(addresseeId: string): Promise<void> {
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) throw new Error('Not signed in');
+  if (!user) throw new Error('errors.notSignedIn');
   const { error } = await supabase.from('contacts').insert({
     requester_id: user.id,
     addressee_id: addresseeId,
@@ -55,7 +55,7 @@ export async function sendRequest(addresseeId: string): Promise<void> {
 
 export async function acceptRequest(requesterId: string): Promise<void> {
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) throw new Error('Not signed in');
+  if (!user) throw new Error('errors.notSignedIn');
   const { error } = await supabase
     .from('contacts')
     .update({ status: 'accepted', responded_at: new Date().toISOString() })
@@ -66,7 +66,7 @@ export async function acceptRequest(requesterId: string): Promise<void> {
 
 export async function declineRequest(requesterId: string): Promise<void> {
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) throw new Error('Not signed in');
+  if (!user) throw new Error('errors.notSignedIn');
   const { error } = await supabase
     .from('contacts')
     .update({ status: 'declined', responded_at: new Date().toISOString() })

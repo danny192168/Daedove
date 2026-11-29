@@ -4,19 +4,21 @@ import { View } from 'react-native';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/design/theme';
+import { useLanguage } from '@/i18n/language';
 import { Text } from '@/ui/Text';
 import { Hairline } from '@/ui/Hairline';
 import { Pressable } from '@/ui/Pressable';
 import { supabase } from '@/lib/supabase';
 
 const TABS = [
-  { name: 'chats', label: 'Chats', icon: 'chat-bubble-outline', activeIcon: 'chat-bubble' },
-  { name: 'people', label: 'People', icon: 'people-outline', activeIcon: 'people' },
-  { name: 'settings', label: 'Settings', icon: 'settings', activeIcon: 'settings' },
+  { name: 'chats', labelKey: 'common.chats', icon: 'chat-bubble-outline', activeIcon: 'chat-bubble' },
+  { name: 'people', labelKey: 'common.people', icon: 'people-outline', activeIcon: 'people' },
+  { name: 'settings', labelKey: 'common.settings', icon: 'settings', activeIcon: 'settings' },
 ] as const;
 
 export default function AppLayout() {
   const t = useTheme();
+  const { t: tr } = useLanguage();
   const insets = useSafeAreaInsets();
 
   useEffect(() => {
@@ -46,7 +48,7 @@ export default function AppLayout() {
                   <Pressable
                     key={route.key}
                     accessibilityRole="tab"
-                    accessibilityLabel={tab.label}
+                    accessibilityLabel={tr(tab.labelKey)}
                     accessibilityState={focused ? { selected: true } : {}}
                     onPress={() => navigateToTab(route.key)}
                     haptic="selection"
@@ -62,7 +64,7 @@ export default function AppLayout() {
                       color={focused ? t.colors.accent : t.colors.textTertiary}
                       style={{ letterSpacing: 0.2 }}
                     >
-                      {tab.label}
+                      {tr(tab.labelKey)}
                     </Text>
                   </Pressable>
                 );

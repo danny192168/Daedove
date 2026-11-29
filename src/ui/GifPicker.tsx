@@ -11,6 +11,7 @@ import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useTheme } from '@/design/theme';
+import { useLanguage } from '@/i18n/language';
 import { searchGifs, type GifResult } from '@/lib/media';
 import { Text } from './Text';
 import { Pressable } from './Pressable';
@@ -25,6 +26,7 @@ type Props = {
 
 export function GifPicker({ visible, onClose, onSelect }: Props) {
   const t = useTheme();
+  const { t: tr } = useLanguage();
   const insets = useSafeAreaInsets();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<GifResult[]>([]);
@@ -37,11 +39,11 @@ export function GifPicker({ visible, onClose, onSelect }: Props) {
     try {
       setResults(await searchGifs(q || 'happy'));
     } catch (e: any) {
-      setError(e?.message ?? 'Could not load GIFs.');
+      setError(e?.message ?? tr('shared.couldNotLoadGifs'));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [tr]);
 
   useEffect(() => {
     if (!visible) return;
@@ -71,18 +73,18 @@ export function GifPicker({ visible, onClose, onSelect }: Props) {
         >
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12 }}>
             <View style={{ flex: 1 }}>
-              <Text variant="heading">GIFs</Text>
+              <Text variant="heading">{tr('shared.gifsTitle')}</Text>
               <Text variant="micro" color={t.colors.textTertiary}>
-                Search GIPHY · tap to send
+                {tr('shared.searchGiphyTapToSend')}
               </Text>
             </View>
-            <IconButton icon="close" label="Close GIF picker" onPress={onClose} />
+            <IconButton icon="close" label={tr('shared.closeGifPickerA11y')} onPress={onClose} />
           </View>
           <Field
             icon="search"
             value={query}
             onChangeText={setQuery}
-            placeholder="Search GIFs"
+            placeholder={tr('shared.searchGifsPlaceholder')}
             autoFocus
             autoCapitalize="none"
             autoCorrect={false}
@@ -115,7 +117,7 @@ export function GifPicker({ visible, onClose, onSelect }: Props) {
               <Pressable
                 onPress={() => onSelect(item)}
                 accessibilityRole="button"
-                accessibilityLabel={`Send GIF: ${item.title}`}
+                accessibilityLabel={tr('shared.sendGifTitleA11y', { title: item.title })}
                 style={{
                   flex: 1,
                   borderRadius: 6,
@@ -162,7 +164,7 @@ export function GifPicker({ visible, onClose, onSelect }: Props) {
                 <View style={{ alignItems: 'center', marginTop: 60, paddingHorizontal: 32 }}>
                   <MaterialIcons name="gif-box" size={32} color={t.colors.textTertiary} />
                   <Text variant="caption" color={t.colors.textTertiary} style={{ marginTop: 8 }}>
-                    No GIFs found. Try another search.
+                    {tr('shared.noGifsFound')}
                   </Text>
                 </View>
               ) : undefined
@@ -179,7 +181,7 @@ export function GifPicker({ visible, onClose, onSelect }: Props) {
             paddingBottom: Math.max(insets.bottom, 8),
           }}
         >
-          <Text variant="micro" color={t.colors.textTertiary}>Powered by GIPHY</Text>
+          <Text variant="micro" color={t.colors.textTertiary}>{tr('shared.poweredByGiphy')}</Text>
         </View>
       </KeyboardAvoidingView>
     </Modal>

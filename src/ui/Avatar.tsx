@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { Image } from 'expo-image';
 import { Text } from './Text';
 import { useTheme } from '@/design/theme';
+import { useLanguage } from '@/i18n/language';
 
 type Props = {
   seed: string;
@@ -27,6 +28,7 @@ function seedHashColor(seed: string) {
 
 export function Avatar({ seed, url, name, size = 40, radius = size / 2 }: Props) {
   const t = useTheme();
+  const { t: tr } = useLanguage();
   const src = url || dicebearUrl(seed, size * 2);
   // Track the failed URL, not a boolean, so a shuffled seed or a new upload
   // automatically retries without an effect.
@@ -48,7 +50,7 @@ export function Avatar({ seed, url, name, size = 40, radius = size / 2 }: Props)
           style={{ width: size, height: size }}
           contentFit="cover"
           transition={120}
-          accessibilityLabel={name ? `${name}'s avatar` : 'Avatar'}
+          accessibilityLabel={name ? tr('shared.avatarA11y', { name }) : tr('shared.avatarFallbackA11y')}
           onError={() => setFailedSrc(src)}
         />
       )}

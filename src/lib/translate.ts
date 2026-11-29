@@ -1,13 +1,14 @@
 import { supabase } from './supabase';
+import type { Language } from '@/i18n/language';
 
 /**
- * Translate a chat message into English. Results are cached in Postgres so
- * repeat taps do not spend Gemini quota.
+ * Translate a chat message into the selected app language. Results are cached
+ * in Postgres so repeat taps do not spend Gemini quota.
  */
-export async function translateToEnglish(text: string): Promise<string> {
+export async function translateMessage(text: string, target: Language): Promise<string> {
   const source = text.trim();
   if (!source) return '';
-  const key = `en:${source}`;
+  const key = `${target}:${source}`;
 
   const { data: cached } = await supabase
     .from('translation_cache')
@@ -17,7 +18,7 @@ export async function translateToEnglish(text: string): Promise<string> {
   if (cached?.translated_text) return cached.translated_text as string;
 
   const { data, error } = await supabase.functions.invoke('translate-message', {
-    body: { text: source },
+    body: { text: source, target },
   });
   if (error) throw new Error(error.message || 'Translation failed.');
   const translated = String(data?.translation ?? '').trim();

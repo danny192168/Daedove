@@ -1,0 +1,39 @@
+# Daedove v1.0.0
+
+Pigeon post, quietly. A small, calm place for the people you actually want to hear from.
+
+## Android install
+
+1. Download `Daedove-v1.0.0.apk` from this release.
+2. Open it on your Android device.
+3. Allow installs from your browser or file manager when prompted.
+4. Install and open Daedove.
+
+This is a signed production APK. It does not need Expo Go or a development server.
+
+## Checksum
+
+```text
+SHA-256: <pending-build-checksum>
+```
+
+## Included
+
+- Google sign-in and onboarding
+- Discoverable people search by name or `@handle`
+- Real-time one-to-one messaging
+- Text, image, video, and GIF messages
+- Reactions and replies
+- Conversation search
+- Message translation
+- Light and dark themes
+- DiceBear cat avatars
+- Pigeon design system: bone/ink palette, plum accent, editorial serif headings
+
+## Known limitations
+
+- Android only for this release
+- No Google Play listing yet
+- No iOS release yet
+- No over-the-air updates yet; future versions require a new APK install
+- GIF search is proxied through Supabase, so it requires a signed-in session and network access
