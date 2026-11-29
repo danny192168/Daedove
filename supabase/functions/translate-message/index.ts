@@ -41,13 +41,16 @@ Deno.serve(async (req) => {
   const apiKey = Deno.env.get('GEMINI_API_KEY');
   if (!apiKey) return json({ error: 'Translation is not configured' }, 500);
 
-  const { text } = await req.json().catch(() => ({}));
+  const { text, target } = await req.json().catch(() => ({}));
   if (typeof text !== 'string') return json({ error: 'text must be a string' }, 400);
   const source = text.trim();
   if (!source) return json({ error: 'text is required' }, 400);
   if (source.length > MAX_TEXT_LENGTH) {
     return json({ error: `text must be under ${MAX_TEXT_LENGTH} characters` }, 413);
   }
+
+  const targetLanguage = target === 'ko' ? 'ko' : 'en';
+  const languageName = targetLanguage === 'ko' ? 'Korean' : 'English';
 
   const res = await fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${encodeURIComponent(
@@ -62,7 +65,7 @@ Deno.serve(async (req) => {
             parts: [
               {
                 text:
-                  'Translate the following chat message into natural English. ' +
+                  `Translate the following chat message into natural ${languageName}. ` +
                   'Return only the translation, with no quotes, notes, or explanation.\n\n' +
                   source,
               },

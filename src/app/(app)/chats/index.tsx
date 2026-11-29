@@ -28,6 +28,7 @@ import { MediaBubble } from '@/ui/MediaBubble';
 import { GifPicker } from '@/ui/GifPicker';
 import { MessageActionsSheet } from '@/ui/MessageActionsSheet';
 import { useTheme } from '@/design/theme';
+import { useLanguage, type Language } from '@/i18n/language';
 import { supabase } from '@/lib/supabase';
 import {
   listConversations, subscribeToConversations,
@@ -38,20 +39,21 @@ import {
 import {
   pickMedia, sendPickedMedia, sendGifMessage, mediaUrl, type GifResult,
 } from '@/lib/media';
-import { translateToEnglish } from '@/lib/translate';
+import { translateMessage } from '@/lib/translate';
 
-function formatClock(iso: string) {
-  return new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+function formatClock(iso: string, language: Language) {
+  return new Date(iso).toLocaleTimeString(language === 'ko' ? 'ko-KR' : 'en-US', { hour: '2-digit', minute: '2-digit' });
 }
 
-function formatListTime(iso: string | null) {
+function formatListTime(iso: string | null, language: Language) {
   if (!iso) return null;
   const d = new Date(iso);
   const now = new Date();
-  if (d.toDateString() === now.toDateString()) return formatClock(iso);
+  const locale = language === 'ko' ? 'ko-KR' : 'en-US';
+  if (d.toDateString() === now.toDateString()) return formatClock(iso, language);
   const days = (now.getTime() - d.getTime()) / 86_400_000;
-  if (days < 7) return d.toLocaleDateString([], { weekday: 'short' });
-  return d.toLocaleDateString([], { month: 'short', day: 'numeric' });
+  if (days < 7) return d.toLocaleDateString(locale, { weekday: 'short' });
+  return d.toLocaleDateString(locale, { month: 'short', day: 'numeric' });
 }
 
 function withinGroup(a: Message, b: Message) {
@@ -98,6 +100,7 @@ export default function Chats() {
 // ---------- Chats List ----------
 function ChatsList() {
   const t = useTheme();
+  const { t: tr, language } = useLanguage();
   const [me, setMe] = useState<string | null>(null);
   const [convs, setConvs] = useState<Conversation[]>([]);
   const [query, setQuery] = useState('');
@@ -131,7 +134,7 @@ function ChatsList() {
     const q = query.trim().toLowerCase();
     if (!q) return convs;
     return convs.filter((c) => {
-      const name = c.kind === 'group' ? (c.title ?? 'Group') : (c.other?.display_name ?? '');
+      const name = c.kind === 'group' ? (c.title ?? tr('chats.group')) : (c.other?.display_name ?? '');
       const handle = c.other?.handle ?? '';
       return (
         name.toLowerCase().includes(q) ||
@@ -139,7 +142,7 @@ function ChatsList() {
         (c.last_preview ?? '').toLowerCase().includes(q)
       );
     });
-  }, [convs, query]);
+  }, [convs, query, tr]);
 
   if (loading) {
     return (
@@ -168,11 +171,11 @@ function ChatsList() {
         ListHeaderComponent={
           <View style={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 8 }}>
             <ScreenHeader
-              title="Chats"
+              title={tr('chats.title')}
               action={
                 <IconButton
                   icon="edit-square"
-                  label="Start a new chat"
+                  label={tr('chats.newChatA11y')}
                   onPress={() => router.push('/(app)/people')}
                 />
               }
@@ -181,13 +184,13 @@ function ChatsList() {
               icon="search"
               value={query}
               onChangeText={setQuery}
-              placeholder="Search chats"
+              placeholder={tr('chats.searchPlaceholder')}
               returnKeyType="search"
               autoCapitalize="none"
               autoCorrect={false}
               trailing={
                 query ? (
-                  <Pressable onPress={() => setQuery('')} accessibilityLabel="Clear search" style={{ padding: 6 }}>
+                  <Pressable onPress={() => setQuery('')} accessibilityLabel={tr('chats.clearSearchA11y')} style={{ padding: 6 }}>
                     <MaterialIcons name="close" size={18} color={t.colors.textTertiary} />
                   </Pressable>
                 ) : null
@@ -196,7 +199,7 @@ function ChatsList() {
           </View>
         }
         renderItem={({ item: c }) => {
-          const name = c.kind === 'group' ? (c.title ?? 'Group') : (c.other?.display_name ?? 'Unknown');
+          const name = c.kind === 'group' ? (c.title ?? tr('chats.group')) : (c.other?.display_name ?? tr('chats.unknown'));
           const seed = c.kind === 'group' ? c.id : (c.other?.avatar_seed ?? 'seed');
           const url = c.kind === 'group' ? c.avatar_url : c.other?.avatar_url;
           const handle = c.kind === 'direct' && c.other?.handle ? `@${c.other.handle}` : null;
@@ -205,10 +208,10 @@ function ChatsList() {
               avatar={<Avatar seed={seed} url={url} name={name} size={52} />}
               title={name}
               subtitle={handle}
-              meta={formatListTime(c.last_message_at)}
-              preview={c.last_preview ?? 'No messages yet'}
+              meta={formatListTime(c.last_message_at, language)}
+              preview={c.last_preview ?? tr('chats.noMessagesYet')}
               trailing={c.unread > 0 ? <UnreadPill count={c.unread} /> : null}
-              accessibilityLabel={`${name}${c.unread ? `, ${c.unread} unread` : ''}`}
+              accessibilityLabel={c.unread ? tr('chats.unreadA11y', { name, count: c.unread }) : name}
               onPress={() =>
                 router.push({
                   pathname: '/(app)/chats',
@@ -220,13 +223,13 @@ function ChatsList() {
         }}
         ListEmptyComponent={
           <EmptyState
-            title={convs.length === 0 ? 'No chats yet' : 'No matching chats'}
+            title={convs.length === 0 ? tr('chats.noChatsYet') : tr('chats.noMatchingChats')}
             caption={
               convs.length === 0
-                ? 'Find someone in People and start a conversation.'
-                : 'Try a different name, handle, or word from a message.'
+                ? tr('chats.noChatsCaption')
+                : tr('chats.noMatchingChatsCaption')
             }
-            actionLabel={convs.length === 0 ? 'Find people' : undefined}
+            actionLabel={convs.length === 0 ? tr('chats.findPeople') : undefined}
             onAction={convs.length === 0 ? () => router.push('/(app)/people') : undefined}
           />
         }
@@ -248,6 +251,7 @@ function ChatView({
   initialUrl?: string;
 }) {
   const t = useTheme();
+  const { t: tr, language } = useLanguage();
   const insets = useSafeAreaInsets();
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(true);
@@ -257,7 +261,7 @@ function ChatView({
   const [attachOpen, setAttachOpen] = useState(false);
   const [gifsOpen, setGifsOpen] = useState(false);
   const [me, setMe] = useState<string | null>(null);
-  const [otherName, setOtherName] = useState(initialName || 'Chat');
+  const [otherName, setOtherName] = useState(initialName || tr('chats.chatFallback'));
   const [otherHandle, setOtherHandle] = useState<string | null>(null);
   const [otherSeed, setOtherSeed] = useState(initialSeed || 'seed');
   const [otherUrl, setOtherUrl] = useState<string | null>(initialUrl || null);
@@ -402,7 +406,7 @@ function ChatView({
       if (!media) return;
       appendMessage(await sendPickedMedia(convId, media));
     } catch (e: any) {
-      Alert.alert('Upload failed', e?.message ?? 'Try again.');
+      Alert.alert(tr('chats.uploadFailed'), e?.message ?? tr('common.tryAgain'));
     } finally {
       setUploading(false);
     }
@@ -415,7 +419,7 @@ function ChatView({
     try {
       appendMessage(await sendGifMessage(convId, gif));
     } catch (e: any) {
-      Alert.alert('Could not send GIF', e?.message ?? 'Try again.');
+      Alert.alert(tr('chats.couldNotSendGif'), e?.message ?? tr('common.tryAgain'));
     } finally {
       setUploading(false);
     }
@@ -423,14 +427,14 @@ function ChatView({
 
   function previewFor(m: Message): string {
     if (m.body?.trim()) return m.body.trim();
-    if (m.kind === 'image') return 'Photo';
-    if (m.kind === 'video') return 'Video';
-    if (m.kind === 'gif') return m.metadata?.title ?? 'GIF';
-    return 'Message';
+    if (m.kind === 'image') return tr('chats.photo');
+    if (m.kind === 'video') return tr('chats.video');
+    if (m.kind === 'gif') return m.metadata?.title ?? tr('chats.gif');
+    return tr('chats.message');
   }
 
   function senderLabel(m: Message): string {
-    return m.sender_id === me ? 'You' : otherName;
+    return m.sender_id === me ? tr('chats.you') : otherName;
   }
 
   async function handleReact(m: Message, emoji: string) {
@@ -450,7 +454,7 @@ function ChatView({
       await loadReactions();
     } catch {
       await loadReactions();
-      Alert.alert('Could not save reaction', 'Try again.');
+      Alert.alert(tr('chats.couldNotSaveReaction'), tr('common.tryAgain'));
     }
   }
 
@@ -465,10 +469,10 @@ function ChatView({
     setActionsFor(null);
     setTranslatingId(m.id);
     try {
-      const translated = await translateToEnglish(m.body);
+      const translated = await translateMessage(m.body, language);
       setTranslations((prev) => ({ ...prev, [m.id]: translated }));
     } catch (e: any) {
-      Alert.alert('Translation failed', e?.message ?? 'Try again.');
+      Alert.alert(tr('chats.translationFailed'), e?.message ?? tr('common.tryAgain'));
     } finally {
       setTranslatingId(null);
     }
@@ -532,7 +536,7 @@ function ChatView({
         <View style={{ maxWidth: '78%', marginLeft: isMine ? 0 : 8 }}>
           <Pressable
             onLongPress={() => setActionsFor(m)}
-            accessibilityLabel="Message actions"
+            accessibilityLabel={tr('chats.messageActionsA11y')}
             style={{
               borderRadius: 10,
               borderBottomRightRadius: isMine && isLastInGroup ? 4 : 10,
@@ -591,7 +595,7 @@ function ChatView({
                       mono
                       style={{ opacity: 0.8 }}
                     >
-                      Translated
+                      {tr('chats.translated')}
                     </Text>
                     <Text variant="body" color={bodyColor} style={{ marginTop: 2 }}>
                       {translated}
@@ -604,7 +608,7 @@ function ChatView({
                   style={{ marginTop: 3, textAlign: 'right', opacity: 0.72 }}
                   mono
                 >
-                  {translatingId === m.id ? 'Translating…' : formatClock(m.created_at)}
+                  {translatingId === m.id ? tr('chats.translating') : formatClock(m.created_at, language)}
                 </Text>
               </View>
             )}
@@ -617,7 +621,7 @@ function ChatView({
               style={{ marginTop: 4, textAlign: isMine ? 'right' : 'left', paddingHorizontal: 4 }}
               mono
             >
-              {translatingId === m.id ? 'Translating…' : formatClock(m.created_at)}
+              {translatingId === m.id ? tr('chats.translating') : formatClock(m.created_at, language)}
             </Text>
           ) : null}
 
@@ -635,7 +639,7 @@ function ChatView({
                 <Pressable
                   key={r.emoji}
                   onPress={() => handleReact(m, r.emoji)}
-                  accessibilityLabel={`Toggle ${r.emoji} reaction`}
+                  accessibilityLabel={tr('chats.toggleReactionA11y', { emoji: r.emoji })}
                   style={{
                     flexDirection: 'row',
                     alignItems: 'center',
@@ -672,17 +676,17 @@ function ChatView({
           borderBottomColor: t.colors.hairline,
         }}
       >
-        <IconButton icon="arrow-back" label="Back to chats" size={22} onPress={() => router.replace('/(app)/chats')} />
+        <IconButton icon="arrow-back" label={tr('chats.backToChatsA11y')} size={22} onPress={() => router.replace('/(app)/chats')} />
         <Avatar seed={otherSeed} url={otherUrl} name={otherName} size={34} />
         <View style={{ flex: 1, marginLeft: 6 }}>
           <Text variant="title" numberOfLines={1}>{otherName}</Text>
           <Text variant="micro" color={t.colors.textTertiary} mono numberOfLines={1}>
-            {otherHandle ?? 'Direct message'}
+            {otherHandle ?? tr('chats.directMessage')}
           </Text>
         </View>
         <IconButton
           icon="search"
-          label="Search messages"
+          label={tr('chats.searchMessagesA11y')}
           active={searchOpen}
           onPress={() => setSearchOpen((v) => !v)}
         />
@@ -704,14 +708,14 @@ function ChatView({
                 icon="search"
                 value={searchQuery}
                 onChangeText={setSearchQuery}
-                placeholder="Search in conversation"
+                placeholder={tr('chats.searchInConversationPlaceholder')}
                 autoFocus
                 returnKeyType="search"
               />
             </View>
             <Pressable
               onPress={() => { setSearchOpen(false); setSearchQuery(''); setSearchResults([]); }}
-              accessibilityLabel="Close message search"
+              accessibilityLabel={tr('chats.closeMessageSearchA11y')}
               style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 }}
             >
               <Text variant="caption" color={t.colors.accent}>Done</Text>
@@ -722,7 +726,7 @@ function ChatView({
           ) : null}
           {searchQuery.trim() && !searching && searchResults.length === 0 ? (
             <View style={{ paddingHorizontal: 8, paddingVertical: 10 }}>
-              <Text variant="caption" color={t.colors.textTertiary}>No matching messages</Text>
+              <Text variant="caption" color={t.colors.textTertiary}>{tr('chats.noMatchingMessages')}</Text>
             </View>
           ) : null}
           {searchResults.length ? (
@@ -753,7 +757,7 @@ function ChatView({
             <ActivityIndicator color={t.colors.accent} />
           </View>
         ) : messages.length === 0 ? (
-          <EmptyState title="Say hello" caption="Start the conversation with a message." />
+          <EmptyState title={tr('chats.sayHello')} caption={tr('chats.startConversation')} />
         ) : (
           <FlatList
             ref={listRef}
@@ -810,29 +814,29 @@ function ChatView({
             >
               <View style={{ flex: 1 }}>
                 <Text variant="micro" color={t.colors.textSecondary} mono>
-                  Replying to {senderLabel(replyTo)}
+                  {tr('chats.replyingTo', { sender: senderLabel(replyTo) })}
                 </Text>
                 <Text variant="caption" color={t.colors.text} numberOfLines={1}>{previewFor(replyTo)}</Text>
               </View>
-              <IconButton icon="close" label="Cancel reply" size={18} onPress={() => setReplyTo(null)} />
+              <IconButton icon="close" label={tr('chats.cancelReplyA11y')} size={18} onPress={() => setReplyTo(null)} />
             </View>
           ) : null}
 
           {uploading ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingBottom: 8 }}>
               <ActivityIndicator size="small" color={t.colors.accent} />
-              <Text variant="caption" color={t.colors.textSecondary}>Uploading…</Text>
+              <Text variant="caption" color={t.colors.textSecondary}>{tr('chats.uploading')}</Text>
             </View>
           ) : null}
           {sending ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingBottom: 8 }}>
               <ActivityIndicator size="small" color={t.colors.accent} />
-              <Text variant="caption" color={t.colors.textSecondary}>Sending…</Text>
+              <Text variant="caption" color={t.colors.textSecondary}>{tr('chats.sending')}</Text>
             </View>
           ) : null}
 
           <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
-            <IconButton icon="add" label="Attach media" onPress={() => setAttachOpen(true)} />
+            <IconButton icon="add" label={tr('chats.attachA11y')} onPress={() => setAttachOpen(true)} />
             <View
               style={{
                 flex: 1,
@@ -849,7 +853,7 @@ function ChatView({
                 ref={inputRef}
                 value={text}
                 onChangeText={setText}
-                placeholder="Message"
+                placeholder={tr('chats.messagePlaceholder')}
                 placeholderTextColor={t.colors.textTertiary}
                 multiline
                 maxFontSizeMultiplier={1.3}
@@ -867,7 +871,7 @@ function ChatView({
               />
               <Pressable
                 onPress={() => { setAttachOpen(false); setGifsOpen(true); }}
-                accessibilityLabel="Send a GIF"
+                accessibilityLabel={tr('chats.sendGifA11y')}
                 style={{ width: 42, height: 44, alignItems: 'center', justifyContent: 'center' }}
               >
                 <Text variant="micro" mono color={t.colors.textSecondary}>GIF</Text>
@@ -877,7 +881,7 @@ function ChatView({
               onPress={handleSend}
               disabled={!canSend}
               accessibilityRole="button"
-              accessibilityLabel="Send message"
+              accessibilityLabel={tr('chats.sendA11y')}
               accessibilityState={{ disabled: !canSend }}
               style={{
                 width: 44,
@@ -906,7 +910,7 @@ function ChatView({
         <View style={{ flex: 1 }}>
           <Pressable
             onPress={() => setAttachOpen(false)}
-            accessibilityLabel="Close attachments"
+            accessibilityLabel={tr('chats.closeAttachmentsA11y')}
             style={{ flex: 1, backgroundColor: 'rgba(23,21,24,0.45)' }}
           />
           <View
@@ -929,13 +933,13 @@ function ChatView({
                 marginBottom: 14,
               }}
             />
-            <Text variant="heading" style={{ marginBottom: 14 }}>Send</Text>
+            <Text variant="heading" style={{ marginBottom: 14 }}>{tr('chats.sendSheetTitle')}</Text>
             <View style={{ flexDirection: 'row', gap: 12 }}>
-              <AttachOption icon="photo-library" label="Photo" onPress={() => handlePick('image')} />
-              <AttachOption icon="video-library" label="Video" onPress={() => handlePick('video')} />
+              <AttachOption icon="photo-library" label={tr('chats.photoOption')} onPress={() => handlePick('image')} />
+              <AttachOption icon="video-library" label={tr('chats.videoOption')} onPress={() => handlePick('video')} />
               <AttachOption
                 icon="gif-box"
-                label="GIF"
+                label={tr('chats.gifOption')}
                 onPress={() => { setAttachOpen(false); setGifsOpen(true); }}
               />
             </View>

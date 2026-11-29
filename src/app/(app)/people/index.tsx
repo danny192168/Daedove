@@ -12,6 +12,7 @@ import { EmptyState } from '@/ui/EmptyState';
 import { IconButton } from '@/ui/IconButton';
 import { Pressable } from '@/ui/Pressable';
 import { useTheme } from '@/design/theme';
+import { useLanguage } from '@/i18n/language';
 import { supabase } from '@/lib/supabase';
 import {
   searchProfiles, getContactStatus, sendRequest, acceptRequest, declineRequest,
@@ -80,6 +81,7 @@ function ActionButton({
 
 export default function People() {
   const t = useTheme();
+  const { t: tr } = useLanguage();
   const [me, setMe] = useState<string | null>(null);
   const [q, setQ] = useState('');
   const [results, setResults] = useState<ProfileHit[]>([]);
@@ -203,14 +205,14 @@ export default function People() {
     <Screen padded={false}>
       <View style={{ paddingHorizontal: 20 }}>
         <ScreenHeader
-          title="People"
-          subtitle="Find someone by name or @handle"
+          title={tr('people.title')}
+          subtitle={tr('people.subtitle')}
         />
         <Field
           icon="search"
           value={q}
           onChangeText={setQ}
-          placeholder="Search people"
+          placeholder={tr('people.searchPlaceholder')}
           autoCapitalize="none"
           autoCorrect={false}
           returnKeyType="search"
@@ -218,7 +220,7 @@ export default function People() {
             searching ? (
               <ActivityIndicator size="small" color={t.colors.textTertiary} />
             ) : q ? (
-              <Pressable onPress={() => setQ('')} accessibilityLabel="Clear search" style={{ padding: 6 }}>
+              <Pressable onPress={() => setQ('')} accessibilityLabel={tr('people.clearSearchA11y')} style={{ padding: 6 }}>
                 <MaterialIcons name="close" size={18} color={t.colors.textTertiary} />
               </Pressable>
             ) : null
@@ -234,15 +236,15 @@ export default function People() {
         <View style={{ flex: 1, paddingTop: 18 }}>
           {results.length === 0 && !searching ? (
             <EmptyState
-              title="No one found"
-              caption={`No profiles match “${q.trim()}”. Try a different name or handle.`}
+              title={tr('people.noOneFound')}
+              caption={tr('people.noOneFoundCaption', { query: q.trim() })}
             />
           ) : (
             <>
               {results.length ? (
                 <View style={{ paddingHorizontal: 20, marginBottom: 4 }}>
                   <SectionLabel>
-                    {results.length} {results.length === 1 ? 'result' : 'results'}
+                    {tr('people.resultsCount', { count: results.length })}
                   </SectionLabel>
                 </View>
               ) : null}
@@ -257,23 +259,23 @@ export default function People() {
                     preview={p.bio}
                     trailing={
                       st === 'none' ? (
-                        <ActionButton label="Connect" busy={busy[p.id]} onPress={() => connect(p.id)} />
+                        <ActionButton label={tr('people.connect')} busy={busy[p.id]} onPress={() => connect(p.id)} />
                       ) : st === 'pending_out' ? (
-                        <ActionButton label="Pending" tone="quiet" disabled />
+                        <ActionButton label={tr('people.pending')} tone="quiet" disabled />
                       ) : st === 'pending_in' ? (
                         <ActionButton
-                          label="Accept"
+                          label={tr('people.accept')}
                           busy={busy[p.id]}
                           onPress={() => accept({ requester_id: p.id, created_at: '', profile: p })}
                         />
                       ) : st === 'accepted' ? (
                         <ActionButton
-                          label="Message"
+                          label={tr('people.message')}
                           busy={busy[p.id]}
                           onPress={() => openChat(p)}
                         />
                       ) : (
-                        <ActionButton label="Declined" tone="quiet" disabled />
+                        <ActionButton label={tr('people.declined')} tone="quiet" disabled />
                       )
                     }
                   />
@@ -288,7 +290,7 @@ export default function People() {
             <View style={{ marginBottom: 18 }}>
               <View style={{ paddingHorizontal: 20 }}>
                 <SectionLabel>
-                  Requests · {incoming.length}
+                  {tr('people.requests', { count: incoming.length })}
                 </SectionLabel>
               </View>
               {incoming.map((r) => (
@@ -317,13 +319,13 @@ export default function People() {
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                     <IconButton
                       icon="close"
-                      label={`Decline ${r.profile.display_name}`}
+                      label={tr('people.declineA11y', { name: r.profile.display_name })}
                       size={19}
                       disabled={busy[r.requester_id]}
                       onPress={() => decline(r)}
                     />
                     <ActionButton
-                      label="Accept"
+                      label={tr('people.accept')}
                       busy={busy[r.requester_id]}
                       onPress={() => accept(r)}
                     />
@@ -337,7 +339,7 @@ export default function People() {
           {contacts.length ? (
             <View style={{ flex: 1 }}>
               <View style={{ paddingHorizontal: 20 }}>
-                <SectionLabel>Your people · {contacts.length}</SectionLabel>
+                <SectionLabel>{tr('people.yourPeople', { count: contacts.length })}</SectionLabel>
               </View>
               {contacts.map((p) => (
                 <ListRow
@@ -366,13 +368,13 @@ export default function People() {
             </View>
           ) : showEmpty ? (
             <EmptyState
-              title="No one here yet"
-              caption="Search for a friend above, send a request, and start talking once they accept."
+              title={tr('people.noOneHere')}
+              caption={tr('people.noOneHereCaption')}
             />
           ) : (
             <EmptyState
-              title="Search to connect"
-              caption="Type at least two characters of a name or @handle to find people on Daedove."
+              title={tr('people.searchToConnect')}
+              caption={tr('people.searchToConnectCaption')}
             />
           )}
         </View>

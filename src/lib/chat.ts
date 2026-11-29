@@ -136,7 +136,7 @@ export async function listMessages(convId: string, limit = 50): Promise<Message[
 
 export async function sendMessage(convId: string, body: string, replyToId?: string | null): Promise<Message> {
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) throw new Error('Not signed in');
+  if (!user) throw new Error('errors.notSignedIn');
   const { data, error } = await supabase
     .from('messages')
     .insert({
@@ -240,7 +240,7 @@ export async function listReactions(convId: string): Promise<Record<string, Reac
 
 export async function toggleReaction(messageId: string, emoji: string): Promise<void> {
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) throw new Error('Not signed in');
+  if (!user) throw new Error('errors.notSignedIn');
   const { data: existing } = await supabase
     .from('message_reactions')
     .select('user_id')

@@ -10,6 +10,7 @@ import { Avatar } from '@/ui/Avatar';
 import { Field } from '@/ui/Field';
 import { Pressable } from '@/ui/Pressable';
 import { useTheme } from '@/design/theme';
+import { useLanguage } from '@/i18n/language';
 import {
   getMyProfile, updateMyProfile, validateHandle, isHandleAvailable,
   uploadAvatar, isProfileComplete, type Profile,
@@ -19,6 +20,7 @@ const SHUFFLE_SEEDS = ['pigeon', 'dove', 'sparrow', 'finch', 'wren', 'lark', 'sw
 
 export default function Onboarding() {
   const t = useTheme();
+  const { t: tr } = useLanguage();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
   const [handle, setHandle] = useState('');
@@ -43,11 +45,12 @@ export default function Onboarding() {
           setAvatarUrl(p.avatar_url);
         }
       } catch (e: any) {
-        setError(e?.message ?? 'Failed to load profile');
+        setError(e?.message ?? tr('onboarding.failedLoadProfile'));
       } finally {
         setLoading(false);
       }
     })();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Debounced handle availability check
@@ -76,7 +79,7 @@ export default function Onboarding() {
   async function pickPhoto() {
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!perm.granted) {
-      Alert.alert('Permission needed', 'Allow photo access to upload an avatar.');
+      Alert.alert(tr('onboarding.permissionNeeded'), tr('onboarding.photoAccess'));
       return;
     }
     const res = await ImagePicker.launchImageLibraryAsync({
@@ -91,7 +94,7 @@ export default function Onboarding() {
       const url = await uploadAvatar(res.assets[0].uri);
       setAvatarUrl(url);
     } catch (e: any) {
-      Alert.alert('Upload failed', e?.message ?? 'Try again');
+      Alert.alert(tr('onboarding.uploadFailed'), e?.message ?? tr('common.tryAgain'));
     } finally {
       setSubmitting(false);
     }
@@ -103,9 +106,9 @@ export default function Onboarding() {
     if (vErr) { setError(vErr); return; }
     if (handleStatus !== 'ok' && handleStatus !== 'idle') {
       const unchanged = profile && handle === profile.handle;
-      if (!unchanged) { setError('Pick an available handle.'); return; }
+      if (!unchanged) { setError(tr('onboarding.handleUnavailable')); return; }
     }
-    if (!displayName.trim()) { setError('Display name is required.'); return; }
+    if (!displayName.trim()) { setError(tr('onboarding.displayNameRequired')); return; }
     setSubmitting(true);
     try {
       const wasComplete = isProfileComplete(profile);
@@ -119,7 +122,7 @@ export default function Onboarding() {
       });
       router.replace(wasComplete ? '/(app)/settings' : '/(app)/chats');
     } catch (e: any) {
-      setError(e?.message ?? 'Failed to save profile');
+      setError(e?.message ?? tr('onboarding.failedSaveProfile'));
     } finally {
       setSubmitting(false);
     }
@@ -147,13 +150,13 @@ export default function Onboarding() {
           color={t.colors.textTertiary}
           style={{ textTransform: 'uppercase', letterSpacing: 1.4 }}
         >
-          {editing ? 'Your profile' : 'First flight'}
+          {editing ? tr('onboarding.profileTitleEdit') : tr('onboarding.profileTitleSetup')}
         </Text>
         <Text variant="display" style={{ marginTop: 6 }}>
-          {editing ? 'Make it yours' : 'Set up your profile'}
+          {editing ? tr('onboarding.profileHeadingEdit') : tr('onboarding.profileHeadingSetup')}
         </Text>
         <Text variant="body" color={t.colors.textSecondary} style={{ marginTop: 6 }}>
-          A handle, a name, and a face. You can change all of it later.
+          {tr('onboarding.profileSubtitle')}
         </Text>
 
         {/* Avatar */}
@@ -173,7 +176,7 @@ export default function Onboarding() {
             <Pressable
               onPress={shuffleAvatar}
               accessibilityRole="button"
-              accessibilityLabel="Shuffle cat avatar"
+              accessibilityLabel={tr('onboarding.shuffleCatA11y')}
               style={{
                 flexDirection: 'row',
                 alignItems: 'center',
@@ -186,12 +189,12 @@ export default function Onboarding() {
               }}
             >
               <MaterialIcons name="casino" size={17} color={t.colors.accent} />
-              <Text variant="caption" color={t.colors.accent}>Shuffle cat</Text>
+              <Text variant="caption" color={t.colors.accent}>{tr('onboarding.shuffleCat')}</Text>
             </Pressable>
             <Pressable
               onPress={pickPhoto}
               accessibilityRole="button"
-              accessibilityLabel="Upload a photo avatar"
+              accessibilityLabel={tr('onboarding.uploadPhotoA11y')}
               style={{
                 flexDirection: 'row',
                 alignItems: 'center',
@@ -204,30 +207,30 @@ export default function Onboarding() {
               }}
             >
               <MaterialIcons name="photo-camera" size={17} color={t.colors.accent} />
-              <Text variant="caption" color={t.colors.accent}>Upload photo</Text>
+              <Text variant="caption" color={t.colors.accent}>{tr('onboarding.uploadPhoto')}</Text>
             </Pressable>
           </View>
           {avatarUrl ? (
             <Pressable onPress={() => setAvatarUrl(null)} style={{ marginTop: 12, padding: 6 }}>
-              <Text variant="micro" color={t.colors.textTertiary}>Use a cat instead</Text>
+              <Text variant="micro" color={t.colors.textTertiary}>{tr('onboarding.useCatInstead')}</Text>
             </Pressable>
           ) : null}
         </View>
 
         <View style={{ marginTop: 22, gap: 18 }}>
           <Field
-            label="Handle"
+            label={tr('onboarding.handleLabel')}
             icon="alternate-email"
             value={handle}
             onChangeText={(v) => setHandle(v.toLowerCase().replace(/[^a-z0-9_]/g, ''))}
-            placeholder="your_handle"
+            placeholder={tr('onboarding.handlePlaceholder')}
             autoCapitalize="none"
             autoCorrect={false}
             maxLength={20}
-            helper="3–20 chars: lowercase letters, numbers, underscores."
+            helper="{tr('onboarding.handleHelper')}"
             error={
-              handleStatus === 'taken' ? 'That handle is already taken.'
-                : handleStatus === 'invalid' ? 'Handle must be 3–20 lowercase letters, numbers or underscores.'
+              handleStatus === 'taken' ? tr('onboarding.handleTaken')
+                : handleStatus === 'invalid' ? tr('onboarding.handleInvalid')
                   : null
             }
             trailing={
@@ -240,23 +243,23 @@ export default function Onboarding() {
           />
 
           <Field
-            label="Display name"
+            label={tr('onboarding.displayNameLabel')}
             icon="badge"
             value={displayName}
             onChangeText={setDisplayName}
-            placeholder="Your name"
+            placeholder={tr('onboarding.displayNamePlaceholder')}
             maxLength={40}
           />
 
           <Field
-            label="Bio"
+            label={tr('onboarding.bioLabel')}
             icon="notes"
             value={bio}
             onChangeText={setBio}
-            placeholder="A short line about you (optional)"
+            placeholder={tr('onboarding.bioPlaceholder')}
             maxLength={160}
             multiline
-            helper={`${bio.length}/160`}
+            helper={tr('onboarding.bioHelper', { count: bio.length })}
             style={{ minHeight: 64, textAlignVertical: 'top' }}
           />
         </View>
@@ -269,7 +272,7 @@ export default function Onboarding() {
 
         <View style={{ marginTop: 26 }}>
           <Button
-            label={editing ? 'Save profile' : 'Continue'}
+            label={editing ? tr('onboarding.saveProfile') : tr('onboarding.continue')}
             icon={editing ? 'check' : 'arrow-forward'}
             onPress={submit}
             loading={submitting}
@@ -279,7 +282,7 @@ export default function Onboarding() {
 
         {editing ? (
           <View style={{ marginTop: 12 }}>
-            <Button label="Cancel" variant="ghost" full onPress={() => router.back()} />
+            <Button label={tr('common.cancel')} variant="ghost" full onPress={() => router.back()} />
           </View>
         ) : null}
       </View>

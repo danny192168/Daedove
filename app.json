@@ -21,7 +21,14 @@
       "expo-secure-store",
       "expo-web-browser",
       "expo-image",
-      "expo-video"
+      "expo-video",
+      [
+        "expo-localization",
+        {
+          "supportsRTL": false,
+          "supportedLocales": ["en", "ko"]
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

@@ -50,7 +50,7 @@ const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
 
 export async function pickMedia(preferred?: 'image' | 'video'): Promise<PickedMedia | null> {
   const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-  if (!perm.granted) throw new Error('Photo library permission is required.');
+  if (!perm.granted) throw new Error('errors.permissionPhotoLibrary');
 
   const res = await ImagePicker.launchImageLibraryAsync({
     mediaTypes: preferred === 'image' ? ['images'] : preferred === 'video' ? ['videos'] : ['images', 'videos'],
@@ -61,10 +61,10 @@ export async function pickMedia(preferred?: 'image' | 'video'): Promise<PickedMe
   const asset = res.assets?.[0];
   if (!asset) return null;
   if (asset.type !== 'image' && asset.type !== 'video') {
-    throw new Error('That file type is not supported.');
+    throw new Error('errors.unsupportedFileType');
   }
   if (asset.type === 'video' && (asset.fileSize ?? 0) > MAX_VIDEO_BYTES) {
-    throw new Error('Videos must be under 50 MB.');
+    throw new Error('errors.videoTooLarge');
   }
 
   return {
@@ -98,8 +98,8 @@ async function requestSignature(mediaType: 'image' | 'video'): Promise<Signature
   const { data, error } = await supabase.functions.invoke('sign-upload', {
     body: { mediaType },
   });
-  if (error) throw new Error(error.message || 'Could not get an upload signature.');
-  if (!data?.signature) throw new Error('Upload signature was empty.');
+  if (error) throw new Error(error.message || 'errors.uploadSignatureFailed');
+  if (!data?.signature) throw new Error('errors.uploadSignatureEmpty');
   return data as Signature;
 }
 
@@ -132,7 +132,7 @@ async function uploadToCloudinary(media: PickedMedia): Promise<CloudinaryResult>
 
 export async function sendPickedMedia(convId: string, media: PickedMedia): Promise<Message> {
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) throw new Error('Not signed in');
+  if (!user) throw new Error('errors.notSignedIn');
 
   const prepared = await compressImage(media);
   const uploaded = await uploadToCloudinary(prepared);
@@ -177,15 +177,14 @@ export async function searchGifs(query: string): Promise<GifResult[]> {
   const { data, error } = await supabase.functions.invoke('search-gifs', {
     body: { query: q },
   });
-  if (error) throw new Error('GIF search failed. Try again.');
-
+  if (error) throw new Error('errors.gifSearchFailed');
   const results = (data as { results?: GifResult[] } | null)?.results ?? [];
   return results.filter((g) => !!g.url);
 }
 
 export async function sendGifMessage(convId: string, gif: GifResult): Promise<Message> {
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) throw new Error('Not signed in');
+  if (!user) throw new Error('errors.notSignedIn');
   const { data, error } = await supabase
     .from('messages')
     .insert({

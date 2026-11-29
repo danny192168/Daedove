@@ -7,9 +7,11 @@ import { Text } from '@/ui/Text';
 import { DoveMark } from '@/ui/EmptyState';
 import { signInWithGoogle } from '@/lib/auth';
 import { useTheme } from '@/design/theme';
+import { useLanguage } from '@/i18n/language';
 
 export default function SignIn() {
   const t = useTheme();
+  const { t: tr } = useLanguage();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -20,7 +22,7 @@ export default function SignIn() {
       await signInWithGoogle();
       router.replace('/');
     } catch (e: any) {
-      setError(e?.message ?? 'Sign-in failed');
+      setError(e?.message ?? tr('auth.signInFailed'));
     } finally {
       setLoading(false);
     }
@@ -36,15 +38,15 @@ export default function SignIn() {
             color={t.colors.textTertiary}
             style={{ marginTop: 28, letterSpacing: 2, textTransform: 'uppercase' }}
           >
-            Pigeon post, quietly
+            {tr('auth.eyebrow')}
           </Text>
-          <Text variant="hero" style={{ marginTop: 10 }}>Daedove</Text>
+          <Text variant="hero" style={{ marginTop: 10 }}>{tr('auth.title')}</Text>
           <Text
             variant="body"
             color={t.colors.textSecondary}
             style={{ marginTop: 10, textAlign: 'center', maxWidth: 280, lineHeight: 23 }}
           >
-            A small, calm place for the people you actually want to hear from.
+            {tr('auth.subtitle')}
           </Text>
 
           <View
@@ -56,14 +58,14 @@ export default function SignIn() {
             }}
           >
             <View style={{ width: 24, height: 1, backgroundColor: t.colors.hairline }} />
-            <Text variant="micro" color={t.colors.textTertiary}>ONE ACCOUNT, NO FEED</Text>
+            <Text variant="micro" color={t.colors.textTertiary}>{tr('auth.oneAccountNoFeed')}</Text>
             <View style={{ width: 24, height: 1, backgroundColor: t.colors.hairline }} />
           </View>
         </View>
 
         <View>
           <Button
-            label="Continue with Google"
+            label={tr('auth.continueGoogle')}
             icon="login"
             onPress={handleGoogle}
             loading={loading}
@@ -79,7 +81,7 @@ export default function SignIn() {
             color={t.colors.textTertiary}
             style={{ marginTop: 20, textAlign: 'center', lineHeight: 16 }}
           >
-            By continuing you agree to our terms. Your conversations stay yours.
+            {tr('auth.terms')}
           </Text>
         </View>
       </View>
