@@ -1,3 +1,5 @@
+import { fetch as expoFetch } from 'expo/fetch';
+import { File } from 'expo-file-system';
 import * as ImagePicker from 'expo-image-picker';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { supabase } from './supabase';
@@ -105,17 +107,19 @@ async function uploadToCloudinary(media: PickedMedia): Promise<CloudinaryResult>
   const sig = await requestSignature(media.type);
   const cloudName = sig.cloud_name || env.cloudinaryCloudName;
   const body = new FormData();
-  body.append('file', {
-    uri: media.uri,
-    name: media.fileName || `chat.${media.type === 'image' ? 'jpg' : 'mp4'}`,
-    type: media.mimeType || (media.type === 'image' ? 'image/jpeg' : 'video/mp4'),
-  } as any);
+  // Expo SDK 58 fetch requires a Blob/File part — the old RN { uri } object is rejected.
+  const file = new File(media.uri);
+  body.append(
+    'file',
+    file,
+    media.fileName || `chat.${media.type === 'image' ? 'jpg' : 'mp4'}`
+  );
   body.append('api_key', sig.api_key);
   body.append('timestamp', String(sig.timestamp));
   body.append('public_id', sig.public_id);
   body.append('signature', sig.signature);
 
-  const res = await fetch(
+  const res = await expoFetch(
     `https://api.cloudinary.com/v1_1/${cloudName}/${media.type}/upload`,
     { method: 'POST', body }
   );
