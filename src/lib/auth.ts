@@ -72,7 +72,7 @@ export async function completeAuthRedirect(url: string) {
     return;
   }
 
-  throw new Error('No authorization code or tokens in redirect');
+  throw new Error('auth.noAuthCode');
 }
 
 export async function signInWithGoogle() {
@@ -81,7 +81,7 @@ export async function signInWithGoogle() {
     options: { redirectTo: redirectUri, skipBrowserRedirect: true },
   });
   if (error) throw error;
-  if (!data?.url) throw new Error('No auth URL returned');
+  if (!data?.url) throw new Error('auth.noAuthUrl');
 
   const result = (await WebBrowser.openAuthSessionAsync(data.url, redirectUri)) as {
     type: string;
@@ -89,10 +89,10 @@ export async function signInWithGoogle() {
   };
 
   if (result.type === 'dismiss' || result.type === 'cancel') {
-    throw new Error('Sign-in was closed before finishing.');
+    throw new Error('auth.signInClosed');
   }
   if (result.type !== 'success' || !result.url) {
-    throw new Error(`Sign-in failed (${result.type})`);
+    throw new Error('auth.signInFailed');
   }
 
   await completeAuthRedirect(result.url);

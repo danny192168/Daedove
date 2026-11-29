@@ -3,6 +3,7 @@ import { Modal, Pressable, View, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useTheme } from '@/design/theme';
+import { useLanguage } from '@/i18n/language';
 import { Pressable as UiPressable } from './Pressable';
 import { Text } from './Text';
 
@@ -75,6 +76,7 @@ export function MessageActionsSheet({
   preview,
 }: Props) {
   const t = useTheme();
+  const { t: tr, language } = useLanguage();
   const insets = useSafeAreaInsets();
 
   return (
@@ -82,7 +84,7 @@ export function MessageActionsSheet({
       <View style={{ flex: 1 }}>
         <Pressable
           onPress={onClose}
-          accessibilityLabel="Close message actions"
+          accessibilityLabel={tr('shared.closeMessageActionsA11y')}
           style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(23,21,24,0.45)' }}
         />
         <View
@@ -127,7 +129,7 @@ export function MessageActionsSheet({
                 onPress={() => onReact(emoji)}
                 haptic="selection"
                 accessibilityRole="button"
-                accessibilityLabel={`React with ${emoji}`}
+                accessibilityLabel={tr('shared.reactWithA11y', { emoji })}
                 style={{
                   width: 44, height: 44, borderRadius: 999,
                   backgroundColor: t.colors.surfaceSunk,
@@ -141,17 +143,17 @@ export function MessageActionsSheet({
             ))}
           </View>
 
-          <SheetRow icon="reply" label="Reply" onPress={onReply} />
+          <SheetRow icon="reply" label={tr('shared.reply')} onPress={onReply} />
           {canTranslate ? (
             <SheetRow
               icon="translate"
-              label={translating ? 'Translating…' : 'Translate'}
-              detail="English"
+              label={translating ? tr('chats.translating') : tr('shared.translate')}
+              detail={language === 'ko' ? tr('settings.korean') : tr('settings.english')}
               onPress={onTranslate ?? (() => {})}
               disabled={translating}
             />
           ) : null}
-          <SheetRow icon="close" label="Cancel" onPress={onClose} danger />
+          <SheetRow icon="close" label={tr('shared.cancel')} onPress={onClose} danger />
         </View>
       </View>
     </Modal>
