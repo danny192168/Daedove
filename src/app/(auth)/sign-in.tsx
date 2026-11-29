@@ -2,10 +2,9 @@ import React, { useState } from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
 import { Screen } from '@/ui/Screen';
-import { Box } from '@/ui/Box';
 import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
-import { Avatar } from '@/ui/Avatar';
+import { DoveMark } from '@/ui/EmptyState';
 import { signInWithGoogle } from '@/lib/auth';
 import { useTheme } from '@/design/theme';
 
@@ -29,26 +28,60 @@ export default function SignIn() {
 
   return (
     <Screen padded>
-      <View style={{ flex: 1, justifyContent: 'center' }}>
-        <Box style={{ alignItems: 'center', marginBottom: 48 }}>
-          <Avatar seed="daedove" size={72} />
-          <Text variant="hero" style={{ marginTop: 24 }}>Daedove</Text>
-          <Text variant="body" color={t.colors.textSecondary} style={{ marginTop: 8, textAlign: 'center' }}>
-            A quiet place to talk.
+      <View style={{ flex: 1, justifyContent: 'space-between', paddingVertical: 32 }}>
+        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+          <DoveMark size={40} />
+          <Text
+            variant="micro"
+            color={t.colors.textTertiary}
+            style={{ marginTop: 28, letterSpacing: 2, textTransform: 'uppercase' }}
+          >
+            Pigeon post, quietly
           </Text>
-        </Box>
-
-        <Button label="Continue with Google" onPress={handleGoogle} loading={loading} full />
-
-        {error ? (
-          <Text variant="caption" color={t.colors.danger} style={{ marginTop: 16, textAlign: 'center' }}>
-            {error}
+          <Text variant="hero" style={{ marginTop: 10 }}>Daedove</Text>
+          <Text
+            variant="body"
+            color={t.colors.textSecondary}
+            style={{ marginTop: 10, textAlign: 'center', maxWidth: 280, lineHeight: 23 }}
+          >
+            A small, calm place for the people you actually want to hear from.
           </Text>
-        ) : null}
 
-        <Text variant="micro" color={t.colors.textTertiary} style={{ marginTop: 32, textAlign: 'center' }}>
-          By continuing you agree to our terms. Your data stays yours.
-        </Text>
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 10,
+              marginTop: 36,
+            }}
+          >
+            <View style={{ width: 24, height: 1, backgroundColor: t.colors.hairline }} />
+            <Text variant="micro" color={t.colors.textTertiary}>ONE ACCOUNT, NO FEED</Text>
+            <View style={{ width: 24, height: 1, backgroundColor: t.colors.hairline }} />
+          </View>
+        </View>
+
+        <View>
+          <Button
+            label="Continue with Google"
+            icon="login"
+            onPress={handleGoogle}
+            loading={loading}
+            full
+          />
+          {error ? (
+            <Text variant="caption" color={t.colors.danger} style={{ marginTop: 14, textAlign: 'center' }}>
+              {error}
+            </Text>
+          ) : null}
+          <Text
+            variant="micro"
+            color={t.colors.textTertiary}
+            style={{ marginTop: 20, textAlign: 'center', lineHeight: 16 }}
+          >
+            By continuing you agree to our terms. Your conversations stay yours.
+          </Text>
+        </View>
       </View>
     </Screen>
   );

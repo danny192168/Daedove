@@ -162,9 +162,17 @@ export async function markRead(convId: string, seq: number): Promise<void> {
     .eq('user_id', user.id);
 }
 
+// Each subscription needs a unique topic. Supabase returns the existing channel
+// for a duplicate topic, and adding callbacks after subscribe() throws.
+let channelSeq = 0;
+function uniqueTopic(base: string) {
+  channelSeq += 1;
+  return `${base}:${channelSeq}`;
+}
+
 export function subscribeToMessages(convId: string, onInsert: (m: Message) => void) {
   const channel = supabase
-    .channel(`msgs:${convId}`)
+    .channel(uniqueTopic(`msgs:${convId}`))
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `conversation_id=eq.${convId}` }, (payload) => {
       onInsert(payload.new as Message);
     })
@@ -174,7 +182,7 @@ export function subscribeToMessages(convId: string, onInsert: (m: Message) => vo
 
 export function subscribeToConversations(onUpdate: () => void) {
   const channel = supabase
-    .channel('conv-list')
+    .channel(uniqueTopic('conv-list'))
     .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, () => onUpdate())
     .on('postgres_changes', { event: '*', schema: 'public', table: 'conversations' }, () => onUpdate())
     .subscribe();
@@ -258,7 +266,7 @@ export async function toggleReaction(messageId: string, emoji: string): Promise<
 
 export function subscribeToReactions(convId: string, onChange: () => void) {
   const channel = supabase
-    .channel(`reactions:${convId}`)
+    .channel(uniqueTopic(`reactions:${convId}`))
     .on(
       'postgres_changes',
       { event: '*', schema: 'public', table: 'message_reactions' },

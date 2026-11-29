@@ -5,14 +5,17 @@ import {
   KeyboardAvoidingView,
   Modal,
   Platform,
-  TextInput,
   View,
 } from 'react-native';
 import { Image } from 'expo-image';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useTheme } from '@/design/theme';
 import { searchGifs, type GifResult } from '@/lib/media';
 import { Text } from './Text';
 import { Pressable } from './Pressable';
+import { Field } from './Field';
+import { IconButton } from './IconButton';
 
 type Props = {
   visible: boolean;
@@ -22,6 +25,7 @@ type Props = {
 
 export function GifPicker({ visible, onClose, onSelect }: Props) {
   const t = useTheme();
+  const insets = useSafeAreaInsets();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<GifResult[]>([]);
   const [loading, setLoading] = useState(false);
@@ -58,48 +62,46 @@ export function GifPicker({ visible, onClose, onSelect }: Props) {
       >
         <View
           style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 12,
+            paddingTop: insets.top + 8,
             paddingHorizontal: 20,
-            paddingTop: 12,
-            paddingBottom: 8,
+            paddingBottom: 12,
             borderBottomWidth: 1,
             borderBottomColor: t.colors.hairline,
           }}
         >
-          <TextInput
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12 }}>
+            <View style={{ flex: 1 }}>
+              <Text variant="heading">GIFs</Text>
+              <Text variant="micro" color={t.colors.textTertiary}>
+                Search GIPHY · tap to send
+              </Text>
+            </View>
+            <IconButton icon="close" label="Close GIF picker" onPress={onClose} />
+          </View>
+          <Field
+            icon="search"
             value={query}
             onChangeText={setQuery}
             placeholder="Search GIFs"
-            placeholderTextColor={t.colors.textTertiary}
             autoFocus
+            autoCapitalize="none"
+            autoCorrect={false}
             returnKeyType="search"
-            style={{
-              flex: 1,
-              minHeight: 40,
-              paddingHorizontal: 12,
-              borderRadius: 6,
-              backgroundColor: t.colors.surface,
-              color: t.colors.text,
-              fontFamily: 'InstrumentSans',
-              fontSize: 15,
-            }}
+            trailing={
+              loading ? <ActivityIndicator size="small" color={t.colors.textTertiary} /> : null
+            }
           />
-          <Pressable onPress={onClose} style={{ minHeight: 40, justifyContent: 'center' }}>
-            <Text variant="caption" color={t.colors.accent}>Close</Text>
-          </Pressable>
         </View>
 
         {error ? (
-          <View style={{ paddingHorizontal: 20, paddingTop: 12 }}>
+          <View style={{ paddingHorizontal: 20, paddingTop: 14 }}>
             <Text variant="caption" color={t.colors.danger}>{error}</Text>
           </View>
         ) : null}
 
         {loading && results.length === 0 ? (
           <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-            <ActivityIndicator />
+            <ActivityIndicator color={t.colors.accent} />
           </View>
         ) : (
           <FlatList
@@ -107,35 +109,76 @@ export function GifPicker({ visible, onClose, onSelect }: Props) {
             keyExtractor={(g) => g.id}
             numColumns={2}
             columnWrapperStyle={{ gap: 8 }}
-            contentContainerStyle={{ padding: 8 }}
+            contentContainerStyle={{ padding: 12, paddingBottom: insets.bottom + 12 }}
+            keyboardShouldPersistTaps="handled"
             renderItem={({ item }) => (
               <Pressable
                 onPress={() => onSelect(item)}
+                accessibilityRole="button"
+                accessibilityLabel={`Send GIF: ${item.title}`}
                 style={{
                   flex: 1,
                   borderRadius: 6,
                   overflow: 'hidden',
                   backgroundColor: t.colors.surface,
-                  marginBottom: 4,
+                  borderWidth: 1,
+                  borderColor: t.colors.hairline,
+                  marginBottom: 8,
                 }}
               >
-                <Image source={item.previewUrl} style={{ width: '100%', height: 130 }} contentFit="cover" />
-                <Text variant="micro" color={t.colors.textSecondary} numberOfLines={1} style={{ padding: 6 }}>
+                <View style={{ height: 132, backgroundColor: t.colors.surfaceSunk }}>
+                  <Image
+                    source={item.previewUrl}
+                    style={{ width: '100%', height: '100%' }}
+                    contentFit="cover"
+                    transition={120}
+                  />
+                  <View
+                    style={{
+                      position: 'absolute',
+                      left: 6,
+                      bottom: 6,
+                      paddingHorizontal: 5,
+                      paddingVertical: 2,
+                      borderRadius: 4,
+                      backgroundColor: 'rgba(23,21,24,0.62)',
+                    }}
+                  >
+                    <Text variant="micro" color="#F7F4EE" style={{ fontSize: 9 }}>GIF</Text>
+                  </View>
+                </View>
+                <Text
+                  variant="micro"
+                  color={t.colors.textSecondary}
+                  numberOfLines={1}
+                  style={{ paddingHorizontal: 8, paddingVertical: 6 }}
+                >
                   {item.title}
                 </Text>
               </Pressable>
             )}
             ListEmptyComponent={
               !loading ? (
-                <View style={{ alignItems: 'center', marginTop: 60 }}>
-                  <Text variant="caption" color={t.colors.textTertiary}>No GIFs found</Text>
+                <View style={{ alignItems: 'center', marginTop: 60, paddingHorizontal: 32 }}>
+                  <MaterialIcons name="gif-box" size={32} color={t.colors.textTertiary} />
+                  <Text variant="caption" color={t.colors.textTertiary} style={{ marginTop: 8 }}>
+                    No GIFs found. Try another search.
+                  </Text>
                 </View>
               ) : undefined
             }
           />
         )}
 
-        <View style={{ paddingVertical: 8, alignItems: 'center' }}>
+        <View
+          style={{
+            paddingVertical: 8,
+            alignItems: 'center',
+            borderTopWidth: 1,
+            borderTopColor: t.colors.hairline,
+            paddingBottom: Math.max(insets.bottom, 8),
+          }}
+        >
           <Text variant="micro" color={t.colors.textTertiary}>Powered by GIPHY</Text>
         </View>
       </KeyboardAvoidingView>

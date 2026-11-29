@@ -1,0 +1,78 @@
+import React, { useState } from 'react';
+import { View, TextInput, type TextInputProps } from 'react-native';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import { Text } from './Text';
+import { useTheme } from '@/design/theme';
+
+type Props = TextInputProps & {
+  label?: string;
+  icon?: React.ComponentProps<typeof MaterialIcons>['name'];
+  error?: string | null;
+  helper?: string | null;
+  trailing?: React.ReactNode;
+};
+
+export function Field({
+  label,
+  icon,
+  error,
+  helper,
+  trailing,
+  style,
+  onFocus,
+  onBlur,
+  ...rest
+}: Props) {
+  const t = useTheme();
+  const [focused, setFocused] = useState(false);
+  const borderColor = error ? t.colors.danger : focused ? t.colors.accent : t.colors.hairline;
+
+  return (
+    <View>
+      {label ? (
+        <Text variant="caption" color={t.colors.textSecondary} style={{ marginBottom: 6 }}>
+          {label}
+        </Text>
+      ) : null}
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 8,
+          minHeight: 48,
+          paddingHorizontal: 12,
+          borderRadius: 6,
+          borderWidth: 1,
+          borderColor,
+          backgroundColor: t.colors.surface,
+        }}
+      >
+        {icon ? <MaterialIcons name={icon} size={19} color={focused ? t.colors.accent : t.colors.textTertiary} /> : null}
+        <TextInput
+          onFocus={(e) => { setFocused(true); onFocus?.(e); }}
+          onBlur={(e) => { setFocused(false); onBlur?.(e); }}
+          placeholderTextColor={t.colors.textTertiary}
+          maxFontSizeMultiplier={1.3}
+          style={[
+            {
+              flex: 1,
+              paddingVertical: 10,
+              color: t.colors.text,
+              fontSize: 15,
+              lineHeight: 21,
+              fontFamily: 'InstrumentSans',
+            },
+            style,
+          ]}
+          {...rest}
+        />
+        {trailing}
+      </View>
+      {error ? (
+        <Text variant="micro" color={t.colors.danger} style={{ marginTop: 4 }}>{error}</Text>
+      ) : helper ? (
+        <Text variant="micro" color={t.colors.textTertiary} style={{ marginTop: 4 }}>{helper}</Text>
+      ) : null}
+    </View>
+  );
+}

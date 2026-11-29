@@ -1,18 +1,62 @@
 import React from 'react';
-import { View, StatusBar } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import {
+  View,
+  StatusBar,
+  ScrollView,
+  KeyboardAvoidingView,
+  Platform,
+} from 'react-native';
+import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 import { useTheme } from '@/design/theme';
 
-export function Screen({ children, style, padded = true }: {
-  children: React.ReactNode; style?: any; padded?: boolean;
-}) {
+type Props = {
+  children: React.ReactNode;
+  style?: any;
+  padded?: boolean;
+  edges?: Edge[];
+  scroll?: boolean;
+  keyboard?: boolean;
+};
+
+export function Screen({
+  children,
+  style,
+  padded = true,
+  edges = ['top', 'left', 'right'],
+  scroll = false,
+  keyboard = false,
+}: Props) {
   const t = useTheme();
+
+  const body = scroll ? (
+    <ScrollView
+      style={{ flex: 1 }}
+      contentContainerStyle={{ flexGrow: 1, paddingHorizontal: padded ? 20 : 0, ...style }}
+      keyboardShouldPersistTaps="handled"
+      showsVerticalScrollIndicator={false}
+    >
+      {children}
+    </ScrollView>
+  ) : (
+    <View style={[{ flex: 1, paddingHorizontal: padded ? 20 : 0 }, style]}>{children}</View>
+  );
+
   return (
-    <SafeAreaView style={[{ flex: 1, backgroundColor: t.colors.bg }]}>
+    <SafeAreaView
+      edges={edges}
+      style={{ flex: 1, backgroundColor: t.colors.bg }}
+    >
       <StatusBar barStyle={t.mode === 'dark' ? 'light-content' : 'dark-content'} />
-      <View style={[{ flex: 1, paddingHorizontal: padded ? 20 : 0 }, style]}>
-        {children}
-      </View>
+      {keyboard ? (
+        <KeyboardAvoidingView
+          style={{ flex: 1 }}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        >
+          {body}
+        </KeyboardAvoidingView>
+      ) : (
+        body
+      )}
     </SafeAreaView>
   );
 }
