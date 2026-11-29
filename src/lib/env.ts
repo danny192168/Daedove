@@ -5,9 +5,7 @@ export const env = {
     process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ??
     process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ??
     '',
-  // GIPHY's Tenor-compatible API uses the same `key` param; Tenor stopped onboarding in 2026.
-  gifKey: process.env.EXPO_PUBLIC_GIF_KEY ?? '',
-  // Public by design — uploads are signed server-side; the secret never ships in the app.
+  // Public cloud name only. API secret lives in Supabase Edge Function secrets.
   cloudinaryCloudName: process.env.EXPO_PUBLIC_CLOUDINARY_CLOUD_NAME ?? 'dxbpb73i3',
 };
 

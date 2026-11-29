@@ -20,6 +20,14 @@ function displaySize(m: Message, fallback: [number, number]): [number, number] {
   return [width, height];
 }
 
+function formatDuration(seconds?: number | null) {
+  if (!seconds || !Number.isFinite(seconds)) return null;
+  const total = Math.round(seconds);
+  const m = Math.floor(total / 60);
+  const s = total % 60;
+  return m > 0 ? `${m}:${String(s).padStart(2, '0')}` : `0:${String(s).padStart(2, '0')}`;
+}
+
 function VideoBubble({ url, width, height }: { url: string; width: number; height: number }) {
   const player = useVideoPlayer(url, (p) => {
     p.loop = false;
@@ -28,7 +36,7 @@ function VideoBubble({ url, width, height }: { url: string; width: number; heigh
   return (
     <VideoView
       player={player}
-      style={{ width, height, borderRadius: 10, overflow: 'hidden' }}
+      style={{ width, height }}
       contentFit="cover"
       nativeControls
       fullscreenOptions={{ enable: true }}
@@ -36,19 +44,64 @@ function VideoBubble({ url, width, height }: { url: string; width: number; heigh
   );
 }
 
-export function MediaBubble({ message, isMine }: { message: Message; isMine: boolean }) {
+/** Shown when a video has no usable poster frame. */
+function VideoPosterFallback({
+  width,
+  height,
+  duration,
+}: {
+  width: number;
+  height: number;
+  duration: string | null;
+}) {
+  const t = useTheme();
+  return (
+    <View
+      style={{
+        width,
+        height,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: t.colors.surfaceSunk,
+      }}
+    >
+      <View
+        style={{
+          width: 46,
+          height: 46,
+          borderRadius: 999,
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: t.colors.accentTint,
+        }}
+      >
+        <MaterialIcons name="play-arrow" size={28} color={t.colors.accent} />
+      </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 10 }}>
+        <MaterialIcons name="movie" size={14} color={t.colors.textTertiary} />
+        <Text variant="micro" color={t.colors.textTertiary}>
+          Video{duration ? ` · ${duration}` : ''}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+export function MediaBubble({ message }: { message: Message }) {
   const t = useTheme();
   const [playVideo, setPlayVideo] = useState(false);
+  const [failedPoster, setFailedPoster] = useState<string | null>(null);
   const url = mediaUrl(message);
   if (!url) return null;
 
   const isVideo = message.kind === 'video';
   const isGif = message.kind === 'gif';
   const [width, height] = displaySize(message, isGif ? [240, 200] : [4, 3]);
-  const poster = isVideo ? (message.metadata?.thumbnail_url ?? url) : url;
-  const duration = message.metadata?.duration
-    ? `${Math.round(message.metadata.duration)}s`
-    : null;
+  const posterUrl = isVideo ? (message.metadata?.thumbnail_url as string | undefined) : url;
+  const duration = formatDuration(message.metadata?.duration);
+  const posterBroken = !!posterUrl && failedPoster === posterUrl;
+
+  const badge = isGif ? 'GIF' : duration;
 
   return (
     <View
@@ -60,32 +113,51 @@ export function MediaBubble({ message, isMine }: { message: Message; isMine: boo
       }}
     >
       {isVideo && !playVideo ? (
-        <Pressable onPress={() => setPlayVideo(true)} style={{ width, height }}>
-          <Image source={poster} style={{ width, height }} contentFit="cover" />
-          <View
-            style={{
-              position: 'absolute',
-              left: 0,
-              right: 0,
-              top: 0,
-              bottom: 0,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
+        <Pressable
+          onPress={() => setPlayVideo(true)}
+          accessibilityRole="button"
+          accessibilityLabel={`Play video${duration ? `, ${duration}` : ''}`}
+          style={{ width, height }}
+        >
+          {posterUrl && !posterBroken ? (
+            <Image
+              source={posterUrl}
+              style={{ width, height }}
+              contentFit="cover"
+              transition={120}
+              onError={() => setFailedPoster(posterUrl)}
+            />
+          ) : (
+            <VideoPosterFallback width={width} height={height} duration={duration} />
+          )}
+          {posterUrl && !posterBroken ? (
             <View
               style={{
-                width: 44,
-                height: 44,
-                borderRadius: 999,
-                backgroundColor: 'rgba(32,30,27,0.62)',
+                position: 'absolute',
+                left: 0,
+                right: 0,
+                top: 0,
+                bottom: 0,
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
             >
-              <MaterialIcons name="play-arrow" size={26} color="#F7F4EE" />
+              <View
+                style={{
+                  width: 46,
+                  height: 46,
+                  borderRadius: 999,
+                  backgroundColor: 'rgba(23,21,24,0.58)',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  borderWidth: 1,
+                  borderColor: 'rgba(247,244,238,0.32)',
+                }}
+              >
+                <MaterialIcons name="play-arrow" size={28} color="#F7F4EE" />
+              </View>
             </View>
-          </View>
+          ) : null}
         </Pressable>
       ) : isVideo ? (
         <VideoBubble url={url} width={width} height={height} />
@@ -99,7 +171,7 @@ export function MediaBubble({ message, isMine }: { message: Message; isMine: boo
         />
       )}
 
-      {(isGif || duration) && !playVideo ? (
+      {badge && !playVideo ? (
         <View
           style={{
             position: 'absolute',
@@ -108,11 +180,11 @@ export function MediaBubble({ message, isMine }: { message: Message; isMine: boo
             borderRadius: 4,
             paddingHorizontal: 6,
             paddingVertical: 2,
-            backgroundColor: 'rgba(32,30,27,0.62)',
+            backgroundColor: 'rgba(23,21,24,0.62)',
           }}
         >
           <Text variant="micro" color="#F7F4EE" mono>
-            {isGif ? 'GIF' : duration}
+            {badge}
           </Text>
         </View>
       ) : null}

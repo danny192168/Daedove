@@ -171,28 +171,16 @@ export async function sendPickedMedia(convId: string, media: PickedMedia): Promi
 }
 
 export async function searchGifs(query: string): Promise<GifResult[]> {
-  if (!env.gifKey) throw new Error('Add EXPO_PUBLIC_GIF_KEY to .env.local to enable GIFs.');
   const q = query.trim();
   if (!q) return [];
-  // GIPHY exposes a Tenor-compatible /v2/search, so the response shape stays the same.
-  const url = `https://api.giphy.com/v2/search?q=${encodeURIComponent(q)}&key=${encodeURIComponent(
-    env.gifKey
-  )}&client_key=daedove&limit=16&media_filter=gif,tinygif`;
-  const res = await fetch(url);
-  if (!res.ok) throw new Error('GIF search failed. Try again.');
-  const json = await res.json();
-  return (json.results ?? []).map((r: any) => {
-    const gif = r.media_formats?.gif ?? r.media_formats?.tinygif;
-    const tiny = r.media_formats?.tinygif ?? gif;
-    return {
-      id: r.id ?? gif?.url,
-      title: r.title ?? 'GIF',
-      url: gif?.url,
-      previewUrl: tiny?.url,
-      width: gif?.dimensions?.[0] ?? tiny?.dimensions?.[0] ?? 240,
-      height: gif?.dimensions?.[1] ?? tiny?.dimensions?.[1] ?? 200,
-    } as GifResult;
-  }).filter((g: GifResult) => !!g.url);
+
+  const { data, error } = await supabase.functions.invoke('search-gifs', {
+    body: { query: q },
+  });
+  if (error) throw new Error('GIF search failed. Try again.');
+
+  const results = (data as { results?: GifResult[] } | null)?.results ?? [];
+  return results.filter((g) => !!g.url);
 }
 
 export async function sendGifMessage(convId: string, gif: GifResult): Promise<Message> {

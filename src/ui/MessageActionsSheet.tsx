@@ -1,6 +1,7 @@
 import React from 'react';
-import { Modal, Pressable, View } from 'react-native';
+import { Modal, Pressable, View, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useTheme } from '@/design/theme';
 import { Pressable as UiPressable } from './Pressable';
 import { Text } from './Text';
@@ -15,31 +16,50 @@ type Props = {
   onTranslate?: () => void;
   canTranslate?: boolean;
   translating?: boolean;
+  preview?: string | null;
 };
 
 function SheetRow({
-  label, onPress, disabled = false,
+  icon,
+  label,
+  detail,
+  onPress,
+  disabled = false,
+  danger = false,
 }: {
+  icon: React.ComponentProps<typeof MaterialIcons>['name'];
   label: string;
+  detail?: string | null;
   onPress: () => void;
   disabled?: boolean;
+  danger?: boolean;
 }) {
   const t = useTheme();
+  const color = danger ? t.colors.danger : t.colors.text;
   return (
     <UiPressable
       onPress={onPress}
       disabled={disabled}
       haptic="selection"
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled }}
       style={{
-        minHeight: 48,
-        justifyContent: 'center',
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+        minHeight: 50,
         paddingHorizontal: 20,
-        borderTopWidth: 1,
+        borderTopWidth: StyleSheet.hairlineWidth,
         borderTopColor: t.colors.hairline,
-        opacity: disabled ? 0.5 : 1,
+        opacity: disabled ? 0.45 : 1,
       }}
     >
-      <Text variant="body" color={t.colors.text}>{label}</Text>
+      <MaterialIcons name={icon} size={20} color={disabled ? t.colors.textTertiary : color} />
+      <Text variant="body" color={color} style={{ flex: 1 }}>{label}</Text>
+      {detail ? (
+        <Text variant="micro" color={t.colors.textTertiary} mono>{detail}</Text>
+      ) : null}
     </UiPressable>
   );
 }
@@ -52,12 +72,13 @@ export function MessageActionsSheet({
   onTranslate,
   canTranslate = false,
   translating = false,
+  preview,
 }: Props) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <View style={{ flex: 1 }}>
         <Pressable
           onPress={onClose}
@@ -77,13 +98,27 @@ export function MessageActionsSheet({
             style={{
               width: 40, height: 4, borderRadius: 999,
               backgroundColor: t.colors.hairline, alignSelf: 'center',
-              marginTop: 8, marginBottom: 12,
+              marginTop: 8, marginBottom: 10,
             }}
           />
+
+          {preview ? (
+            <Text
+              variant="caption"
+              color={t.colors.textTertiary}
+              numberOfLines={1}
+              style={{ paddingHorizontal: 20, paddingBottom: 12 }}
+            >
+              {preview}
+            </Text>
+          ) : null}
+
           <View
             style={{
-              flexDirection: 'row', justifyContent: 'space-between',
-              paddingHorizontal: 20, paddingBottom: 14,
+              flexDirection: 'row',
+              justifyContent: 'space-between',
+              paddingHorizontal: 16,
+              paddingBottom: 14,
             }}
           >
             {REACTIONS.map((emoji) => (
@@ -91,10 +126,13 @@ export function MessageActionsSheet({
                 key={emoji}
                 onPress={() => onReact(emoji)}
                 haptic="selection"
+                accessibilityRole="button"
                 accessibilityLabel={`React with ${emoji}`}
                 style={{
                   width: 44, height: 44, borderRadius: 999,
                   backgroundColor: t.colors.surfaceSunk,
+                  borderWidth: StyleSheet.hairlineWidth,
+                  borderColor: t.colors.hairline,
                   alignItems: 'center', justifyContent: 'center',
                 }}
               >
@@ -102,15 +140,18 @@ export function MessageActionsSheet({
               </UiPressable>
             ))}
           </View>
-          <SheetRow label="Reply" onPress={onReply} />
+
+          <SheetRow icon="reply" label="Reply" onPress={onReply} />
           {canTranslate ? (
             <SheetRow
-              label={translating ? 'Translating…' : 'Translate to English'}
+              icon="translate"
+              label={translating ? 'Translating…' : 'Translate'}
+              detail="English"
               onPress={onTranslate ?? (() => {})}
               disabled={translating}
             />
           ) : null}
-          <SheetRow label="Cancel" onPress={onClose} />
+          <SheetRow icon="close" label="Cancel" onPress={onClose} danger />
         </View>
       </View>
     </Modal>
