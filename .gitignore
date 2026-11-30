@@ -42,3 +42,6 @@ yarn-error.*
 
 # Supabase CLI scratch files
 supabase/.temp/
+
+# Agent instructions
+AGENTS.md
