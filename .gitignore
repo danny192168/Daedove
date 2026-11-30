@@ -45,3 +45,13 @@ supabase/.temp/
 
 # Agent instructions
 AGENTS.md
+
+# Agent/tooling files
+AGENTS.md
+CLAUDE.md
+opencode.json
+.opencode/
+.claude/
+.cursor/
+.aider*
+.windsurfrules
