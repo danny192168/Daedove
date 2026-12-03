@@ -24,19 +24,19 @@ export type ThemeColors = {
 };
 
 const lightColors: ThemeColors = {
-  bg: palette.bone, surface: palette.boneRaised, surfaceSunk: palette.boneSunk,
+  bg: palette.paper, surface: palette.paperRaised, surfaceSunk: palette.paperSunk,
   text: palette.ink, textSecondary: palette.inkSoft, textTertiary: palette.inkFaint,
-  hairline: palette.hairline, accent: palette.plum, accentTint: palette.plumTint,
-  onAccent: palette.bone, danger: palette.rust, success: '#4E6B5B',
+  hairline: palette.hairline, accent: palette.evergreen, accentTint: palette.evergreenTint,
+  onAccent: palette.onEvergreen, danger: palette.terracotta, success: '#3E6B57',
   highlight: palette.butter, iconMuted: palette.inkFaint,
 };
 
 const darkColors: ThemeColors = {
   bg: palette.night, surface: palette.nightRaised, surfaceSunk: palette.nightSunk,
-  text: palette.nightInk, textSecondary: palette.nightInkSoft, textTertiary: palette.inkFaint,
-  hairline: palette.nightHairline, accent: palette.plumLight, accentTint: palette.plumTintDark,
-  onAccent: palette.night, danger: palette.rustLight, success: '#8DB5A0',
-  highlight: '#5A4A2A', iconMuted: palette.nightInkSoft,
+  text: palette.nightInk, textSecondary: palette.nightInkSoft, textTertiary: palette.nightInkFaint,
+  hairline: palette.nightHairline, accent: palette.evergreenLight, accentTint: palette.evergreenTintDark,
+  onAccent: palette.onEvergreenDark, danger: palette.terracottaLight, success: '#7FB79E',
+  highlight: '#5A4A2E', iconMuted: palette.nightInkSoft,
 };
 
 export type Theme = {
