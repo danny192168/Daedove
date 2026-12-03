@@ -1,43 +1,55 @@
 /**
- * Pigeon — Daedove's design tokens.
+ * Daedove design tokens — the "Dove" system.
  *
- * The palette is taken from the iridescent neck of a pigeon: bone paper,
- * pewter, plum, celadon and rust. Nothing here should be replaced with a
- * default Tailwind/Radix ramp. Contrast was checked against WCAG AA:
- *  - ink on bone ................ 13.3:1
- *  - inkSoft on bone ............  4.6:1  (body secondary text)
- *  - inkFaint on bone ...........  3.1:1  (metadata, large text only)
- *  - celadon is decorative only (1.6:1) — never put body text on it
+ * Evergreen ink on warm paper, a terracotta signal, and sage/butter as quiet
+ * decoration. This replaces the older "Pigeon" plum palette with the rebrand
+ * that matches the dove mark.
+ *
+ * Contrast was checked against WCAG AA (see comments). Anything marked
+ * "decorative" must never carry body text.
  */
 
 export const palette = {
-  // light
-  bone: '#EDE9E1',
-  boneRaised: '#F7F4EE',
-  boneSunk: '#E4DFD5',
-  ink: '#201E1B',
-  inkSoft: '#5F6A69',
-  inkFaint: '#7A8685',
-  hairline: '#D8D2C6',
+  // light surfaces — warm paper
+  paper: '#F2EEE6',
+  paperRaised: '#FAF7F1',
+  paperSunk: '#E7E1D5',
 
-  // shared accents
-  plum: '#55324F',
-  plumTint: '#E4DCE3',
-  rust: '#9C4728',
-  celadon: '#A9C0B0',
-  butter: '#E8CE8E',
-  pewter: '#7A8685',
+  // light text
+  ink: '#13201B', // 14.5:1 on paper
+  inkSoft: '#55625C', //  5.5:1 on paper — body secondary
+  inkFaint: '#7C8780', //  3.2:1 — metadata / large text only
+  hairline: '#D8D1C2',
 
-  // dark
-  night: '#171518',
-  nightRaised: '#201E22',
-  nightSunk: '#121114',
-  nightInk: '#EDE9E1',
-  nightInkSoft: '#A8A29A',
-  nightHairline: '#2E2B30',
-  plumLight: '#B98FB0',
-  plumTintDark: '#3A2C38',
-  rustLight: '#D97A55',
+  // brand — evergreen
+  evergreen: '#0E3A31',
+  evergreenDeep: '#0A2A23',
+  evergreenTint: '#D7E4DD',
+  onEvergreen: '#F4EFE6', // 11:1 on evergreen
+
+  // brand — terracotta signal
+  terracotta: '#A94726', //  5.0:1 on paper — links & emphasis text
+  terracottaBright: '#E26D4A', // decorative / the dove's beak
+  terracottaTint: '#F4DFD5',
+
+  // quiet decoration — never body text
+  sage: '#9FBFAE',
+  butter: '#E8CB8A',
+
+  // dark surfaces — evergreen night
+  night: '#0B1512',
+  nightRaised: '#11201B',
+  nightSunk: '#07100D',
+  nightInk: '#F1EDE4',
+  nightInkSoft: '#A5B0A8',
+  nightInkFaint: '#78847C',
+  nightHairline: '#22302A',
+
+  // dark brand
+  evergreenLight: '#5FB49A', // 7.5:1 on night
+  evergreenTintDark: '#16302A',
+  onEvergreenDark: '#04120D',
+  terracottaLight: '#E58B66',
 } as const;
 
 /** 4-based, but layout gutters sit at 20 — the 16px-everywhere grid is a tell. */
