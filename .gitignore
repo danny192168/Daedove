@@ -55,3 +55,9 @@ opencode.json
 .cursor/
 .aider*
 .windsurfrules
+
+
+
+# Temporarily not push app since file limit is reached
+
+*.apk
