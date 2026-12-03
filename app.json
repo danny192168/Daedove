@@ -2,7 +2,7 @@
   "expo": {
     "name": "Daedove",
     "slug": "daedove",
-    "version": "1.0.0",
+    "version": "2.0.0",
     "orientation": "portrait",
     "scheme": "daedove",
     "userInterfaceStyle": "automatic",
@@ -12,7 +12,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#EDE9E1",
+          "backgroundColor": "#F2EEE6",
           "image": "./assets/splash-icon.png",
           "resizeMode": "contain"
         }
@@ -26,7 +26,10 @@
         "expo-localization",
         {
           "supportsRTL": false,
-          "supportedLocales": ["en", "ko"]
+          "supportedLocales": [
+            "en",
+            "ko"
+          ]
         }
       ]
     ],
@@ -35,9 +38,9 @@
     },
     "android": {
       "package": "com.daedove.app",
-      "versionCode": 1,
+      "versionCode": 2,
       "adaptiveIcon": {
-        "backgroundColor": "#EDE9E1",
+        "backgroundColor": "#0E1F1B",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
