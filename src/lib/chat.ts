@@ -275,3 +275,58 @@ export function subscribeToReactions(convId: string, onChange: () => void) {
     .subscribe();
   return () => { supabase.removeChannel(channel); };
 }
+
+// Typing indicators use Supabase Realtime Broadcast on a per-conversation
+// channel: `typing:<conversationId>`. Nothing is written to Postgres, so there
+// is no history to clean up and no extra polling. A single subscribed channel
+// is reused for both listening and sending.
+export type TypingChannel = {
+  send: (typing: boolean, name?: string) => Promise<void>;
+  unsubscribe: () => void;
+};
+
+export function subscribeToTyping(
+  convId: string,
+  onTyping: (users: Map<string, { name: string }>) => void
+): TypingChannel {
+  const channel = supabase.channel(uniqueTopic(`typing:${convId}`));
+  let current = new Map<string, { name: string }>();
+  let meId: string | null = null;
+  let subscribed = false;
+
+  channel
+    .on('broadcast', { event: 'typing' }, (payload) => {
+      const raw = payload as { user_id?: string; name?: string; typing?: boolean } | null;
+      if (!raw || !raw.user_id) return;
+      const next = new Map(current);
+      if (raw.typing) next.set(raw.user_id, { name: raw.name ?? '' });
+      else next.delete(raw.user_id);
+      current = next;
+      onTyping(current);
+    })
+    .subscribe((status) => {
+      subscribed = status === 'SUBSCRIBED';
+    });
+
+  async function sendTypingOnChannel(typing: boolean, name: string) {
+    if (!subscribed || !meId) return;
+    await channel.send({
+      type: 'broadcast',
+      event: 'typing',
+      payload: { user_id: meId, name, typing },
+    });
+  }
+
+  return {
+    send: async (typing: boolean, name = '') => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+      meId = user.id;
+      return sendTypingOnChannel(typing, name);
+    },
+    unsubscribe: () => {
+      void sendTypingOnChannel(false, '');
+      supabase.removeChannel(channel);
+    },
+  };
+}

@@ -187,6 +187,9 @@ export const en = {
   'errors.envMissing': 'Missing Supabase configuration. See .env.example.',
   'errors.uploadSignatureFailed': 'Could not get an upload signature.',
   'errors.gifSearchFailed': 'GIF search failed. Try again.',
+
+  'chats.typing': '{name} is typing…',
+  'chats.typingMultiple': '{count} people are typing…',
 } as const;
 
 export type TranslationKey = keyof typeof en;
@@ -380,4 +383,7 @@ export const ko: Record<TranslationKey, string> = {
   'errors.envMissing': 'Supabase 설정이 없습니다. .env.example을 확인하세요.',
   'errors.uploadSignatureFailed': '업로드 서명을 가져오지 못했습니다.',
   'errors.gifSearchFailed': 'GIF 검색에 실패했습니다. 다시 시도해 주세요.',
+
+  'chats.typing': '{name}님이 입력 중입니다',
+  'chats.typingMultiple': '{count}명이 입력 중입니다',
 } as const;

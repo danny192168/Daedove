@@ -1,40 +1,65 @@
-/* Daedove landing — "Dove" design system.
-   Evergreen ink on warm paper, terracotta signal, sage/butter decoration.
-   Tokens mirror src/design/tokens.ts in the mobile app. */
+@tailwind base;
 
+/* Daedove landing — "Dove" design system tokens.
+   Mirrors src/design/tokens.ts in the mobile app. */
 :root {
   --paper: #f2eee6;
   --paper-raised: #faf7f1;
   --paper-sunk: #e7e1d5;
   --ink: #13201b;
   --ink-soft: #55625c;
-  --ink-faint: #7c8780;
+  --ink-faint: #5c6460;
   --hairline: #d8d1c2;
-
   --evergreen: #0e3a31;
   --evergreen-deep: #0a2a23;
   --evergreen-tint: #d7e4dd;
   --on-evergreen: #f4efe6;
-
   --terracotta: #a94726;
   --terracotta-bright: #e26d4a;
   --terracotta-tint: #f4dfd5;
-
   --sage: #9fbfae;
   --butter: #e8cb8a;
+  --night: #0b1512;
+  --night-raised: #11201b;
+  --night-sunk: #07100d;
+  --night-ink: #f1ede4;
+  --night-ink-soft: #a5b0a8;
+  --night-ink-faint: #78847c;
+  --night-hairline: #22302a;
 
   --radius-sm: 4px;
   --radius-md: 6px;
   --radius-lg: 10px;
-
   --gutter: clamp(20px, 5vw, 40px);
   --max: 1180px;
 
-  --font-sans: var(--font-instrument-sans), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: var(--font-instrument-sans), system-ui, -apple-system,
+    "Segoe UI", sans-serif;
   --font-serif: var(--font-instrument-serif), Georgia, "Times New Roman", serif;
-  --font-mono: var(--font-jetbrains-mono), ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, "SFMono-Regular",
+    Menlo, monospace;
 
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-out-quint: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: var(--night);
+    --surface: var(--night-raised);
+    --surface-sunk: var(--night-sunk);
+    --text: var(--night-ink);
+    --text-secondary: var(--night-ink-soft);
+    --text-tertiary: var(--night-ink-faint);
+    --hairline: var(--night-hairline);
+    --accent: var(--evergreen-light);
+    --accent-tint: var(--evergreen-tint-dark);
+    --on-accent: var(--on-evergreen-dark);
+    --danger: var(--terracotta-light);
+    --success: #7fb79e;
+    --highlight: #5a4a2e;
+    --icon-muted: var(--night-ink-soft);
+  }
 }
 
 *,
@@ -83,7 +108,7 @@ blockquote {
 
 a {
   color: inherit;
-  text-decoration: none;
+  text-decoration: inherit;
 }
 
 img,
@@ -96,6 +121,9 @@ button {
   font: inherit;
   color: inherit;
   cursor: pointer;
+  background: transparent;
+  border: none;
+  padding: 0;
 }
 
 :focus-visible {
@@ -104,7 +132,9 @@ button {
   border-radius: 2px;
 }
 
-/* ---- layout primitives ---------------------------------------------- */
+@tailwind components;
+
+/* ---- custom components ---------------------------------------------- */
 .container {
   width: 100%;
   max-width: var(--max);
@@ -115,10 +145,9 @@ button {
 .hairline {
   height: 1px;
   width: 100%;
-  background: var(--hairline);
+  background-color: var(--hairline);
 }
 
-/* ---- type ----------------------------------------------------------- */
 .eyebrow {
   display: inline-flex;
   align-items: center;
@@ -129,12 +158,11 @@ button {
   text-transform: uppercase;
   color: var(--ink-soft);
 }
-
 .eyebrow::before {
   content: "";
   width: 26px;
   height: 1px;
-  background: var(--ink-faint);
+  background-color: var(--ink-faint);
   display: inline-block;
 }
 
@@ -147,7 +175,6 @@ button {
   font-family: var(--font-mono);
 }
 
-/* ---- buttons -------------------------------------------------------- */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -160,45 +187,42 @@ button {
   padding: 0.9rem 1.35rem;
   border-radius: var(--radius-md);
   border: 1px solid transparent;
+  white-space: nowrap;
   transition:
     transform 0.18s var(--ease),
     background-color 0.18s var(--ease),
     border-color 0.18s var(--ease),
     color 0.18s var(--ease);
-  white-space: nowrap;
 }
-
 .btn:active {
   transform: translateY(1px);
 }
-
 .btn svg {
   flex: none;
 }
-
 .btn-primary {
-  background: var(--evergreen);
+  background-color: var(--evergreen);
   color: var(--on-evergreen);
 }
-
 .btn-primary:hover {
-  background: var(--evergreen-deep);
+  background-color: var(--evergreen-deep);
 }
-
 .btn-ghost {
-  background: transparent;
+  background-color: transparent;
   color: var(--ink);
   border-color: var(--hairline);
 }
-
 .btn-ghost:hover {
   border-color: var(--ink);
-  background: var(--paper-raised);
+  background-color: var(--paper-raised);
 }
-
 .btn-small {
   padding: 0.62rem 1rem;
   font-size: 0.86rem;
+}
+.btn.text-lg {
+  font-size: 1rem;
+  padding: 1rem 1.5rem;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -206,3 +230,15 @@ button {
     transition: none;
   }
 }
+
+/* Typing dots — smooth decelerating decay, not dated bounce. */
+@keyframes dd-dot {
+  0%   { transform: translateY(0); opacity: 0.55; }
+  40%  { transform: translateY(-6px); opacity: 0.95; }
+  100% { transform: translateY(0); opacity: 0.55; }
+}
+.typing-dot {
+  animation: dd-dot 1.1s var(--ease-out-quint) infinite;
+}
+
+@tailwind utilities;

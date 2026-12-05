@@ -56,8 +56,14 @@ opencode.json
 .aider*
 .windsurfrules
 
+# Impeccable (project-local design tooling; engine cache lives in ~/.impeccable)
+.impeccable/
+
 
 
 # Temporarily not push app since file limit is reached
 
 *.apk
+
+# Design scratch (never commit)
+.scrap/
