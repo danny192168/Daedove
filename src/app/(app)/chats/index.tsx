@@ -34,6 +34,7 @@ import {
   listConversations, subscribeToConversations,
   listMessages, sendMessage, markRead, subscribeToMessages,
   searchMessages, listReactions, toggleReaction, subscribeToReactions,
+  subscribeToTyping,
   type Conversation, type Message, type ReactionSummary,
 } from '@/lib/chat';
 import {
@@ -271,6 +272,14 @@ function ChatView({
   const [reactions, setReactions] = useState<Record<string, ReactionSummary[]>>({});
   const [translations, setTranslations] = useState<Record<string, string>>({});
   const [translatingId, setTranslatingId] = useState<string | null>(null);
+  const [typingUsers, setTypingUsers] = useState<Map<string, { name: string }>>(
+    new Map()
+  );
+  const [myName, setMyName] = useState<string>('');
+  const typingChannelRef = useRef<ReturnType<typeof subscribeToTyping> | null>(
+    null
+  );
+  const typingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<Message[]>([]);
@@ -342,6 +351,50 @@ function ChatView({
     });
     return () => unsub();
   }, [convId, loadMessages]);
+
+  // Typing indicator -----------------------------------------------------
+  useEffect(() => {
+    if (!convId || !me) return;
+    (async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      setMyName(user?.user_metadata?.full_name ?? user?.email ?? me);
+      const channel = subscribeToTyping(convId, (users) => {
+        // Drop our own broadcasts; we never show "you are typing".
+        const filtered = new Map(users);
+        if (user?.id) filtered.delete(user.id);
+        setTypingUsers(filtered);
+      });
+      typingChannelRef.current = channel;
+      return () => {
+        typingChannelRef.current = null;
+        if (typingTimerRef.current) {
+          clearTimeout(typingTimerRef.current);
+          typingTimerRef.current = null;
+        }
+        channel.unsubscribe();
+      };
+    })();
+  }, [convId, me]);
+
+  // Debounced typing broadcasts: typing while there is text, cleared after a
+  // short pause or when the field is emptied.
+  useEffect(() => {
+    if (!typingChannelRef.current) return;
+    if (text.trim() && !sending && !uploading) {
+      void typingChannelRef.current.send(true, myName);
+      if (typingTimerRef.current) clearTimeout(typingTimerRef.current);
+      typingTimerRef.current = setTimeout(() => {
+        void typingChannelRef.current?.send(false, myName);
+        typingTimerRef.current = null;
+      }, 2500);
+    } else {
+      void typingChannelRef.current.send(false, myName);
+      if (typingTimerRef.current) {
+        clearTimeout(typingTimerRef.current);
+        typingTimerRef.current = null;
+      }
+    }
+  }, [text, sending, uploading, myName]);
 
   const loadReactions = useCallback(async () => {
     try {
@@ -785,6 +838,18 @@ function ChatView({
           />
         )}
       </View>
+
+      {typingUsers.size > 0 ? (
+        <View style={{ paddingHorizontal: 16, paddingVertical: 6 }}>
+          <Text variant="micro" color={t.colors.textSecondary} mono>
+            {typingUsers.size === 1
+              ? tr('chats.typing', { name: [...typingUsers.values()][0].name })
+              : tr('chats.typingMultiple', {
+                  count: typingUsers.size,
+                })}
+          </Text>
+        </View>
+      ) : null}
 
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View
