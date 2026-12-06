@@ -355,25 +355,32 @@ function ChatView({
   // Typing indicator -----------------------------------------------------
   useEffect(() => {
     if (!convId || !me) return;
+    let channel: ReturnType<typeof subscribeToTyping> | null = null;
+    let cancelled = false;
+
     (async () => {
       const { data: { user } } = await supabase.auth.getUser();
+      if (cancelled) return;
       setMyName(user?.user_metadata?.full_name ?? user?.email ?? me);
-      const channel = subscribeToTyping(convId, (users) => {
+      channel = subscribeToTyping(convId, (users) => {
         // Drop our own broadcasts; we never show "you are typing".
         const filtered = new Map(users);
         if (user?.id) filtered.delete(user.id);
         setTypingUsers(filtered);
       });
       typingChannelRef.current = channel;
-      return () => {
-        typingChannelRef.current = null;
-        if (typingTimerRef.current) {
-          clearTimeout(typingTimerRef.current);
-          typingTimerRef.current = null;
-        }
-        channel.unsubscribe();
-      };
     })();
+
+    return () => {
+      cancelled = true;
+      typingChannelRef.current = null;
+      if (typingTimerRef.current) {
+        clearTimeout(typingTimerRef.current);
+        typingTimerRef.current = null;
+      }
+      channel?.unsubscribe();
+      setTypingUsers(new Map());
+    };
   }, [convId, me]);
 
   // Debounced typing broadcasts: typing while there is text, cleared after a

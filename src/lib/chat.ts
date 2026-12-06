@@ -278,55 +278,99 @@ export function subscribeToReactions(convId: string, onChange: () => void) {
 
 // Typing indicators use Supabase Realtime Broadcast on a per-conversation
 // channel: `typing:<conversationId>`. Nothing is written to Postgres, so there
-// is no history to clean up and no extra polling. A single subscribed channel
-// is reused for both listening and sending.
+// is no history to clean up and no extra polling.
+//
+// Broadcast delivery is routed by topic name, so the topic must be byte-for-byte
+// identical on every client. That is why this does not go through uniqueTopic():
+// a per-client suffix (`typing:<id>:3` vs `typing:<id>:5`) would silently put
+// each device on its own channel and no one would ever see a typing indicator.
+//
+// One channel per conversation is kept per client instead, with a listener set
+// so repeated mounts reuse it rather than colliding on a duplicate topic.
 export type TypingChannel = {
   send: (typing: boolean, name?: string) => Promise<void>;
   unsubscribe: () => void;
 };
 
-export function subscribeToTyping(
-  convId: string,
-  onTyping: (users: Map<string, { name: string }>) => void
-): TypingChannel {
-  const channel = supabase.channel(uniqueTopic(`typing:${convId}`));
-  let current = new Map<string, { name: string }>();
-  let meId: string | null = null;
-  let subscribed = false;
+type TypingListener = (users: Map<string, { name: string }>) => void;
 
-  channel
-    .on('broadcast', { event: 'typing' }, (payload) => {
-      const raw = payload as { user_id?: string; name?: string; typing?: boolean } | null;
+type TypingHub = {
+  channel: ReturnType<typeof supabase.channel>;
+  listeners: Set<TypingListener>;
+  users: Map<string, { name: string }>;
+  meId: string | null;
+  subscribed: boolean;
+};
+
+const typingHubs = new Map<string, TypingHub>();
+
+function getTypingHub(convId: string): TypingHub {
+  const topic = `typing:${convId}`;
+  const existing = typingHubs.get(topic);
+  if (existing) return existing;
+
+  const hub: TypingHub = {
+    channel: null as unknown as TypingHub['channel'],
+    listeners: new Set(),
+    users: new Map(),
+    meId: null,
+    subscribed: false,
+  };
+
+  hub.channel = supabase
+    .channel(topic)
+    .on('broadcast', { event: 'typing' }, (message) => {
+      // Supabase delivers the whole broadcast envelope ({ type, event, payload })
+      // rather than the payload itself, so unwrap it before reading fields.
+      const envelope = message as {
+        payload?: { user_id?: string; name?: string; typing?: boolean } | null;
+      } | null;
+      const raw = envelope?.payload;
       if (!raw || !raw.user_id) return;
-      const next = new Map(current);
+      const next = new Map(hub.users);
       if (raw.typing) next.set(raw.user_id, { name: raw.name ?? '' });
       else next.delete(raw.user_id);
-      current = next;
-      onTyping(current);
+      hub.users = next;
+      for (const listener of hub.listeners) listener(next);
     })
     .subscribe((status) => {
-      subscribed = status === 'SUBSCRIBED';
+      hub.subscribed = status === 'SUBSCRIBED';
     });
 
-  async function sendTypingOnChannel(typing: boolean, name: string) {
-    if (!subscribed || !meId) return;
-    await channel.send({
+  typingHubs.set(topic, hub);
+  return hub;
+}
+
+export function subscribeToTyping(convId: string, onTyping: TypingListener): TypingChannel {
+  const hub = getTypingHub(convId);
+  hub.listeners.add(onTyping);
+  // Hand a late subscriber whatever is already known so it is not blank.
+  if (hub.users.size > 0) onTyping(new Map(hub.users));
+
+  async function send(typing: boolean, name = '') {
+    if (!hub.subscribed) return;
+    if (!hub.meId) {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+      hub.meId = user.id;
+    }
+    await hub.channel.send({
       type: 'broadcast',
       event: 'typing',
-      payload: { user_id: meId, name, typing },
+      payload: { user_id: hub.meId, name, typing },
     });
   }
 
   return {
-    send: async (typing: boolean, name = '') => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-      meId = user.id;
-      return sendTypingOnChannel(typing, name);
-    },
+    send,
     unsubscribe: () => {
-      void sendTypingOnChannel(false, '');
-      supabase.removeChannel(channel);
+      hub.listeners.delete(onTyping);
+      if (hub.listeners.size > 0) return;
+      // Last listener gone: clear the indicator for the other side. The channel
+      // itself stays subscribed for the life of the app. Removing and
+      // re-creating it on every visit races supabase.channel(), which hands
+      // back the still-subscribed channel and silently drops the new listener.
+      void send(false, '');
     },
   };
 }
