@@ -8,6 +8,7 @@ import { DoveMark } from '@/ui/EmptyState';
 import { signInWithGoogle } from '@/lib/auth';
 import { useTheme } from '@/design/theme';
 import { useLanguage } from '@/i18n/language';
+import type { TranslationKey } from '@/i18n/strings';
 
 export default function SignIn() {
   const t = useTheme();
@@ -22,7 +23,14 @@ export default function SignIn() {
       await signInWithGoogle();
       router.replace('/');
     } catch (e: any) {
-      setError(e?.message ?? tr('auth.signInFailed'));
+      // Auth helpers throw translation keys (e.g. 'auth.signInClosed') so the
+      // copy stays localised; translate them instead of showing the raw key.
+      const message = e?.message as string | undefined;
+      setError(
+        message?.startsWith('auth.')
+          ? tr(message as TranslationKey)
+          : message ?? tr('auth.signInFailed')
+      );
     } finally {
       setLoading(false);
     }
