@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { Screen } from '@/ui/Screen';
 import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
-import { DoveMark } from '@/ui/EmptyState';
+import { DoveMark } from '@/ui/DoveMark';
 import { signInWithGoogle } from '@/lib/auth';
 import { useTheme } from '@/design/theme';
 import { useLanguage } from '@/i18n/language';
@@ -74,7 +74,7 @@ export default function SignIn() {
         <View>
           <Button
             label={tr('auth.continueGoogle')}
-            icon="login"
+            icon="logIn"
             onPress={handleGoogle}
             loading={loading}
             full

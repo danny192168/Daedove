@@ -9,7 +9,6 @@ import {
 } from 'react-native';
 import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useTheme } from '@/design/theme';
 import { useLanguage } from '@/i18n/language';
 import { searchGifs, type GifResult } from '@/lib/media';
@@ -143,10 +142,10 @@ export function GifPicker({ visible, onClose, onSelect }: Props) {
                       paddingHorizontal: 5,
                       paddingVertical: 2,
                       borderRadius: 4,
-                      backgroundColor: 'rgba(23,21,24,0.62)',
+                      backgroundColor: 'rgba(19,16,13,0.80)',
                     }}
                   >
-                    <Text variant="micro" color="#F7F4EE" style={{ fontSize: 9 }}>GIF</Text>
+                    <Text variant="micro" color="#FFFFFF" style={{ fontSize: 9 }}>GIF</Text>
                   </View>
                 </View>
                 <Text
@@ -162,7 +161,19 @@ export function GifPicker({ visible, onClose, onSelect }: Props) {
             ListEmptyComponent={
               !loading ? (
                 <View style={{ alignItems: 'center', marginTop: 60, paddingHorizontal: 32 }}>
-                  <MaterialIcons name="gif-box" size={32} color={t.colors.textTertiary} />
+                  <View
+                    style={{
+                      paddingHorizontal: 10,
+                      paddingVertical: 4,
+                      borderRadius: 6,
+                      borderWidth: 1,
+                      borderColor: t.colors.hairline,
+                    }}
+                  >
+                    <Text variant="micro" color={t.colors.textTertiary}>
+                      GIF
+                    </Text>
+                  </View>
                   <Text variant="caption" color={t.colors.textTertiary} style={{ marginTop: 8 }}>
                     {tr('shared.noGifsFound')}
                   </Text>

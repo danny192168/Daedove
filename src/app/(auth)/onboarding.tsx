@@ -2,10 +2,10 @@ import React, { useEffect, useState } from 'react';
 import { View, ActivityIndicator, Alert } from 'react-native';
 import { router } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Screen } from '@/ui/Screen';
 import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
+import { Icon } from '@/ui/Icon';
 import { Avatar } from '@/ui/Avatar';
 import { Field } from '@/ui/Field';
 import { Pressable } from '@/ui/Pressable';
@@ -188,8 +188,8 @@ export default function Onboarding() {
                 borderColor: t.colors.hairline,
               }}
             >
-              <MaterialIcons name="casino" size={17} color={t.colors.accent} />
-              <Text variant="caption" color={t.colors.accent}>{tr('onboarding.shuffleCat')}</Text>
+              <Icon name="dice" size={17} color={t.colors.accent} />
+              <Text variant="caption" color={t.colors.accentStrong}>{tr('onboarding.shuffleCat')}</Text>
             </Pressable>
             <Pressable
               onPress={pickPhoto}
@@ -206,8 +206,8 @@ export default function Onboarding() {
                 borderColor: t.colors.hairline,
               }}
             >
-              <MaterialIcons name="photo-camera" size={17} color={t.colors.accent} />
-              <Text variant="caption" color={t.colors.accent}>{tr('onboarding.uploadPhoto')}</Text>
+              <Icon name="camera" size={17} color={t.colors.accent} />
+              <Text variant="caption" color={t.colors.accentStrong}>{tr('onboarding.uploadPhoto')}</Text>
             </Pressable>
           </View>
           {avatarUrl ? (
@@ -220,7 +220,7 @@ export default function Onboarding() {
         <View style={{ marginTop: 22, gap: 18 }}>
           <Field
             label={tr('onboarding.handleLabel')}
-            icon="alternate-email"
+            icon="atSign"
             value={handle}
             onChangeText={(v) => setHandle(v.toLowerCase().replace(/[^a-z0-9_]/g, ''))}
             placeholder={tr('onboarding.handlePlaceholder')}
@@ -237,14 +237,14 @@ export default function Onboarding() {
               handleStatus === 'checking' ? (
                 <ActivityIndicator size="small" color={t.colors.textTertiary} />
               ) : handleStatus === 'ok' ? (
-                <MaterialIcons name="check-circle" size={18} color={t.colors.success} />
+                <Icon name="check" size={18} color={t.colors.success} />
               ) : null
             }
           />
 
           <Field
             label={tr('onboarding.displayNameLabel')}
-            icon="badge"
+            icon="idCard"
             value={displayName}
             onChangeText={setDisplayName}
             placeholder={tr('onboarding.displayNamePlaceholder')}
@@ -273,7 +273,7 @@ export default function Onboarding() {
         <View style={{ marginTop: 26 }}>
           <Button
             label={editing ? tr('onboarding.saveProfile') : tr('onboarding.continue')}
-            icon={editing ? 'check' : 'arrow-forward'}
+            icon={editing ? 'check' : 'chevronRight'}
             onPress={submit}
             loading={submitting}
             full

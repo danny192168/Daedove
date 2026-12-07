@@ -1,10 +1,10 @@
 import React from 'react';
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import { Icon, type IconName } from './Icon';
 import { Pressable } from './Pressable';
 import { useTheme } from '@/design/theme';
 
 type Props = {
-  icon: React.ComponentProps<typeof MaterialIcons>['name'];
+  icon: IconName;
   onPress?: () => void;
   label: string;
   size?: number;
@@ -23,7 +23,7 @@ export function IconButton({
   disabled = false,
 }: Props) {
   const t = useTheme();
-  const box = 44;
+  const box = 48;
   return (
     <Pressable
       onPress={onPress}
@@ -42,7 +42,12 @@ export function IconButton({
         opacity: disabled ? 0.4 : 1,
       }}
     >
-      <MaterialIcons name={icon} size={size} color={color ?? (active ? t.colors.accent : t.colors.textSecondary)} />
+      <Icon
+        name={icon}
+        size={size}
+        active={active}
+        color={color ?? (active ? t.colors.accent : t.colors.textSecondary)}
+      />
     </Pressable>
   );
 }

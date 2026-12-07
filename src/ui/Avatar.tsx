@@ -5,6 +5,8 @@ import { Text } from './Text';
 import { useTheme } from '@/design/theme';
 import { useLanguage } from '@/i18n/language';
 
+import { accent, neutral } from '@/design/tokens';
+
 type Props = {
   seed: string;
   url?: string | null;
@@ -14,16 +16,25 @@ type Props = {
 };
 
 // DiceBear cats — CC0, free, no API key. PNG endpoint renders like a normal image.
+// Grounds come from the neutral/accent ramps so avatars sit on the same paper.
+const AVATAR_GROUNDS = [
+  accent[100],
+  accent[50],
+  neutral[200],
+  neutral[100],
+  accent[200],
+  neutral[300],
+];
+
 export function dicebearUrl(seed: string, size = 128) {
   const bg = seedHashColor(seed);
   return `https://api.dicebear.com/11.x/cats/png?seed=${encodeURIComponent(seed)}&size=${size}&backgroundColor=${bg}`;
 }
 
 function seedHashColor(seed: string) {
-  const palette = ['b6e3f4', 'c0aede', 'd1d4f9', 'ffd5dc', 'ffdfbf', 'a9c0b0', 'e8ce8e'];
   let h = 0;
   for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
-  return palette[h % palette.length];
+  return AVATAR_GROUNDS[h % AVATAR_GROUNDS.length].slice(1);
 }
 
 export function Avatar({ seed, url, name, size = 40, radius = size / 2 }: Props) {
@@ -68,7 +79,7 @@ export function InitialsAvatar({ name, size = 40 }: { name: string; size?: numbe
         backgroundColor: t.colors.accentTint, alignItems: 'center', justifyContent: 'center',
       }}
     >
-      <Text variant={size < 36 ? 'caption' : 'title'} color={t.colors.accent}>{initials || '?'}</Text>
+      <Text variant={size < 36 ? 'caption' : 'title'} color={t.colors.accentStrong}>{initials || '?'}</Text>
     </View>
   );
 }

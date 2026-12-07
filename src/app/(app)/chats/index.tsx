@@ -13,11 +13,12 @@ import {
   StyleSheet,
 } from 'react-native';
 import { useLocalSearchParams, router } from 'expo-router';
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Screen } from '@/ui/Screen';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { Text } from '@/ui/Text';
+import { Icon, type IconName } from '@/ui/Icon';
+import { familyFor, hasHangul } from '@/design/tokens';
 import { Avatar } from '@/ui/Avatar';
 import { IconButton } from '@/ui/IconButton';
 import { Field } from '@/ui/Field';
@@ -71,7 +72,7 @@ function UnreadPill({ count }: { count: number }) {
         height: 20,
         borderRadius: 10,
         paddingHorizontal: 6,
-        backgroundColor: t.colors.accent,
+        backgroundColor: t.colors.accentStrong,
         alignItems: 'center',
         justifyContent: 'center',
       }}
@@ -175,7 +176,7 @@ function ChatsList() {
               title={tr('chats.title')}
               action={
                 <IconButton
-                  icon="edit-square"
+                  icon="edit"
                   label={tr('chats.newChatA11y')}
                   onPress={() => router.push('/(app)/people')}
                 />
@@ -192,7 +193,7 @@ function ChatsList() {
               trailing={
                 query ? (
                   <Pressable onPress={() => setQuery('')} accessibilityLabel={tr('chats.clearSearchA11y')} style={{ padding: 6 }}>
-                    <MaterialIcons name="close" size={18} color={t.colors.textTertiary} />
+                    <Icon name="close" size={18} color={t.colors.textTertiary} />
                   </Pressable>
                 ) : null
               }
@@ -574,7 +575,7 @@ function ChatView({
     const showAvatar = !isMine && !groupedWithOlder;
     const isLastInGroup = !groupedWithNewer;
 
-    const bubbleBg = hasMedia ? 'transparent' : (isMine ? t.colors.accent : t.colors.surface);
+    const bubbleBg = hasMedia ? 'transparent' : (isMine ? t.colors.accentStrong : t.colors.surface);
     const bodyColor = isMine ? t.colors.onAccent : t.colors.text;
 
     return (
@@ -605,7 +606,7 @@ function ChatView({
               borderWidth: !hasMedia && !isMine ? StyleSheet.hairlineWidth : 0,
               borderColor: t.colors.hairline,
               overflow: 'hidden',
-              ...(highlighted ? { borderWidth: 2, borderColor: t.colors.highlight } : null),
+              ...(highlighted ? { borderWidth: 2, borderColor: t.colors.accent } : null),
             }}
           >
             {quoted ? (
@@ -646,7 +647,7 @@ function ChatView({
                       marginTop: 8,
                       paddingTop: 8,
                       borderTopWidth: StyleSheet.hairlineWidth,
-                      borderTopColor: isMine ? 'rgba(237,233,225,0.35)' : t.colors.hairline,
+                      borderTopColor: isMine ? 'rgba(255,255,255,0.40)' : t.colors.hairline,
                     }}
                   >
                     <Text
@@ -736,7 +737,7 @@ function ChatView({
           borderBottomColor: t.colors.hairline,
         }}
       >
-        <IconButton icon="arrow-back" label={tr('chats.backToChatsA11y')} size={22} onPress={() => router.replace('/(app)/chats')} />
+        <IconButton icon="arrowLeft" label={tr('chats.backToChatsA11y')} size={22} onPress={() => router.replace('/(app)/chats')} />
         <Avatar seed={otherSeed} url={otherUrl} name={otherName} size={34} />
         <View style={{ flex: 1, marginLeft: 6 }}>
           <Text variant="title" numberOfLines={1}>{otherName}</Text>
@@ -778,7 +779,7 @@ function ChatView({
               accessibilityLabel={tr('chats.closeMessageSearchA11y')}
               style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 }}
             >
-              <Text variant="caption" color={t.colors.accent}>Done</Text>
+              <Text variant="caption" color={t.colors.accentStrong}>Done</Text>
             </Pressable>
           </View>
           {searching ? (
@@ -908,7 +909,7 @@ function ChatView({
           ) : null}
 
           <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
-            <IconButton icon="add" label={tr('chats.attachA11y')} onPress={() => setAttachOpen(true)} />
+            <IconButton icon="plus" label={tr('chats.attachA11y')} onPress={() => setAttachOpen(true)} />
             <View
               style={{
                 flex: 1,
@@ -937,8 +938,8 @@ function ChatView({
                   paddingBottom: 11,
                   color: t.colors.text,
                   fontSize: 15,
-                  lineHeight: 21,
-                  fontFamily: 'InstrumentSans',
+                  lineHeight: 22,
+                  fontFamily: familyFor('regular', hasHangul(text)),
                 }}
               />
               <Pressable
@@ -959,7 +960,7 @@ function ChatView({
                 width: 44,
                 height: 44,
                 borderRadius: 999,
-                backgroundColor: sending || canSend ? t.colors.accent : t.colors.surfaceSunk,
+                backgroundColor: sending || canSend ? t.colors.accentStrong : t.colors.surfaceSunk,
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
@@ -967,8 +968,8 @@ function ChatView({
               {sending ? (
                 <ActivityIndicator size="small" color={t.colors.onAccent} />
               ) : (
-                <MaterialIcons
-                  name="arrow-upward"
+                <Icon
+                  name="arrowUp"
                   size={22}
                   color={canSend ? t.colors.onAccent : t.colors.textTertiary}
                 />
@@ -983,7 +984,7 @@ function ChatView({
           <Pressable
             onPress={() => setAttachOpen(false)}
             accessibilityLabel={tr('chats.closeAttachmentsA11y')}
-            style={{ flex: 1, backgroundColor: 'rgba(23,21,24,0.45)' }}
+            style={{ flex: 1, backgroundColor: 'rgba(19,16,13,0.45)' }}
           />
           <View
             style={{
@@ -1007,10 +1008,10 @@ function ChatView({
             />
             <Text variant="heading" style={{ marginBottom: 14 }}>{tr('chats.sendSheetTitle')}</Text>
             <View style={{ flexDirection: 'row', gap: 12 }}>
-              <AttachOption icon="photo-library" label={tr('chats.photoOption')} onPress={() => handlePick('image')} />
-              <AttachOption icon="video-library" label={tr('chats.videoOption')} onPress={() => handlePick('video')} />
+              <AttachOption icon="images" label={tr('chats.photoOption')} onPress={() => handlePick('image')} />
+              <AttachOption icon="video" label={tr('chats.videoOption')} onPress={() => handlePick('video')} />
               <AttachOption
-                icon="gif-box"
+                icon="gif"
                 label={tr('chats.gifOption')}
                 onPress={() => { setAttachOpen(false); setGifsOpen(true); }}
               />
@@ -1044,7 +1045,7 @@ function AttachOption({
   label,
   onPress,
 }: {
-  icon: React.ComponentProps<typeof MaterialIcons>['name'];
+  icon: IconName;
   label: string;
   onPress: () => void;
 }) {
@@ -1064,7 +1065,7 @@ function AttachOption({
         backgroundColor: t.colors.surfaceSunk,
       }}
     >
-      <MaterialIcons name={icon} size={24} color={t.colors.accent} />
+      <Icon name={icon} size={24} color={t.colors.accent} />
       <Text variant="caption">{label}</Text>
     </Pressable>
   );

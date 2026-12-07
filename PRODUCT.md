@@ -34,7 +34,7 @@ Mobile native (Expo, Android) plus web (Next.js landing → full web chat client
 - Reactions and replies
 - Inline message translation
 - Conversation and message search
-- Light and dark themes (warm-paper light, evergreen-night dark)
+- Light and dark themes (white canvas, ink text; near-black night)
 - English/Korean UI (Korean default on Korean-language devices)
 - DiceBear cat avatars
 - Typing indicators (Supabase Realtime Broadcast, `typing:<conversationId>`)
@@ -46,15 +46,17 @@ Mobile native (Expo, Android) plus web (Next.js landing → full web chat client
 - Android-first behavior preserved; iOS not yet released
 - Server-side secret handling: GIPHY key, Gemini key, Cloudinary secret stay in Supabase Edge Function secrets, never in the app bundle
 - English/Korean i18n preserved
-- No auto-hooks for Impeccable initially (`hook.enabled: false`); engine pinned to v0.1.35, checksum-verified
+- Impeccable is the project's design guide: skill pack installed in-repo, per-edit mechanical hooks on (`hook.enabled: true`), telemetry off, engine checksum-verified
 
 ## Brand commitments
 
 - Name: Daedove
-- Mark: dove logo (evergreen ink, bone/terracotta accents)
-- Design system: "Dove" — evergreen ink on warm paper, terracotta signal, sage/butter decoration; four radii (4/6/10/999); editorial serif headings (Instrument Serif) + Instrument Sans body + CommitMono mono
-- No AI slop: no purple→pink gradients, glassmorphism, blurred blobs, sparkle/AI icons, emoji-as-icons; no Inter, no default shadcn zinc, no 12px-radius-everywhere, no cards-inside-cards
+- Mark: dove logo — ink body, accent beak, punched-out eye
+- Design system: "Dove" — white canvas, near-black ink, one signal red (`#FF385C` fills, `#D32B61` for anything carrying text), hairlines instead of shadows, four radii (4/6/10/999)
+- Type: Outfit + Pretendard (Hangul) + CommitMono in the app; Excon leads display on the web
+- Icons: Lucide, stroke 1.5, one semantic layer per surface
+- No AI slop: no purple→pink gradients, glassmorphism, blurred blobs, sparkle/AI icons, emoji-as-icons; no kicker above a heading; no Inter, no default shadcn zinc, no 12px-radius-everywhere, no cards-inside-cards
 
 ## Accessibility
 
-WCAG AA contrast targets for text on paper/night; focus visible states; mono metadata; touch targets >= 44px.
+WCAG AA contrast targets for text on canvas/night; focus visible states; mono metadata; touch targets >= 48dp on Android.

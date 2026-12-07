@@ -1,6 +1,6 @@
 import React from 'react';
 import { ActivityIndicator } from 'react-native';
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import { Icon, type IconName } from './Icon';
 import { Pressable } from './Pressable';
 import { Box } from './Box';
 import { Text } from './Text';
@@ -13,7 +13,7 @@ type Props = {
   loading?: boolean;
   disabled?: boolean;
   full?: boolean;
-  icon?: React.ComponentProps<typeof MaterialIcons>['name'];
+  icon?: IconName;
 };
 
 export function Button({
@@ -28,9 +28,9 @@ export function Button({
   const t = useTheme();
   const isPrimary = variant === 'primary';
   const isDanger = variant === 'danger';
-  const bg = isPrimary ? t.colors.accent : 'transparent';
+  const bg = isPrimary ? t.colors.accentStrong : 'transparent';
   const fg = isPrimary ? t.colors.onAccent : (isDanger ? t.colors.danger : t.colors.text);
-  const border = isPrimary ? undefined : (isDanger ? t.colors.danger : t.colors.hairline);
+  const border = isPrimary ? undefined : (isDanger ? t.colors.danger : t.colors.border);
 
   return (
     <Pressable
@@ -56,14 +56,14 @@ export function Button({
             borderWidth: border ? 1 : 0,
             borderColor: border,
             opacity: disabled ? 0.5 : pressed ? 0.85 : 1,
-            minHeight: 44,
+            minHeight: 48,
           }}
         >
           {loading ? (
             <ActivityIndicator color={fg} />
           ) : (
             <>
-              {icon ? <MaterialIcons name={icon} size={19} color={fg} /> : null}
+              {icon ? <Icon name={icon} size={19} color={fg} /> : null}
               <Text variant="bodyStrong" color={fg}>{label}</Text>
             </>
           )}

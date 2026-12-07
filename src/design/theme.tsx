@@ -4,7 +4,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { palette, space, radius, type, springs, durations } from './tokens';
+import { neutral, accent, danger, success, info, space, radius, type, springs, durations } from './tokens';
 
 export type Mode = 'light' | 'dark' | 'system';
 
@@ -17,33 +17,71 @@ export const useThemeStore = create<ThemeStore>()(
 );
 
 export type ThemeColors = {
-  bg: string; surface: string; surfaceSunk: string;
-  text: string; textSecondary: string; textTertiary: string;
-  hairline: string; accent: string; accentTint: string; onAccent: string;
-  danger: string; success: string; highlight: string; iconMuted: string;
+  bg: string;
+  surface: string;
+  surfaceSunk: string;
+  text: string;
+  textSecondary: string;
+  textTertiary: string;
+  /** Separator only — dividers between content. */
+  hairline: string;
+  /** Control edges — inputs, outlined buttons. 3:1 against the surface. */
+  border: string;
+  /** Icons, focus ring and accent text. */
+  accent: string;
+  /** Solid fill: buttons, sent bubbles. Carries white text. */
+  accentStrong: string;
+  accentTint: string;
+  onAccent: string;
+  danger: string;
+  success: string;
+  info: string;
 };
 
 const lightColors: ThemeColors = {
-  bg: palette.paper, surface: palette.paperRaised, surfaceSunk: palette.paperSunk,
-  text: palette.ink, textSecondary: palette.inkSoft, textTertiary: palette.inkFaint,
-  hairline: palette.hairline, accent: palette.evergreen, accentTint: palette.evergreenTint,
-  onAccent: palette.onEvergreen, danger: palette.terracotta, success: '#3E6B57',
-  highlight: palette.butter, iconMuted: palette.inkFaint,
+  bg: neutral[50],
+  surface: neutral[100],
+  surfaceSunk: neutral[200],
+  text: neutral[900], // 15.3:1 on canvas
+  textSecondary: neutral[700], //  5.5:1 on canvas, 5.0:1 on sunk
+  textTertiary: neutral[700],
+  hairline: neutral[300],
+  border: neutral[600], //  4.0:1 on canvas, 3.1:1 on surface
+  accent: accent[500], //  4.7:1 on canvas
+  accentStrong: accent[500], //  white label 5.3:1
+  accentTint: accent[100],
+  onAccent: '#FFFFFF',
+  danger: danger[600], //  7.0:1 on canvas
+  success: success[700], //  7.4:1 on canvas
+  info: info[700], //  7.8:1 on canvas
 };
 
 const darkColors: ThemeColors = {
-  bg: palette.night, surface: palette.nightRaised, surfaceSunk: palette.nightSunk,
-  text: palette.nightInk, textSecondary: palette.nightInkSoft, textTertiary: palette.nightInkFaint,
-  hairline: palette.nightHairline, accent: palette.evergreenLight, accentTint: palette.evergreenTintDark,
-  onAccent: palette.onEvergreenDark, danger: palette.terracottaLight, success: '#7FB79E',
-  highlight: '#5A4A2E', iconMuted: palette.nightInkSoft,
+  bg: neutral[950],
+  surface: neutral[925],
+  surfaceSunk: neutral[975],
+  text: neutral[50], // 15.3:1 on charcoal
+  textSecondary: neutral[500], //  6.8:1 on charcoal
+  textTertiary: neutral[500],
+  hairline: neutral[800],
+  border: neutral[650], //  4.1:1 on charcoal — control edges only
+  accent: accent[400], //  5.3:1 on charcoal
+  accentStrong: accent[400], //  charcoal label 5.3:1
+  accentTint: accent[900],
+  onAccent: neutral[900], // ink on the bright fill, never white
+  danger: danger[400], //  6.2:1 on charcoal
+  success: success[400], //  6.8:1 on charcoal
+  info: info[400], //  6.6:1 on charcoal
 };
 
 export type Theme = {
   mode: 'light' | 'dark';
   colors: ThemeColors;
-  space: typeof space; radius: typeof radius; type: typeof type;
-  springs: typeof springs; durations: typeof durations;
+  space: typeof space;
+  radius: typeof radius;
+  type: typeof type;
+  springs: typeof springs;
+  durations: typeof durations;
 };
 
 const ThemeCtx = createContext<Theme | null>(null);
@@ -56,7 +94,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const theme: Theme = {
     mode: resolved,
     colors: resolved === 'dark' ? darkColors : lightColors,
-    space, radius, type, springs, durations,
+    space,
+    radius,
+    type,
+    springs,
+    durations,
   };
   return <ThemeCtx.Provider value={theme}>{children}</ThemeCtx.Provider>;
 }

@@ -2,10 +2,10 @@ import React, { useCallback, useState } from 'react';
 import { View, Switch, Alert, ScrollView } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import Constants from 'expo-constants';
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Screen } from '@/ui/Screen';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { Text } from '@/ui/Text';
+import { Icon, type IconName } from '@/ui/Icon';
 import { Avatar } from '@/ui/Avatar';
 import { Button } from '@/ui/Button';
 import { Pressable } from '@/ui/Pressable';
@@ -14,10 +14,14 @@ import { useLanguage } from '@/i18n/language';
 import { signOut } from '@/lib/auth';
 import { getMyProfile, updateMyProfile, type Profile } from '@/lib/profile';
 
-const MODES: { key: Mode; labelKey: 'settings.system' | 'settings.light' | 'settings.dark'; icon: React.ComponentProps<typeof MaterialIcons>['name'] }[] = [
-  { key: 'system', labelKey: 'settings.system', icon: 'brightness-auto' },
-  { key: 'light', labelKey: 'settings.light', icon: 'light-mode' },
-  { key: 'dark', labelKey: 'settings.dark', icon: 'dark-mode' },
+const MODES: {
+  key: Mode;
+  labelKey: 'settings.system' | 'settings.light' | 'settings.dark';
+  icon: IconName;
+}[] = [
+  { key: 'system', labelKey: 'settings.system', icon: 'themeAuto' },
+  { key: 'light', labelKey: 'settings.light', icon: 'themeLight' },
+  { key: 'dark', labelKey: 'settings.dark', icon: 'themeDark' },
 ];
 
 const LANGUAGES: { key: 'en' | 'ko'; labelKey: 'settings.english' | 'settings.korean' }[] = [
@@ -46,7 +50,7 @@ function SettingsRow({
   trailing,
   last = false,
 }: {
-  icon: React.ComponentProps<typeof MaterialIcons>['name'];
+  icon: IconName;
   label: string;
   detail?: string | null;
   onPress?: () => void;
@@ -75,14 +79,14 @@ function SettingsRow({
           backgroundColor: t.colors.surfaceSunk,
         }}
       >
-        <MaterialIcons name={icon} size={17} color={t.colors.textSecondary} />
+        <Icon name={icon} size={17} color={t.colors.textSecondary} />
       </View>
       <Text variant="body" style={{ flex: 1 }}>{label}</Text>
       {detail ? (
         <Text variant="micro" color={t.colors.textTertiary} mono numberOfLines={1}>{detail}</Text>
       ) : null}
       {trailing ?? (onPress ? (
-        <MaterialIcons name="chevron-right" size={20} color={t.colors.textTertiary} />
+        <Icon name="chevronRight" size={18} color={t.colors.textTertiary} />
       ) : null)}
     </View>
   );
@@ -213,7 +217,7 @@ export default function Settings() {
         <SectionLabel>{tr('settings.sectionPrivacy')}</SectionLabel>
         <Group>
           <SettingsRow
-            icon="travel-explore"
+            icon="compass"
             label={tr('settings.discoverable')}
             detail={profile?.is_discoverable ? tr('settings.discoverableDetailOn') : tr('settings.discoverableDetailOff')}
             last
@@ -268,9 +272,10 @@ export default function Settings() {
                   borderColor: t.colors.hairline,
                 }}
               >
-                <MaterialIcons
+                <Icon
                   name={m.icon}
                   size={18}
+                  active={active}
                   color={active ? t.colors.accent : t.colors.textTertiary}
                 />
                 <Text
@@ -332,12 +337,12 @@ export default function Settings() {
 
 <SectionLabel>{tr('settings.sectionAbout')}</SectionLabel>
         <Group>
-          <SettingsRow icon="info-outline" label={tr('settings.version')} detail={version} />
-          <SettingsRow icon="favorite-border" label={tr('settings.madeForPigeonPost')} last />
+          <SettingsRow icon="info" label={tr('settings.version')} detail={version} />
+          <SettingsRow icon="heart" label={tr('settings.madeForPigeonPost')} last />
         </Group>
 
         <View style={{ marginTop: 30 }}>
-          <Button label={tr('settings.signOut')} variant="danger" icon="logout" full onPress={confirmSignOut} />
+          <Button label={tr('settings.signOut')} variant="danger" icon="logOut" full onPress={confirmSignOut} />
         </View>
       </ScrollView>
     </Screen>

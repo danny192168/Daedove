@@ -12,7 +12,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#F2EEE6",
+          "backgroundColor": "#F4F0E6",
           "image": "./assets/splash-icon.png",
           "resizeMode": "contain"
         }
@@ -40,7 +40,7 @@
       "package": "com.daedove.app",
       "versionCode": 2,
       "adaptiveIcon": {
-        "backgroundColor": "#0E1F1B",
+        "backgroundColor": "#F4F0E6",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },

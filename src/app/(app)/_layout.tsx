@@ -1,20 +1,20 @@
 import React, { useEffect } from 'react';
 import { Tabs, router } from 'expo-router';
 import { View } from 'react-native';
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/design/theme';
 import { useLanguage } from '@/i18n/language';
 import { Text } from '@/ui/Text';
+import { Icon, type IconName } from '@/ui/Icon';
 import { Hairline } from '@/ui/Hairline';
 import { Pressable } from '@/ui/Pressable';
 import { supabase } from '@/lib/supabase';
 
-const TABS = [
-  { name: 'chats', labelKey: 'common.chats', icon: 'chat-bubble-outline', activeIcon: 'chat-bubble' },
-  { name: 'people', labelKey: 'common.people', icon: 'people-outline', activeIcon: 'people' },
-  { name: 'settings', labelKey: 'common.settings', icon: 'settings', activeIcon: 'settings' },
-] as const;
+const TABS: { name: string; labelKey: 'common.chats' | 'common.people' | 'common.settings'; icon: IconName }[] = [
+  { name: 'chats', labelKey: 'common.chats', icon: 'chat' },
+  { name: 'people', labelKey: 'common.people', icon: 'people' },
+  { name: 'settings', labelKey: 'common.settings', icon: 'settings' },
+];
 
 export default function AppLayout() {
   const t = useTheme();
@@ -54,14 +54,15 @@ export default function AppLayout() {
                     haptic="selection"
                     style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3, minHeight: 44 }}
                   >
-                    <MaterialIcons
-                      name={focused ? tab.activeIcon : tab.icon}
+                    <Icon
+                      name={tab.icon}
                       size={23}
+                      active={focused}
                       color={focused ? t.colors.accent : t.colors.textTertiary}
                     />
                     <Text
                       variant="micro"
-                      color={focused ? t.colors.accent : t.colors.textTertiary}
+                      color={focused ? t.colors.accentStrong : t.colors.textTertiary}
                       style={{ letterSpacing: 0.2 }}
                     >
                       {tr(tab.labelKey)}

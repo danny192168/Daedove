@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="640" viewBox="0 0 1200 640" role="img" aria-label="Two doves facing each other with one sealed letter between them" id="doves-dark">
+  <title>Two doves with one letter</title>
+  <style>
+    #doves-dark .letter { animation: dd-breathe 6800ms cubic-bezier(.22,1,.36,1) infinite; transform-box: fill-box; transform-origin: center; }
+    #doves-dark .bird-a { animation: dd-drift 9000ms ease-in-out infinite; }
+    @keyframes dd-breathe { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+    @keyframes dd-drift { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+    @media (prefers-reduced-motion: reduce) { #doves-dark .letter, #doves-dark .bird-a { animation: none; } }
+  </style>
+  <g class="bird-a" opacity="0.9"><g transform="translate(1084 122) scale(-0.42 0.42)">
+    <defs><mask id="doves-dark-eye-b" maskUnits="userSpaceOnUse" x="-2000" y="-2000" width="6144" height="6144">
+      <rect x="-2000" y="-2000" width="6144" height="6144" fill="#fff"/>
+      <circle cx="752" cy="420" r="12" fill="#000"/>
+    </mask></defs>
+    <g mask="url(#doves-dark-eye-b)">
+      <path d="M170 790 C240 776 310 742 372 686 C446 618 512 534 592 474 C652 428 716 400 780 392 C806 389 824 404 822 430 C819 458 796 476 770 482 C716 494 676 520 640 558 C598 602 566 656 522 700 C472 750 416 788 352 806 C300 820 250 812 214 792 Z" fill="#8A8276"/>
+      <path d="M470 672 C470 528 506 392 574 284 C604 232 642 194 690 166 C676 270 656 364 632 452 C606 560 552 642 470 672 Z" fill="#8A8276"/>
+      <path d="M778 394 L872 414 L780 440 Z" fill="#8A8276"/>
+    </g>
+  </g></g>
+  <g opacity="0.16"><g transform="translate(114 101) scale(0.46 0.46)">
+    <defs><mask id="doves-dark-eye-print" maskUnits="userSpaceOnUse" x="-2000" y="-2000" width="6144" height="6144">
+      <rect x="-2000" y="-2000" width="6144" height="6144" fill="#fff"/>
+      <circle cx="752" cy="420" r="12" fill="#000"/>
+    </mask></defs>
+    <g mask="url(#doves-dark-eye-print)">
+      <path d="M170 790 C240 776 310 742 372 686 C446 618 512 534 592 474 C652 428 716 400 780 392 C806 389 824 404 822 430 C819 458 796 476 770 482 C716 494 676 520 640 558 C598 602 566 656 522 700 C472 750 416 788 352 806 C300 820 250 812 214 792 Z" fill="#E8654E"/>
+      <path d="M470 672 C470 528 506 392 574 284 C604 232 642 194 690 166 C676 270 656 364 632 452 C606 560 552 642 470 672 Z" fill="#E8654E"/>
+      <path d="M778 394 L872 414 L780 440 Z" fill="#E8654E"/>
+    </g>
+  </g></g>
+  <g><g transform="translate(108 94) scale(0.46 0.46)">
+    <defs><mask id="doves-dark-eye-a" maskUnits="userSpaceOnUse" x="-2000" y="-2000" width="6144" height="6144">
+      <rect x="-2000" y="-2000" width="6144" height="6144" fill="#fff"/>
+      <circle cx="752" cy="420" r="12" fill="#000"/>
+    </mask></defs>
+    <g mask="url(#doves-dark-eye-a)">
+      <path d="M170 790 C240 776 310 742 372 686 C446 618 512 534 592 474 C652 428 716 400 780 392 C806 389 824 404 822 430 C819 458 796 476 770 482 C716 494 676 520 640 558 C598 602 566 656 522 700 C472 750 416 788 352 806 C300 820 250 812 214 792 Z" fill="#F4F0E6"/>
+      <path d="M470 672 C470 528 506 392 574 284 C604 232 642 194 690 166 C676 270 656 364 632 452 C606 560 552 642 470 672 Z" fill="#F4F0E6"/>
+      <path d="M778 394 L872 414 L780 440 Z" fill="#E8654E"/>
+    </g>
+  </g></g>
+  <g class="letter">
+    <path d="M557 273L681 273L684 349L554 349Z" fill="#2E2B25" opacity="0.55"/>
+    <rect x="560" y="268" width="118" height="74" rx="2" fill="#25231F"/>
+    <path d="M562 270L619 312.4L676 270" fill="none" stroke="#8A8276" stroke-width="1.6"/>
+    <path d="M562 340L619 306.48L676 340" fill="none" stroke="#8A8276" stroke-width="1.6"/>
+    <circle cx="619" cy="309.44" r="10" fill="#E8654E"/>
+    <circle cx="619" cy="309.44" r="6" fill="none" stroke="#1B1A18" stroke-width="1.2" opacity="0.7"/>
+    <path d="M616 309.44L622 309.44" stroke="#1B1A18" stroke-width="1.2" opacity="0.7"/>
+  </g>
+</svg>
