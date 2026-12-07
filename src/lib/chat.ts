@@ -13,6 +13,7 @@ export type Conversation = {
   // derived
   other?: { id: string; handle: string; display_name: string; avatar_url: string | null; avatar_seed: string; avatar_style: string } | null;
   last_seq: number;
+  last_sender_id: string | null;
   unread: number;
   my_last_read_seq: number;
 };
@@ -82,15 +83,16 @@ export async function listConversations(me: string): Promise<Conversation[]> {
       }
     }
 
-    // latest seq
+    // latest seq (+ sender, for the "You:" preview prefix)
     const { data: latestMsg } = await supabase
       .from('messages')
-      .select('seq')
+      .select('seq,sender_id')
       .eq('conversation_id', c.id)
       .order('seq', { ascending: false })
       .limit(1)
       .maybeSingle();
     const lastSeq = latestMsg?.seq ?? 0;
+    const lastSenderId = (latestMsg as { sender_id?: string } | null)?.sender_id ?? null;
 
     // unread count
     const myRead = readSeqMap.get(c.id) ?? 0;
@@ -108,6 +110,7 @@ export async function listConversations(me: string): Promise<Conversation[]> {
       ...(c as any),
       other,
       last_seq: lastSeq,
+      last_sender_id: lastSenderId,
       unread,
       my_last_read_seq: myRead,
     });
@@ -185,6 +188,52 @@ export function subscribeToConversations(onUpdate: () => void) {
     .channel(uniqueTopic('conv-list'))
     .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, () => onUpdate())
     .on('postgres_changes', { event: '*', schema: 'public', table: 'conversations' }, () => onUpdate())
+    // Keeps the unread badge honest after markRead moves last_read_seq.
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'conversation_members' }, () => onUpdate())
+    .subscribe();
+  return () => { supabase.removeChannel(channel); };
+}
+
+// --- Read receipts (direct chats only) -------------------------------------
+
+export type MemberSeq = { read: number; delivered: number };
+
+/** Latest read/delivered markers for the *other* member of a direct chat. */
+export async function getOtherMemberSeq(convId: string, me: string): Promise<MemberSeq | null> {
+  const { data } = await supabase
+    .from('conversation_members')
+    .select('user_id,last_read_seq,last_delivered_seq')
+    .eq('conversation_id', convId)
+    .is('left_at', null)
+    .neq('user_id', me)
+    .maybeSingle();
+  if (!data) return null;
+  return {
+    read: (data as any).last_read_seq ?? 0,
+    delivered: (data as any).last_delivered_seq ?? 0,
+  };
+}
+
+/** Fires whenever any member's read/delivered marker in this conversation changes. */
+export function subscribeToReceipts(
+  convId: string,
+  onChange: (member: { userId: string; read: number; delivered: number }) => void
+) {
+  const channel = supabase
+    .channel(uniqueTopic(`receipts:${convId}`))
+    .on(
+      'postgres_changes',
+      { event: 'UPDATE', schema: 'public', table: 'conversation_members', filter: `conversation_id=eq.${convId}` },
+      (payload) => {
+        const row = payload.new as { user_id?: string; last_read_seq?: number; last_delivered_seq?: number };
+        if (!row?.user_id) return;
+        onChange({
+          userId: row.user_id,
+          read: row.last_read_seq ?? 0,
+          delivered: row.last_delivered_seq ?? 0,
+        });
+      }
+    )
     .subscribe();
   return () => { supabase.removeChannel(channel); };
 }
