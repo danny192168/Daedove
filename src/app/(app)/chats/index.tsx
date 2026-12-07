@@ -640,18 +640,18 @@ function ChatView({
       : tr('chats.receiptSent');
     if (mode === 'bubble') {
       return (
-        <View accessibilityLabel={label} style={{ opacity: state === 'read' ? 1 : 0.6 }}>
+        <View accessibilityLabel={label} style={{ opacity: state === 'sent' ? 0.78 : 1 }}>
           <Icon name={state === 'sent' ? 'tick' : 'ticks'} size={13} color={t.colors.onAccent} strokeWidth={2} />
         </View>
       );
     }
     return (
-      <View accessibilityLabel={label} style={{ opacity: state === 'read' ? 1 : 0.65 }}>
+      <View accessibilityLabel={label} style={{ opacity: state === 'read' ? 1 : 0.8 }}>
         <Icon
           name={state === 'sent' ? 'tick' : 'ticks'}
           size={13}
           strokeWidth={2}
-          color={state === 'read' ? t.colors.info : t.colors.textTertiary}
+          color={state === 'read' ? t.colors.info : t.colors.textSecondary}
         />
       </View>
     );
@@ -719,7 +719,7 @@ function ChatView({
                   marginHorizontal: hasMedia ? 8 : 12,
                   marginTop: hasMedia ? 8 : 10,
                   marginBottom: 2,
-                  opacity: 0.85,
+                  opacity: 0.9,
                 }}
               >
                 <Text variant="micro" color={isMine ? t.colors.onAccent : t.colors.textSecondary} mono>
@@ -755,7 +755,7 @@ function ChatView({
                       variant="micro"
                       color={isMine ? t.colors.onAccent : t.colors.textTertiary}
                       mono
-                      style={{ opacity: 0.8 }}
+                      style={{ opacity: 0.85 }}
                     >
                       {tr('chats.translated')}
                     </Text>
@@ -768,7 +768,7 @@ function ChatView({
                   <Text
                     variant="micro"
                     color={isMine ? t.colors.onAccent : t.colors.textTertiary}
-                    style={{ textAlign: 'right', opacity: 0.72 }}
+                    style={{ textAlign: 'right', opacity: 0.88 }}
                     mono
                   >
                     {translatingId === m.id ? tr('chats.translating') : formatClock(m.created_at, language)}
@@ -1060,6 +1060,8 @@ function ChatView({
                 paddingLeft: 12,
                 paddingRight: 2,
                 borderRadius: 10,
+                borderWidth: StyleSheet.hairlineWidth,
+                borderColor: t.colors.hairline,
                 backgroundColor: t.colors.surfaceSunk,
               }}
             >
