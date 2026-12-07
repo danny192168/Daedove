@@ -63,12 +63,17 @@ export default function AppLayout() {
                 height: 58,
                 borderRadius: 999,
                 overflow: 'hidden',
-                borderWidth: StyleSheet.hairlineWidth,
-                borderColor: t.colors.hairline,
+                borderWidth: 1,
+                borderColor: t.mode === 'dark' ? 'rgba(244,240,230,0.18)' : 'rgba(27,26,24,0.10)',
+                shadowColor: '#000000',
+                shadowOffset: { width: 0, height: 6 },
+                shadowRadius: 16,
+                shadowOpacity: t.mode === 'dark' ? 0.35 : 0.12,
+                elevation: t.mode === 'dark' ? 14 : 8,
               }}
             >
               <BlurView
-                intensity={t.mode === 'dark' ? 80 : 70}
+                intensity={t.mode === 'dark' ? 90 : 80}
                 tint={t.mode === 'dark' ? 'dark' : 'light'}
                 style={StyleSheet.absoluteFill}
               />
@@ -76,8 +81,9 @@ export default function AppLayout() {
                 style={[
                   StyleSheet.absoluteFill,
                   {
-                    backgroundColor:
-                      t.mode === 'dark' ? 'rgba(27,26,24,0.66)' : 'rgba(244,240,230,0.66)',
+                    // A raised glass surface distinct from the page behind it:
+                    // white glass over bone paper, the lifted sunk step over night.
+                    backgroundColor: t.mode === 'dark' ? 'rgba(46,43,37,0.92)' : 'rgba(255,255,255,0.88)',
                   },
                 ]}
               />
