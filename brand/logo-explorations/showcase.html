@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Daedove Logo Explorations</title>
+  <style>
+    :root {
+      --bg: #F4F0E6;
+      --fg: #1B1A18;
+      --muted: #665F55;
+      --accent: #C63624;
+      --card: #EDE8DC;
+      --border: #D3CBBA;
+      --shadow: 0 2px 8px rgba(27,26,24,0.06);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1B1A18;
+        --fg: #F4F0E6;
+        --muted: #A8A197;
+        --accent: #E8654E;
+        --card: #25231F;
+        --border: #3A352E;
+        --shadow: 0 2px 8px rgba(0,0,0,0.3);
+      }
+    }
+    [data-theme="dark"] {
+      --bg: #1B1A18;
+      --fg: #F4F0E6;
+      --muted: #A8A197;
+      --accent: #E8654E;
+      --card: #25231F;
+      --border: #3A352E;
+      --shadow: 0 2px 8px rgba(0,0,0,0.3);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: system-ui, -apple-system, sans-serif;
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 48px 24px;
+    }
+    header {
+      text-align: center;
+      margin-bottom: 48px;
+      padding-bottom: 32px;
+      border-bottom: 1px solid var(--border);
+    }
+    h1 {
+      font-size: clamp(32px, 5vw, 48px);
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      margin: 0 0 12px;
+    }
+    .subtitle {
+      color: var(--muted);
+      font-size: 1.1rem;
+      max-width: 600px;
+      margin: 0 auto;
+    }
+    .theme-toggle {
+      position: fixed;
+      top: 24px;
+      right: 24px;
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--fg);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: border-color 0.2s, background 0.2s, transform 0.1s;
+      z-index: 100;
+    }
+    .theme-toggle:hover { border-color: var(--accent); }
+    .theme-toggle:active { transform: scale(0.96); }
+    .theme-toggle svg { width: 20px; height: 20px; }
+    .logo-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 24px;
+    }
+    .logo-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+    }
+    .logo-card:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--shadow);
+      border-color: var(--accent);
+    }
+    .logo-preview {
+      width: 100%;
+      aspect-ratio: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .logo-preview img,
+    .logo-preview svg {
+      width: 80%;
+      height: 80%;
+      object-fit: contain;
+    }
+    .logo-info {
+      text-align: center;
+      width: 100%;
+    }
+    .logo-name {
+      font-size: 1.1rem;
+      font-weight: 600;
+      margin: 0 0 4px;
+    }
+    .logo-desc {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin: 0 0 16px;
+      line-height: 1.5;
+    }
+    .logo-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .btn {
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s;
+      border: 1px solid transparent;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: white;
+      border-color: var(--accent);
+    }
+    .btn-primary:hover {
+      filter: brightness(1.1);
+    }
+    .btn-secondary {
+      background: transparent;
+      color: var(--fg);
+      border-color: var(--border);
+    }
+    .btn-secondary:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .tags {
+      display: flex;
+      gap: 6px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+    .tag {
+      font-size: 0.7rem;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--bg);
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+    .tag.accent { background: var(--accent); color: white; border-color: var(--accent); }
+    footer {
+      text-align: center;
+      margin-top: 64px;
+      padding-top: 32px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+    @media (max-width: 600px) {
+      .container { padding: 32px 16px; }
+      .theme-toggle { top: 16px; right: 16px; width: 44px; height: 44px; }
+    }
+  </style>
+</head>
+<body>
+  <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme">
+    <svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="display:none"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+    <svg class="moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+  </button>
+
+  <div class="container">
+    <header>
+      <h1>Daedove App Icon Explorations</h1>
+      <p class="subtitle">Six production-ready app icons. Each is centered in a 1024×1024 canvas with 15% safe margins for platform corner rounding, reads at 16px (favicon), uses the Letterpress palette (charcoal, bone, vermilion), and has light/dark variants.</p>
+    </header>
+
+    <div class="logo-grid" id="logoGrid"></div>
+
+    <footer>
+      <p>Pick one → I'll generate the full icon set (iOS 1024/180/120/87/80/60/58/40/29/20, Android adaptive/legacy, favicon 32/16, splash screens).</p>
+      <p>All icons built with the <a href="https://github.com/Teddarific/skills/tree/main/anatomy-asset" style="color: var(--accent);">anatomy-asset</a> kit for consistent craft.</p>
+    </footer>
+  </div>
+
+  <script>
+    const logos = [
+      {
+        id: "09-app-silhouette",
+        name: "Clean Silhouette",
+        desc: "Single solid dove shape — centered, balanced, no fine details. Reads perfectly at 16px favicon size. The classic app icon approach.",
+        tags: ["silhouette", "classic", "readable"],
+        accentTag: "silhouette"
+      },
+      {
+        id: "10-app-lettermark",
+        name: "Lettermark D",
+        desc: "The letter D forms the dove — stem = body, bowl = wing, beak at top right. Ownable monogram, works as app icon and favicon.",
+        tags: ["lettermark", "monogram", "integrated"],
+        accentTag: "lettermark"
+      },
+      {
+        id: "11-app-geometric",
+        name: "Geometric Construction",
+        desc: "4 perfect circles (body, head, wing, tail) + 1 vermilion triangle beak. Mathematical precision, tech-forward, reads at 12px.",
+        tags: ["geometric", "precise", "tech"],
+        accentTag: "geometric"
+      },
+      {
+        id: "12-app-envelope",
+        name: "Envelope + Dove",
+        desc: "Core metaphor: dove perched on envelope flap delivering a message. Vermilion wax seal on envelope. Message delivery made graphic.",
+        tags: ["envelope", "metaphor", "delivery"],
+        accentTag: "envelope"
+      },
+      {
+        id: "13-app-badge",
+        name: "Badge / Wax Seal",
+        desc: "Circular app icon — outer ring, inner ring, vermilion center seal with minimal white dove. Letterpress chop aesthetic, works as iOS/Android adaptive icon.",
+        tags: ["badge", "seal", "adaptive"],
+        accentTag: "badge"
+      },
+      {
+        id: "14-app-negative",
+        name: "Negative Space",
+        desc: "Two charcoal shapes form a speech bubble; the 40px gap between them IS the dove. Vermilion beak only colour. Messenger metaphor made graphic.",
+        tags: ["negative-space", "speech-bubble", "concept"],
+        accentTag: "concept"
+      }
+    ];
+
+    const grid = document.getElementById('logoGrid');
+    const isDark = document.documentElement.dataset.theme === 'dark' ||
+      (!document.documentElement.dataset.theme && window.matchMedia('(prefers-color-scheme: dark)').matches);
+
+    // Map logo IDs to actual SVG filenames
+    const svgNames = {
+      "09-app-silhouette": "app-silhouette",
+      "10-app-lettermark": "app-lettermark",
+      "11-app-geometric": "app-geometric",
+      "12-app-envelope": "app-envelope",
+      "13-app-badge": "app-badge",
+      "14-app-negative": "app-negative"
+    };
+
+    logos.forEach(logo => {
+      const suffix = isDark ? '-dark' : '';
+      const svgFile = svgNames[logo.id] || logo.name.toLowerCase().replace(/\s+/g, '-');
+      const card = document.createElement('article');
+      card.className = 'logo-card';
+      card.innerHTML = `
+        <div class="logo-preview">
+          <img src="${logo.id}/${svgFile}${suffix}.svg"
+               alt="${logo.name} logo"
+               onerror="this.onerror=null; this.src='${logo.id}/${svgFile}${suffix}.svg';">
+        </div>
+        <div class="logo-info">
+          <h3 class="logo-name">${logo.name}</h3>
+          <p class="logo-desc">${logo.desc}</p>
+          <div class="tags">
+            ${logo.tags.map((t, i) => `<span class="tag ${i === logo.tags.length - 1 ? 'accent' : ''}">${t}</span>`).join('')}
+          </div>
+          <div class="logo-actions">
+            <a class="btn btn-primary" href="${logo.id}/${svgFile}${suffix}.svg" target="_blank" download>Download SVG</a>
+            <a class="btn btn-secondary" href="${logo.id}/${svgFile}.html" target="_blank">Preview Page</a>
+          </div>
+        </div>
+      `;
+      grid.appendChild(card);
+    });
+
+    // Theme toggle
+    const toggle = document.getElementById('themeToggle');
+    const sunIcon = toggle.querySelector('.sun-icon');
+    const moonIcon = toggle.querySelector('.moon-icon');
+
+    function applyTheme(theme) {
+      document.documentElement.dataset.theme = theme;
+      localStorage.setItem('logo-showcase-theme', theme);
+      sunIcon.style.display = theme === 'dark' ? 'block' : 'none';
+      moonIcon.style.display = theme === 'light' ? 'block' : 'none';
+      // Re-render images for new theme
+      document.querySelectorAll('.logo-preview img').forEach(img => {
+        const src = img.src;
+        const newSrc = src.replace(theme === 'dark' ? '.svg' : '-dark.svg', theme === 'dark' ? '-dark.svg' : '.svg');
+        if (newSrc !== src) img.src = newSrc;
+      });
+      return theme === 'dark';
+    }
+
+    const saved = localStorage.getItem('logo-showcase-theme');
+    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const initial = saved || (prefersDark ? 'dark' : 'light');
+    applyTheme(initial);
+
+    toggle.addEventListener('click', () => {
+      const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+      applyTheme(next);
+    });
+  </script>
+</body>
+</html>

@@ -1,4 +1,3 @@
-/* eslint-disable @next/next/no-img-element */
 "use client";
 
 import { useEffect, useState } from "react";
@@ -165,7 +164,7 @@ export default function Home() {
       <Header lang={lang} setLang={setLang} t={t} />
       <main id="main">
         <Hero t={t.hero} />
-        <WhatItDoes t={t.features} lang={lang} />
+        <WhatItDoes t={t.features} />
         <ProductView t={t.app} />
         <Download t={t.download} />
       </main>
@@ -191,10 +190,13 @@ function Header({ lang, setLang, t }: { lang: "en" | "ko"; setLang: (l: "en" | "
           <button
             type="button"
             onClick={() => setLang(lang === "en" ? "ko" : "en")}
-            className="inline-flex items-center gap-1.5 rounded-md border border-line bg-surface px-3 py-1.5 text-sm font-medium text-ink hover:bg-sunk transition-colors"
+            className="btn btn-small lang-toggle"
             aria-label={lang === "en" ? "한국어로 보기" : "View in English"}
           >
-            <span className="uppercase">{lang === "en" ? "KO" : "EN"}</span>
+            <Icon name="translate" size={16} className="text-muted" />
+            <span className="uppercase tracking-tighter">
+              {lang === "en" ? "EN ↔ KO" : "KO ↔ EN"}
+            </span>
           </button>
           <ThemeToggle t={t.theme} />
           <a href={RELEASE.apk} className="btn btn-primary btn-small">
@@ -253,7 +255,7 @@ function ThemeToggle({ t }: { t: typeof copy.en.theme }) {
       onClick={toggle}
       aria-label={mode === "dark" ? t.light : t.dark}
       data-theme={mode}
-      className="theme-toggle inline-flex h-10 w-10 items-center justify-center rounded-md border border-line bg-surface text-ink transition-all duration-300 ease-out hover:border-accent hover:shadow-[0_0_0_2px_var(--tint)]"
+      className="btn btn-small theme-toggle w-10 h-10 items-center justify-center rounded-md border border-line bg-surface text-ink transition-all duration-300 ease-out hover:border-accent hover:shadow-[0_0_0_2px_var(--tint)]"
     >
       <span className={`theme-toggle-icon sun ${mode === "dark" ? "hidden" : "block"}`}>
         <Icon name="themeLight" size={18} />
@@ -287,32 +289,12 @@ function Hero({ t }: { t: typeof copy.en.hero }) {
             {t.meta}
           </p>
         </div>
-
-        <div className="enter-art">
-          <div className="art-frame">
-            <img
-              className="art-light"
-              src="/brand/doves.svg"
-              alt="Two doves facing each other with one sealed letter between them"
-              width={1200}
-              height={640}
-            />
-            <img
-              className="art-dark"
-              src="/brand/doves-dark.svg"
-              alt=""
-              aria-hidden="true"
-              width={1200}
-              height={640}
-            />
-          </div>
-        </div>
       </div>
     </section>
   );
 }
 
-function WhatItDoes({ t, lang }: { t: typeof copy.en.features; lang: "en" | "ko" }) {
+function WhatItDoes({ t }: { t: typeof copy.en.features }) {
   const [translated, setTranslated] = useState(false);
 
   return (
@@ -392,7 +374,7 @@ function ChatFrame() {
   ];
 
   return (
-    <figure className="w-[280px] overflow-hidden rounded-lg border border-line bg-canvas sm:w-[300px]">
+    <figure className="chat-frame w-[280px] overflow-hidden rounded-lg border border-line bg-canvas sm:w-[300px]">
       <div className="flex items-center justify-between border-b border-line px-5 py-4">
         <div className="flex items-center gap-3">
           <span className="flex h-8 w-8 items-center justify-center rounded-full bg-surface text-ink">
@@ -435,16 +417,18 @@ function Download({ t }: { t: typeof copy.en.download }) {
   return (
     <section id="download" className="border-b border-line">
       <div className="container py-24 lg:py-32">
-        <h2 className="display text-[clamp(30px,3.6vw,40px)]">{t.headline}</h2>
-        <p className="lede mt-6 max-w-[48ch]">{t.sub}</p>
-        <div className="mt-10 flex flex-wrap items-center gap-x-7 gap-y-4">
-          <a href={RELEASE.apk} className="btn btn-primary">
-            {t.cta}
-            <Icon name="download" size={17} />
-          </a>
-          <a href={RELEASE.page} className="text-link">{t.link}</a>
+        <div className="bg-surface border border-line p-8 lg:p-12">
+          <h2 className="display text-[clamp(30px,3.6vw,40px)]">{t.headline}</h2>
+          <p className="lede mt-6 max-w-[48ch]">{t.sub}</p>
+          <div className="mt-10 flex flex-wrap items-center gap-x-7 gap-y-4">
+            <a href={RELEASE.apk} className="btn btn-primary">
+              {t.cta}
+              <Icon name="download" size={17} />
+            </a>
+            <a href={RELEASE.page} className="text-link">{t.link}</a>
+          </div>
+          <p className="fine mt-8 max-w-[52ch]">{t.note}</p>
         </div>
-        <p className="fine mt-8 max-w-[52ch]">{t.note}</p>
       </div>
     </section>
   );
