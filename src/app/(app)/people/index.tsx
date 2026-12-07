@@ -3,6 +3,7 @@ import { View, ActivityIndicator } from 'react-native';
 import { router } from 'expo-router';
 import { Screen } from '@/ui/Screen';
 import { ScreenHeader } from '@/ui/ScreenHeader';
+import { SectionHeading } from '@/ui/SectionHeading';
 import { Text } from '@/ui/Text';
 import { Icon } from '@/ui/Icon';
 import { Avatar } from '@/ui/Avatar';
@@ -14,25 +15,13 @@ import { Pressable } from '@/ui/Pressable';
 import { useTheme } from '@/design/theme';
 import { useLanguage } from '@/i18n/language';
 import { supabase } from '@/lib/supabase';
+import { useOnlineUsers } from '@/lib/presence';
 import {
   searchProfiles, getContactStatus, sendRequest, acceptRequest, declineRequest,
   listIncomingRequests, listAcceptedContacts,
   type ProfileHit, type ContactStatus, type IncomingRequest,
 } from '@/lib/contacts';
 import { getOrCreateDirectConversation } from '@/lib/chat';
-
-function SectionLabel({ children }: { children: React.ReactNode }) {
-  const t = useTheme();
-  return (
-    <Text
-      variant="micro"
-      color={t.colors.textTertiary}
-      style={{ textTransform: 'uppercase', letterSpacing: 1.1, marginBottom: 6 }}
-    >
-      {children}
-    </Text>
-  );
-}
 
 function ActionButton({
   label,
@@ -58,13 +47,13 @@ function ActionButton({
       accessibilityState={{ disabled: !!(disabled || busy) }}
       style={{
         minHeight: 36,
-        paddingHorizontal: 14,
+        paddingHorizontal: 16,
         borderRadius: 6,
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: primary ? t.colors.accent : 'transparent',
+        backgroundColor: primary ? t.colors.accentStrong : 'transparent',
         borderWidth: primary ? 0 : 1,
-        borderColor: t.colors.hairline,
+        borderColor: t.colors.border,
         opacity: disabled ? 0.4 : 1,
       }}
     >
@@ -82,6 +71,7 @@ function ActionButton({
 export default function People() {
   const t = useTheme();
   const { t: tr } = useLanguage();
+  const online = useOnlineUsers();
   const [me, setMe] = useState<string | null>(null);
   const [q, setQ] = useState('');
   const [results, setResults] = useState<ProfileHit[]>([]);
@@ -226,6 +216,7 @@ export default function People() {
             ) : null
           }
         />
+        <View style={{ height: 1, backgroundColor: t.colors.hairline, marginTop: 12 }} />
       </View>
 
       {loading ? (
@@ -233,7 +224,7 @@ export default function People() {
           <ActivityIndicator color={t.colors.accent} />
         </View>
       ) : searchingActive ? (
-        <View style={{ flex: 1, paddingTop: 18 }}>
+        <View style={{ flex: 1, paddingTop: 8 }}>
           {results.length === 0 && !searching ? (
             <EmptyState
               title={tr('people.noOneFound')}
@@ -242,10 +233,8 @@ export default function People() {
           ) : (
             <>
               {results.length ? (
-                <View style={{ paddingHorizontal: 20, marginBottom: 4 }}>
-                  <SectionLabel>
-                    {tr('people.resultsCount', { count: results.length })}
-                  </SectionLabel>
+                <View style={{ paddingHorizontal: 20 }}>
+                  <SectionHeading title={tr('people.resultsCount', { count: results.length })} top={4} />
                 </View>
               ) : null}
               {results.map((p) => {
@@ -253,7 +242,16 @@ export default function People() {
                 return (
                   <ListRow
                     key={p.id}
-                    avatar={<Avatar seed={p.avatar_seed} url={p.avatar_url} name={p.display_name} size={46} />}
+                    avatar={
+                      <Avatar
+                        seed={p.avatar_seed}
+                        url={p.avatar_url}
+                        name={p.display_name}
+                        size={46}
+                        presence={online.has(p.id) ? 'online' : null}
+                        ringColor={t.colors.bg}
+                      />
+                    }
                     title={p.display_name}
                     subtitle={`@${p.handle}`}
                     preview={p.bio}
@@ -285,15 +283,13 @@ export default function People() {
           )}
         </View>
       ) : (
-        <View style={{ flex: 1, paddingTop: 18 }}>
+        <View style={{ flex: 1, paddingTop: 4 }}>
           {incoming.length ? (
-            <View style={{ marginBottom: 18 }}>
+            <View style={{ marginBottom: 14 }}>
               <View style={{ paddingHorizontal: 20 }}>
-                <SectionLabel>
-                  {tr('people.requests', { count: incoming.length })}
-                </SectionLabel>
+                <SectionHeading title={tr('people.requests', { count: incoming.length })} top={8} />
               </View>
-              {incoming.map((r) => (
+              {incoming.map((r, i) => (
                 <View
                   key={r.requester_id}
                   style={{
@@ -302,6 +298,8 @@ export default function People() {
                     gap: 14,
                     paddingHorizontal: 20,
                     paddingVertical: 10,
+                    borderTopWidth: i === 0 ? 0 : 1,
+                    borderTopColor: t.colors.hairline,
                   }}
                 >
                   <Avatar
@@ -309,6 +307,8 @@ export default function People() {
                     url={r.profile.avatar_url}
                     name={r.profile.display_name}
                     size={46}
+                    presence={online.has(r.requester_id) ? 'online' : null}
+                    ringColor={t.colors.bg}
                   />
                   <View style={{ flex: 1 }}>
                     <Text variant="title" numberOfLines={1}>{r.profile.display_name}</Text>
@@ -332,37 +332,32 @@ export default function People() {
                   </View>
                 </View>
               ))}
-              <View style={{ height: 1, backgroundColor: t.colors.hairline, marginHorizontal: 20, marginTop: 10 }} />
             </View>
           ) : null}
 
           {contacts.length ? (
             <View style={{ flex: 1 }}>
               <View style={{ paddingHorizontal: 20 }}>
-                <SectionLabel>{tr('people.yourPeople', { count: contacts.length })}</SectionLabel>
+                <SectionHeading title={tr('people.yourPeople', { count: contacts.length })} top={incoming.length ? 8 : 4} />
               </View>
               {contacts.map((p) => (
                 <ListRow
                   key={p.id}
-                  avatar={<Avatar seed={p.avatar_seed} url={p.avatar_url} name={p.display_name} size={46} />}
+                  avatar={
+                    <Avatar
+                      seed={p.avatar_seed}
+                      url={p.avatar_url}
+                      name={p.display_name}
+                      size={46}
+                      presence={online.has(p.id) ? 'online' : null}
+                      ringColor={t.colors.bg}
+                    />
+                  }
                   title={p.display_name}
                   subtitle={`@${p.handle}`}
                   preview={p.bio}
                   onPress={() => openChat(p)}
-                  trailing={
-                    <View
-                      style={{
-                        width: 34,
-                        height: 34,
-                        borderRadius: 6,
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        backgroundColor: t.colors.accentTint,
-                      }}
-                    >
-                      <Icon name="chat" size={18} color={t.colors.accent} />
-                    </View>
-                  }
+                  trailing={<Icon name="chevronRight" size={18} color={t.colors.textTertiary} />}
                 />
               ))}
             </View>

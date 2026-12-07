@@ -30,7 +30,8 @@ export function Button({
   const isDanger = variant === 'danger';
   const bg = isPrimary ? t.colors.accentStrong : 'transparent';
   const fg = isPrimary ? t.colors.onAccent : (isDanger ? t.colors.danger : t.colors.text);
-  const border = isPrimary ? undefined : (isDanger ? t.colors.danger : t.colors.border);
+  // btn-ghost carries a hairline edge (DESIGN.md); danger keeps its hue so it never reads as ink.
+  const border = isPrimary ? undefined : (isDanger ? t.colors.danger : t.colors.hairline);
 
   return (
     <Pressable

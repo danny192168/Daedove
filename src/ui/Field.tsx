@@ -71,9 +71,9 @@ export function Field({
         {trailing}
       </View>
       {error ? (
-        <Text variant="micro" color={t.colors.danger} style={{ marginTop: 4 }}>{error}</Text>
+        <Text variant="caption" color={t.colors.danger} style={{ marginTop: 6 }}>{error}</Text>
       ) : helper ? (
-        <Text variant="micro" color={t.colors.textTertiary} style={{ marginTop: 4 }}>{helper}</Text>
+        <Text variant="caption" color={t.colors.textTertiary} style={{ marginTop: 6 }}>{helper}</Text>
       ) : null}
     </View>
   );

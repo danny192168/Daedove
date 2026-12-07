@@ -12,7 +12,7 @@ import {
   RefreshControl,
   StyleSheet,
 } from 'react-native';
-import { useLocalSearchParams, router } from 'expo-router';
+import { useLocalSearchParams, router, useCanGoBack } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Screen } from '@/ui/Screen';
 import { ScreenHeader } from '@/ui/ScreenHeader';
@@ -35,9 +35,11 @@ import {
   listConversations, subscribeToConversations,
   listMessages, sendMessage, markRead, subscribeToMessages,
   searchMessages, listReactions, toggleReaction, subscribeToReactions,
-  subscribeToTyping,
-  type Conversation, type Message, type ReactionSummary,
+  subscribeToTyping, getOtherMemberSeq, subscribeToReceipts,
+  type Conversation, type Message, type ReactionSummary, type MemberSeq,
 } from '@/lib/chat';
+import { useUnreadStore } from '@/lib/unread';
+import { useOnlineUsers, useIsOnline } from '@/lib/presence';
 import {
   pickMedia, sendPickedMedia, sendGifMessage, mediaUrl, type GifResult,
 } from '@/lib/media';
@@ -68,16 +70,16 @@ function UnreadPill({ count }: { count: number }) {
   return (
     <View
       style={{
-        minWidth: 20,
-        height: 20,
-        borderRadius: 10,
-        paddingHorizontal: 6,
-        backgroundColor: t.colors.accentStrong,
+        minWidth: 22,
+        height: 22,
+        borderRadius: 11,
+        paddingHorizontal: 7,
+        backgroundColor: t.colors.gold,
         alignItems: 'center',
         justifyContent: 'center',
       }}
     >
-      <Text variant="micro" color={t.colors.onAccent} style={{ fontSize: 10 }}>
+      <Text variant="micro" color={t.colors.onGold} mono style={{ fontSize: 11 }}>
         {count > 99 ? '99+' : count}
       </Text>
     </View>
@@ -103,6 +105,8 @@ export default function Chats() {
 function ChatsList() {
   const t = useTheme();
   const { t: tr, language } = useLanguage();
+  const setUnreadTotal = useUnreadStore((s) => s.setTotal);
+  const online = useOnlineUsers();
   const [me, setMe] = useState<string | null>(null);
   const [convs, setConvs] = useState<Conversation[]>([]);
   const [query, setQuery] = useState('');
@@ -131,6 +135,12 @@ function ChatsList() {
     const unsub = subscribeToConversations(() => load());
     return () => unsub();
   }, [me, load]);
+
+  // Publish the total unread count for the tab-bar badge. Kept alive after
+  // unmount so the badge still shows while inside a conversation.
+  useEffect(() => {
+    setUnreadTotal(convs.reduce((sum, c) => sum + c.unread, 0));
+  }, [convs, setUnreadTotal]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -171,7 +181,7 @@ function ChatsList() {
           />
         }
         ListHeaderComponent={
-          <View style={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 8 }}>
+          <View style={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 12 }}>
             <ScreenHeader
               title={tr('chats.title')}
               action={
@@ -198,6 +208,13 @@ function ChatsList() {
                 ) : null
               }
             />
+            <View
+              style={{
+                height: StyleSheet.hairlineWidth,
+                backgroundColor: t.colors.hairline,
+                marginTop: 12,
+              }}
+            />
           </View>
         }
         renderItem={({ item: c }) => {
@@ -205,15 +222,33 @@ function ChatsList() {
           const seed = c.kind === 'group' ? c.id : (c.other?.avatar_seed ?? 'seed');
           const url = c.kind === 'group' ? c.avatar_url : c.other?.avatar_url;
           const handle = c.kind === 'direct' && c.other?.handle ? `@${c.other.handle}` : null;
+          const peerOnline = c.kind === 'direct' && !!c.other?.id && online.has(c.other.id);
+          const youPrefix = c.last_sender_id && me && c.last_sender_id === me ? `${tr('chats.you')}: ` : '';
+          const unread = c.unread > 0;
           return (
             <ListRow
-              avatar={<Avatar seed={seed} url={url} name={name} size={52} />}
+              avatar={
+                <Avatar
+                  seed={seed}
+                  url={url}
+                  name={name}
+                  size={52}
+                  presence={peerOnline ? 'online' : null}
+                  ringColor={t.colors.bg}
+                />
+              }
               title={name}
               subtitle={handle}
               meta={formatListTime(c.last_message_at, language)}
-              preview={c.last_preview ?? tr('chats.noMessagesYet')}
-              trailing={c.unread > 0 ? <UnreadPill count={c.unread} /> : null}
-              accessibilityLabel={c.unread ? tr('chats.unreadA11y', { name, count: c.unread }) : name}
+              preview={`${youPrefix}${c.last_preview ?? tr('chats.noMessagesYet')}`}
+              emphasized={unread}
+              trailing={unread ? <UnreadPill count={c.unread} /> : null}
+              accessibilityLabel={
+                [
+                  c.unread ? tr('chats.unreadA11y', { name, count: c.unread }) : name,
+                  peerOnline ? tr('presence.online') : null,
+                ].filter(Boolean).join(', ')
+              }
               onPress={() =>
                 router.push({
                   pathname: '/(app)/chats',
@@ -263,10 +298,15 @@ function ChatView({
   const [attachOpen, setAttachOpen] = useState(false);
   const [gifsOpen, setGifsOpen] = useState(false);
   const [me, setMe] = useState<string | null>(null);
+  const [convKind, setConvKind] = useState<'direct' | 'group'>('direct');
+  const [otherId, setOtherId] = useState<string | null>(null);
+  const [otherSeq, setOtherSeq] = useState<MemberSeq | null>(null);
   const [otherName, setOtherName] = useState(initialName || tr('chats.chatFallback'));
   const [otherHandle, setOtherHandle] = useState<string | null>(null);
   const [otherSeed, setOtherSeed] = useState(initialSeed || 'seed');
   const [otherUrl, setOtherUrl] = useState<string | null>(initialUrl || null);
+  const otherOnline = useIsOnline(otherId);
+  const canGoBack = useCanGoBack();
 
   const [replyTo, setReplyTo] = useState<Message | null>(null);
   const [actionsFor, setActionsFor] = useState<Message | null>(null);
@@ -302,18 +342,20 @@ function ChatView({
         .eq('id', convId)
         .maybeSingle();
       if (conv?.kind === 'direct') {
+        setConvKind('direct');
         const { data: members } = await supabase
           .from('conversation_members')
           .select('user_id')
           .eq('conversation_id', convId)
           .is('left_at', null)
           .neq('user_id', user?.id);
-        const otherId = members?.[0]?.user_id;
-        if (otherId) {
+        const peerId = members?.[0]?.user_id as string | undefined;
+        if (peerId) {
+          setOtherId(peerId);
           const { data: prof } = await supabase
             .from('profiles')
             .select('display_name,handle,avatar_seed,avatar_url')
-            .eq('id', otherId)
+            .eq('id', peerId)
             .maybeSingle();
           if (prof) {
             setOtherName(prof.display_name);
@@ -322,11 +364,31 @@ function ChatView({
             setOtherUrl(prof.avatar_url);
           }
         }
-      } else if (conv?.title) {
-        setOtherName(conv.title);
+      } else {
+        setConvKind('group');
+        if (conv?.title) setOtherName(conv.title);
       }
     })();
   }, [convId]);
+
+  // Read receipts: track the other member's read/delivered seq so my own
+  // messages can show sent → delivered → read. Direct chats only.
+  useEffect(() => {
+    if (!me || convKind !== 'direct' || !otherId) return;
+    let cancelled = false;
+    getOtherMemberSeq(convId, me)
+      .then((s) => {
+        if (!cancelled && s) setOtherSeq(s);
+      })
+      .catch(() => {});
+    const unsub = subscribeToReceipts(convId, ({ userId, read, delivered }) => {
+      if (userId === otherId) setOtherSeq({ read, delivered });
+    });
+    return () => {
+      cancelled = true;
+      unsub();
+    };
+  }, [convId, me, otherId, convKind]);
 
   const loadMessages = useCallback(async () => {
     try {
@@ -559,6 +621,41 @@ function ChatView({
     setTimeout(() => setHighlightId(null), 2000);
   }
 
+  // Read receipts (direct chats only): compare my seq against the peer's
+  // markers. Single tick = sent, double = delivered, double + accent = read.
+  const receiptFor = (m: Message): 'read' | 'delivered' | 'sent' => {
+    if (otherSeq) {
+      if (m.seq <= otherSeq.read) return 'read';
+      if (m.seq <= otherSeq.delivered) return 'delivered';
+    }
+    return 'sent';
+  };
+  const showTicks = convKind === 'direct';
+  const renderTicks = (m: Message, mode: 'bubble' | 'plain') => {
+    const state = receiptFor(m);
+    const label =
+      state === 'read' ? tr('chats.receiptRead')
+      : state === 'delivered' ? tr('chats.receiptDelivered')
+      : tr('chats.receiptSent');
+    if (mode === 'bubble') {
+      return (
+        <View accessibilityLabel={label} style={{ opacity: state === 'read' ? 1 : 0.6 }}>
+          <Icon name={state === 'sent' ? 'tick' : 'ticks'} size={13} color={t.colors.onAccent} strokeWidth={2} />
+        </View>
+      );
+    }
+    return (
+      <View accessibilityLabel={label} style={{ opacity: state === 'read' ? 1 : 0.65 }}>
+        <Icon
+          name={state === 'sent' ? 'tick' : 'ticks'}
+          size={13}
+          strokeWidth={2}
+          color={state === 'read' ? t.colors.info : t.colors.textTertiary}
+        />
+      </View>
+    );
+  };
+
   function renderMessage(m: Message, index: number, data: Message[]) {
     const isMine = m.sender_id === me;
     const hasMedia = (m.kind === 'image' || m.kind === 'video' || m.kind === 'gif') && !!mediaUrl(m);
@@ -663,27 +760,42 @@ function ChatView({
                     </Text>
                   </View>
                 ) : null}
-                <Text
-                  variant="micro"
-                  color={isMine ? t.colors.onAccent : t.colors.textTertiary}
-                  style={{ marginTop: 3, textAlign: 'right', opacity: 0.72 }}
-                  mono
-                >
-                  {translatingId === m.id ? tr('chats.translating') : formatClock(m.created_at, language)}
-                </Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 4, marginTop: 3 }}>
+                  <Text
+                    variant="micro"
+                    color={isMine ? t.colors.onAccent : t.colors.textTertiary}
+                    style={{ textAlign: 'right', opacity: 0.72 }}
+                    mono
+                  >
+                    {translatingId === m.id ? tr('chats.translating') : formatClock(m.created_at, language)}
+                  </Text>
+                  {isMine && showTicks ? renderTicks(m, 'bubble') : null}
+                </View>
               </View>
             )}
           </Pressable>
 
           {hasMedia ? (
-            <Text
-              variant="micro"
-              color={t.colors.textTertiary}
-              style={{ marginTop: 4, textAlign: isMine ? 'right' : 'left', paddingHorizontal: 4 }}
-              mono
+            <View
+              style={{
+                marginTop: 4,
+                paddingHorizontal: 4,
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: isMine ? 'flex-end' : 'flex-start',
+                gap: 4,
+              }}
             >
-              {translatingId === m.id ? tr('chats.translating') : formatClock(m.created_at, language)}
-            </Text>
+              <Text
+                variant="micro"
+                color={t.colors.textTertiary}
+                style={{ textAlign: isMine ? 'right' : 'left' }}
+                mono
+              >
+                {translatingId === m.id ? tr('chats.translating') : formatClock(m.created_at, language)}
+              </Text>
+              {isMine && showTicks ? renderTicks(m, 'plain') : null}
+            </View>
           ) : null}
 
           {reactionList.length ? (
@@ -737,12 +849,27 @@ function ChatView({
           borderBottomColor: t.colors.hairline,
         }}
       >
-        <IconButton icon="arrowLeft" label={tr('chats.backToChatsA11y')} size={22} onPress={() => router.replace('/(app)/chats')} />
-        <Avatar seed={otherSeed} url={otherUrl} name={otherName} size={34} />
+        <IconButton
+          icon="arrowLeft"
+          label={tr('chats.backToChatsA11y')}
+          size={22}
+          onPress={() => {
+            if (canGoBack) router.back();
+            else router.replace('/(app)/chats');
+          }}
+        />
+        <Avatar
+          seed={otherSeed}
+          url={otherUrl}
+          name={otherName}
+          size={38}
+          presence={convKind === 'direct' && otherOnline ? 'online' : null}
+          ringColor={t.colors.bg}
+        />
         <View style={{ flex: 1, marginLeft: 6 }}>
           <Text variant="title" numberOfLines={1}>{otherName}</Text>
           <Text variant="micro" color={t.colors.textTertiary} mono numberOfLines={1}>
-            {otherHandle ?? tr('chats.directMessage')}
+            {convKind === 'direct' && otherOnline ? tr('presence.online') : otherHandle ?? tr('chats.directMessage')}
           </Text>
         </View>
         <IconButton
@@ -849,7 +976,7 @@ function ChatView({
 
       {typingUsers.size > 0 ? (
         <View style={{ paddingHorizontal: 16, paddingVertical: 6 }}>
-          <Text variant="micro" color={t.colors.textSecondary} mono>
+          <Text variant="micro" color={t.colors.goldInk} mono>
             {typingUsers.size === 1
               ? tr('chats.typing', { name: [...typingUsers.values()][0].name })
               : tr('chats.typingMultiple', {

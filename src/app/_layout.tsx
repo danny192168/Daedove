@@ -21,6 +21,9 @@ export default function RootLayout() {
     'Pretendard-SemiBold': require('../../assets/fonts/Pretendard-SemiBold.otf'),
     CommitMono: require('../../assets/fonts/CommitMono-Regular.ttf'),
     'CommitMono-Bold': require('../../assets/fonts/CommitMono-Bold.ttf'),
+    Excon: require('../../assets/fonts/Excon-400.ttf'),
+    'Excon-Medium': require('../../assets/fonts/Excon-500.ttf'),
+    'Excon-Bold': require('../../assets/fonts/Excon-700.ttf'),
   });
 
   useEffect(() => {

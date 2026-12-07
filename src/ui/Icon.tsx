@@ -6,10 +6,13 @@ import ArrowLeft from 'lucide-react-native/icons/arrow-left';
 import ArrowUp from 'lucide-react-native/icons/arrow-up';
 import AtSign from 'lucide-react-native/icons/at-sign';
 import Camera from 'lucide-react-native/icons/camera';
+import Check from 'lucide-react-native/icons/check';
+import CheckCheck from 'lucide-react-native/icons/check-check';
 import ChevronRight from 'lucide-react-native/icons/chevron-right';
 import CircleCheck from 'lucide-react-native/icons/circle-check';
 import Compass from 'lucide-react-native/icons/compass';
 import Dices from 'lucide-react-native/icons/dices';
+import Eye from 'lucide-react-native/icons/eye';
 import Film from 'lucide-react-native/icons/film';
 import Heart from 'lucide-react-native/icons/heart';
 import IdCard from 'lucide-react-native/icons/id-card';
@@ -74,7 +77,10 @@ const ICONS = {
   gif: GifGlyph,
   chevronRight: ChevronRight,
   check: CircleCheck,
+  tick: Check,
+  ticks: CheckCheck,
   dice: Dices,
+  eye: Eye,
   arrowUp: ArrowUp,
   arrowLeft: ArrowLeft,
   video: Video,
