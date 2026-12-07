@@ -1,14 +1,13 @@
 /**
  * Daedove design tokens — the "Letterpress" system.
  *
- * Two tiers. `neutral`, `accent`, `gold`, `danger`, `success` and `info` are
+ * Two tiers. `neutral`, `accent`, `danger`, `success` and `info` are
  * primitive ramps. Components never read them directly; the semantic roles in
  * `theme.tsx` are the only colours a screen may use.
  *
- * Charcoal ink on bone paper, with two spot colours: vermilion carries action
- * (buttons, send, selection); marigold carries warmth and attention (unread,
- * presence-adjacent highlights, typing). Status hues sit at least 30° away
- * from both spots so a destructive action never reads as the brand.
+ * Charcoal ink on bone paper, with one spot colour: vermilion carries action
+ * (buttons, send, selection, unread, typing). Status hues sit at least 30°
+ * away from vermilion so a destructive action never reads as the brand.
  *
  * Contrast below is WCAG 2 against the surface the colour actually renders on.
  * See DESIGN.md for the measured pair table.
@@ -55,27 +54,6 @@ export const danger = {
   600: '#9B2130', // danger text on light (7.0:1 on canvas)
 } as const;
 
-/**
- * Marigold — the second spot colour. Warm counterweight to vermilion:
- * unread state, warmth highlights, the typing indicator. Fills always carry
- * charcoal ink, never white. Text on paper uses 700+. Hue drifts 84°→49° as
- * the ramp deepens, like an ochre print run. Measured: charcoal on 500 is
- * 8.1:1 on bone; white on 700 is 5.0:1; bone on 800 is 6.2:1.
- */
-export const marigold = {
-  50: '#FFFBEB',
-  100: '#FEF3C7', // selected-row tint on light
-  200: '#FDE68A',
-  300: '#FCD34D', // dark-mode accent ink
-  400: '#FBBF24', // dark-mode fill; charcoal label 10.4:1
-  500: '#F59E0B', // light-mode fill; charcoal label 8.1:1
-  600: '#D97706', // light fill under press
-  700: '#B45309', // white label 5.0:1
-  800: '#92400E', // light-mode on-canvas gold ink, 6.2:1
-  900: '#78350F',
-  950: '#451A03',
-} as const;
-
 /** Muted green, OKLCH h≈150. */
 export const success = {
   400: '#6CB17B', // dark-mode success text (6.8:1 on night)
@@ -89,7 +67,7 @@ export const info = {
 } as const;
 
 /** All primitive ramps in one object, for tooling and documentation. */
-export const ramps = { neutral, accent, marigold, danger, success, info } as const;
+export const ramps = { neutral, accent, danger, success, info } as const;
 
 /** 4-based, but layout gutters sit at 20 — the 16px-everywhere grid is a tell. */
 export const space = {
@@ -113,6 +91,14 @@ export const radius = {
   lg: 10,
   pill: 999,
 } as const;
+
+/**
+ * Floating capsule tab bar footprint — pill height (58) plus wrapper padding
+ * (8 top + 10 bottom), before the safe-area inset. Tab screens add
+ * `TABBAR_FLOAT + insets.bottom` of bottom padding so content clears the
+ * overlay and scrolls underneath the translucent pill.
+ */
+export const TABBAR_FLOAT = 76;
 
 export const fontFamily = {
   sans: 'Outfit',

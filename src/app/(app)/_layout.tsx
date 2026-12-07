@@ -1,12 +1,12 @@
 import React, { useEffect } from 'react';
 import { Tabs, router } from 'expo-router';
-import { View } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BlurView } from 'expo-blur';
 import { useTheme } from '@/design/theme';
 import { useLanguage } from '@/i18n/language';
 import { Text } from '@/ui/Text';
 import { Icon, type IconName } from '@/ui/Icon';
-import { Hairline } from '@/ui/Hairline';
 import { Pressable } from '@/ui/Pressable';
 import { supabase } from '@/lib/supabase';
 import { startPresence } from '@/lib/presence';
@@ -38,91 +38,121 @@ export default function AppLayout() {
     <Tabs
       screenOptions={{ headerShown: false }}
       tabBar={({ state, navigateToTab }) => {
-        // A conversation owns the whole screen: no tab bar under the composer.
+        // A conversation owns the whole screen: no capsule under the composer.
         const active = state.routes[state.index];
         if ((active?.params as any)?.id) return null;
 
+        // Floating capsule — a long translucent pill above the safe area,
+        // Telegram-style. Absolute so tab screens can scroll underneath it;
+        // they reserve TABBAR_FLOAT + insets.bottom of bottom padding.
         return (
-          <View style={{ backgroundColor: t.colors.bg, paddingBottom: insets.bottom }}>
-            <Hairline />
-            <View style={{ flexDirection: 'row', height: 64, alignItems: 'center' }}>
-              {state.routes.map((route, i) => {
-                const focused = state.index === i;
-                const tab = TABS.find((x) => route.name.split('/')[0] === x.name);
-                if (!tab) return null;
-                const showBadge = tab.name === 'chats' && unread > 0;
-                return (
-                  <Pressable
-                    key={route.key}
-                    accessibilityRole="tab"
-                    accessibilityLabel={
-                      showBadge ? tr('chats.unreadA11y', { name: tr(tab.labelKey), count: unread }) : tr(tab.labelKey)
-                    }
-                    accessibilityState={focused ? { selected: true } : {}}
-                    onPress={() => navigateToTab(route.key)}
-                    haptic="selection"
-                    style={{
-                      flex: 1,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: 4,
-                      minHeight: 44,
-                    }}
-                  >
-                    {/* Material 3 active indicator. */}
-                    <View
+          <View
+            pointerEvents="box-none"
+            style={{
+              position: 'absolute',
+              left: 0,
+              right: 0,
+              bottom: 0,
+              paddingHorizontal: 16,
+              paddingTop: 8,
+              paddingBottom: insets.bottom + 10,
+            }}
+          >
+            <View
+              style={{
+                height: 58,
+                borderRadius: 999,
+                overflow: 'hidden',
+                borderWidth: StyleSheet.hairlineWidth,
+                borderColor: t.colors.hairline,
+              }}
+            >
+              <BlurView
+                intensity={t.mode === 'dark' ? 80 : 70}
+                tint={t.mode === 'dark' ? 'dark' : 'light'}
+                style={StyleSheet.absoluteFill}
+              />
+              <View
+                style={[
+                  StyleSheet.absoluteFill,
+                  {
+                    backgroundColor:
+                      t.mode === 'dark' ? 'rgba(27,26,24,0.66)' : 'rgba(244,240,230,0.66)',
+                  },
+                ]}
+              />
+              <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center' }}>
+                {state.routes.map((route, i) => {
+                  const focused = state.index === i;
+                  const tab = TABS.find((x) => route.name.split('/')[0] === x.name);
+                  if (!tab) return null;
+                  const showBadge = tab.name === 'chats' && unread > 0;
+                  return (
+                    <Pressable
+                      key={route.key}
+                      accessibilityRole="tab"
+                      accessibilityLabel={
+                        showBadge ? tr('chats.unreadA11y', { name: tr(tab.labelKey), count: unread }) : tr(tab.labelKey)
+                      }
+                      accessibilityState={focused ? { selected: true } : {}}
+                      onPress={() => navigateToTab(route.key)}
+                      haptic="selection"
                       style={{
-                        width: 64,
-                        height: 32,
-                        borderRadius: 999,
+                        flex: 1,
                         alignItems: 'center',
                         justifyContent: 'center',
-                        backgroundColor: focused ? t.colors.accentTint : 'transparent',
+                        minHeight: 44,
                       }}
                     >
-                      <Icon
-                        name={tab.icon}
-                        size={22}
-                        active={focused}
-                        color={focused ? t.colors.accentStrong : t.colors.textSecondary}
-                      />
-                      {showBadge ? (
-                        <View
-                          style={{
-                            position: 'absolute',
-                            top: -4,
-                            right: 2,
-                            minWidth: 18,
-                            height: 18,
-                            borderRadius: 9,
-                            paddingHorizontal: 5,
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            backgroundColor: t.colors.gold,
-                            borderWidth: 1.5,
-                            borderColor: t.colors.bg,
-                          }}
-                        >
-                          <Text
-                            variant="micro"
-                            color={t.colors.onGold}
-                            mono
-                            style={{ fontSize: 10, lineHeight: 13 }}
-                          >
-                            {unread > 99 ? '99+' : unread}
-                          </Text>
+                      {/* Active indicator: a small pill of accent tint behind the icon. */}
+                      <View
+                        style={{
+                          width: 48,
+                          height: 32,
+                          borderRadius: 999,
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          backgroundColor: focused ? t.colors.accentTint : 'transparent',
+                        }}
+                      >
+                        <View style={{ position: 'relative' }}>
+                          <Icon
+                            name={tab.icon}
+                            size={22}
+                            active={focused}
+                            color={focused ? t.colors.accentStrong : t.colors.textSecondary}
+                          />
+                          {showBadge ? (
+                            <View
+                              style={{
+                                position: 'absolute',
+                                top: -7,
+                                right: -11,
+                                minWidth: 17,
+                                height: 17,
+                                borderRadius: 8.5,
+                                paddingHorizontal: 4,
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                backgroundColor: t.colors.accentStrong,
+                              }}
+                            >
+                              <Text
+                                variant="micro"
+                                color={t.colors.onAccent}
+                                mono
+                                style={{ fontSize: 9.5, lineHeight: 12 }}
+                              >
+                                {unread > 99 ? '99+' : unread}
+                              </Text>
+                            </View>
+                          ) : null}
                         </View>
-                      ) : null}
-                    </View>
-                    <Text
-                      variant="caption"
-                      color={focused ? t.colors.accentStrong : t.colors.textSecondary}
-                    >
-                      {tr(tab.labelKey)}
-                    </Text>
-                  </Pressable>
-                );
-              })}
+                      </View>
+                    </Pressable>
+                  );
+                })}
+              </View>
             </View>
           </View>
         );

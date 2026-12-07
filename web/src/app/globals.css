@@ -1,8 +1,7 @@
 @tailwind base;
 
 /* Daedove — "Letterpress" design tokens.
-   Charcoal ink on bone paper, two spot signals: vermilion = action,
-   marigold = attention/warmth. Material, printed, quiet.
+   Charcoal ink on bone paper, one vermilion signal. Material, printed, quiet.
    Mirrors src/design/tokens.ts. Components read the semantic tier only. */
 :root {
   /* Primitives */
@@ -15,12 +14,6 @@
   --vermilion: #c63624;
   --vermilion-bright: #d8432f;
   --vermilion-lit: #e8654e;
-  --marigold-300: #fcd34d;
-  --marigold-400: #fbbf24;
-  --marigold-500: #f59e0b;
-  --marigold-600: #d97706;
-  --marigold-700: #b45309;
-  --marigold-800: #92400e;
 
   /* Semantic roles */
   --canvas: var(--bone);
@@ -38,12 +31,6 @@
   --accent-link: var(--vermilion);
   --tint: #f0ded6;
   --on-accent: #ffffff;
-
-  --gold: var(--marigold-500);
-  --gold-pressed: var(--marigold-600);
-  --gold-tint: #fef3c7;
-  --gold-ink: var(--marigold-800);
-  --on-gold: var(--charcoal);
   --presence: #15803d;
 
   --radius-sm: 4px;
@@ -72,12 +59,6 @@
     --accent-link: var(--vermilion-lit);
     --tint: #3a221b;
     --on-accent: var(--charcoal);
-
-    --gold: var(--marigold-400);
-    --gold-pressed: var(--marigold-500);
-    --gold-tint: #2e2410;
-    --gold-ink: var(--marigold-300);
-    --on-gold: var(--charcoal);
     --presence: #4ade80;
   }
 }
@@ -98,12 +79,6 @@
   --accent-link: var(--vermilion-lit);
   --tint: #3a221b;
   --on-accent: var(--charcoal);
-
-  --gold: var(--marigold-400);
-  --gold-pressed: var(--marigold-500);
-  --gold-tint: #2e2410;
-  --gold-ink: var(--marigold-300);
-  --on-gold: var(--charcoal);
   --presence: #4ade80;
 }
 

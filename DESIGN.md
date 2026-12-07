@@ -22,11 +22,11 @@ through colour, type, motion and content — never through a reskinned iOS contr
 
 ## Palette
 
-"Letterpress": charcoal ink on bone paper with two spot colours — vermilion
-for action, marigold for attention. The palette comes from printed matter —
-paper stock, ink, stamp inks — not from a SaaS template. Primitives live in
-`src/design/tokens.ts` and `web/src/app/globals.css`; components read the
-semantic roles in `src/design/theme.tsx` / the `--*` names in `globals.css`.
+"Letterpress": charcoal ink on bone paper with one vermilion spot colour. The
+palette comes from printed matter — paper stock, ink, a single signal — not
+from a SaaS template. Primitives live in `src/design/tokens.ts` and
+`web/src/app/globals.css`; components read the semantic roles in
+`src/design/theme.tsx` / the `--*` names in `globals.css`.
 
 ### Light
 
@@ -42,17 +42,12 @@ Text
 - muted ............ #665F55   (5.5:1 on canvas, 5.0:1 on sunk — neutral 700)
 - onAccent ......... #FFFFFF   (5.3:1 on accent)
 
-Signal — vermilion (action)
+Signal — vermilion (action AND attention)
 - accent ........... #C63624   (4.7:1 on canvas — marks, focus, accent text)
-- accentStrong ..... #C63624   (solid fill; white label 5.3:1)
+- accentStrong ..... #C63624   (solid fill; white label 5.3:1 — buttons, sent
+  bubbles, unread pills/badges)
 - accentHover ...... #A92C1D
-- accentTint ....... #F0DED6
-
-Signal — marigold (attention, warmth)
-- gold ............. #F59E0B   (unread fill; charcoal label 8.1:1)
-- goldPressed ...... #D97706
-- goldTint ......... #FEF3C7   (warm selected/hover fill)
-- goldInk .......... #92400E   (6.2:1 on canvas)
+- accentTint ....... #F0DED6   (selected rows, active tab indicator, my reactions)
 - presence ......... #15803D   (4.4:1 — the only green, dots only, never text)
 
 Semantic
@@ -79,11 +74,6 @@ Signal — vermilion
 - accentHoverDark .. #F07C66
 - accentTintDark ... #3A221B
 
-Signal — marigold
-- goldDark ......... #FBBF24   (charcoal label 10.4:1)
-- goldPressedDark .. #F59E0B
-- goldTintDark ..... #2E2410   (13.5:1 vs body ink)
-- goldInkDark ...... #FCD34D   (12.1:1 on charcoal)
 - presenceDark ..... #4ADE80   (10.0:1 on charcoal — dots only)
 
 Semantic
@@ -106,10 +96,6 @@ Semantic
 - nightMuted on night ......... 6.8:1   pass
 - accentDark on night ......... 5.3:1   pass
 - charcoal on accentStrongDark  5.3:1   pass
-- charcoal on gold ............ 8.1:1   pass
-- charcoal on goldDark ........ 10.4:1  pass
-- goldInk on canvas ........... 6.2:1   pass
-- goldInkDark on night ........ 12.1:1  pass
 - presence on canvas .......... 4.4:1   pass (non-text, ≥3:1)
 - presenceDark on night ....... 10.0:1  pass (non-text, ≥3:1)
 - nightBorder on night ........ 4.1:1   pass for control edges
@@ -119,12 +105,11 @@ nodes pass AA, tightest 5.15:1 light and 5.30:1 dark.
 
 ### Deliberate brand choices (recorded, not slop)
 
-- Vermilion (#C63624) is an action colour: the dove's beak, the primary action,
-  the wax seal on the hero asset. It is used once per view, not as a wash.
-- Marigold (#F59E0B) is the second spot colour, spent only on attention:
-  the unread count/pill, unread preview ink, and the typing indicator. It
-  never fills a button and never carries body text. Vermilion answers
-  "what do I press?", marigold answers "what needs me?".
+- Vermilion (#C63624) is the only spot colour: the dove's beak, the primary
+  action, the wax seal on the hero asset, the unread pill/badge, the typing
+  indicator, the active tab indicator. One hue answers both "what do I press?"
+  and "what needs me?" — a second spot colour (tried marigold) muddied the
+  palette and was removed.
 - Green means presence and nothing else — a dot on an avatar, either colour
   mode. It never colours text, never appears as a fill larger than the dot.
 - Bone (#F4F0E6) and charcoal (#1B1A18) are paper and ink, not "warm cream with
@@ -133,8 +118,6 @@ nodes pass AA, tightest 5.15:1 light and 5.30:1 dark.
   uses a brighter fill with **charcoal** text, never white on a bright red —
   white on the dark fill is only 3.3:1.
 - Status hues sit ≥30° from vermilion: danger ~35°, success 150°, info 250°.
-  Marigold sits ~40° above vermilion and ~80° below the green family — it is a
-  spot colour like vermilion, not a status hue.
 - The hero illustration is an authored isometric brass-and-walnut letterbox
   holding one envelope, built with the `anatomy-asset` kit in
   `brand/dove-post/`. It is the page's one memorable element; everything else
@@ -237,12 +220,25 @@ Buttons:
 - btn-primary — accentStrong fill, onAccent text
 - btn-ghost — transparent, hairline border, ink text
 
+Tab bar (app only) — one floating capsule, Telegram-style: a long pill
+(radius 999, height 58) floating 16px from the sides above the safe-area
+inset, translucent blur material (expo-blur + 66% theme-tinted overlay) so
+list content scrolls underneath. Icons only; the active icon sits in a small
+accentTint pill; the unread badge (accentStrong, onAccent) rides the chats
+icon. Hidden inside a conversation. Tab screens reserve
+`TABBAR_FLOAT + insets.bottom` of bottom padding (`src/design/tokens.ts`).
+
 Chat bubbles:
 - mine — accentStrong fill, onAccent text
 - theirs — surface fill, hairline border, ink text
+- reactions — pills straddle the bubble's bottom-outer corner (bottom -12,
+  right 8 for mine / left 8 for theirs), 2px ring in the page background so
+  they read attached to the bubble, never floating below it. The bubble gets
+  extra bottom padding (20 vs 6) so the timestamp clears the pill.
 
 Typing indicator — Supabase Realtime Broadcast on `typing:<conversationId>`,
-three smooth decaying dots (ease-out-quint), cleared after ~2.5s.
+three smooth decaying dots (ease-out-quint), cleared after ~2.5s. The typing
+line under the list is accent-coloured micro mono text.
 
 ---
 

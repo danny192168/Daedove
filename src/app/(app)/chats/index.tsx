@@ -18,7 +18,7 @@ import { Screen } from '@/ui/Screen';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { Text } from '@/ui/Text';
 import { Icon, type IconName } from '@/ui/Icon';
-import { familyFor, hasHangul } from '@/design/tokens';
+import { familyFor, hasHangul, TABBAR_FLOAT } from '@/design/tokens';
 import { Avatar } from '@/ui/Avatar';
 import { IconButton } from '@/ui/IconButton';
 import { Field } from '@/ui/Field';
@@ -74,12 +74,12 @@ function UnreadPill({ count }: { count: number }) {
         height: 22,
         borderRadius: 11,
         paddingHorizontal: 7,
-        backgroundColor: t.colors.gold,
+        backgroundColor: t.colors.accentStrong,
         alignItems: 'center',
         justifyContent: 'center',
       }}
     >
-      <Text variant="micro" color={t.colors.onGold} mono style={{ fontSize: 11 }}>
+      <Text variant="micro" color={t.colors.onAccent} mono style={{ fontSize: 11 }}>
         {count > 99 ? '99+' : count}
       </Text>
     </View>
@@ -104,6 +104,7 @@ export default function Chats() {
 // ---------- Chats List ----------
 function ChatsList() {
   const t = useTheme();
+  const insets = useSafeAreaInsets();
   const { t: tr, language } = useLanguage();
   const setUnreadTotal = useUnreadStore((s) => s.setTotal);
   const online = useOnlineUsers();
@@ -171,7 +172,7 @@ function ChatsList() {
       <FlatList
         data={filtered}
         keyExtractor={(c) => c.id}
-        contentContainerStyle={{ paddingBottom: 24 }}
+        contentContainerStyle={{ paddingBottom: 24 + TABBAR_FLOAT + insets.bottom }}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -691,7 +692,10 @@ function ChatView({
             <View style={{ width: 28 }} />
           )
         ) : null}
-        <View style={{ maxWidth: '78%', marginLeft: isMine ? 0 : 8 }}>
+        <View style={{ maxWidth: '78%', marginLeft: isMine ? 0 : 8, marginBottom: reactionList.length ? 12 : 0 }}>
+          {/* Bubble and reactions share one wrapper so the pills can straddle
+              the bubble's bottom edge. */}
+          <View>
           <Pressable
             onLongPress={() => setActionsFor(m)}
             accessibilityLabel={tr('chats.messageActionsA11y')}
@@ -734,7 +738,7 @@ function ChatView({
             {hasMedia ? (
               <MediaBubble message={m} />
             ) : (
-              <View style={{ paddingHorizontal: 12, paddingTop: 8, paddingBottom: 6 }}>
+              <View style={{ paddingHorizontal: 12, paddingTop: 8, paddingBottom: reactionList.length ? 20 : 6 }}>
                 <Text variant="body" color={bodyColor}>
                   {m.body ?? ''}
                 </Text>
@@ -778,7 +782,7 @@ function ChatView({
           {hasMedia ? (
             <View
               style={{
-                marginTop: 4,
+                marginTop: reactionList.length ? 16 : 4,
                 paddingHorizontal: 4,
                 flexDirection: 'row',
                 alignItems: 'center',
@@ -799,13 +803,20 @@ function ChatView({
           ) : null}
 
           {reactionList.length ? (
+            // Straddle the bubble's bottom-outer corner: half on the bubble,
+            // half hanging below, with a ring in the page colour so the pill
+            // reads as attached to the bubble rather than floating under it.
             <View
               style={{
+                position: 'absolute',
+                bottom: -12,
+                ...(isMine ? { right: 8 } : { left: 8 }),
                 flexDirection: 'row',
                 flexWrap: 'wrap',
                 gap: 4,
-                marginTop: 4,
-                justifyContent: isMine ? 'flex-end' : 'flex-start',
+                maxWidth: '100%',
+                zIndex: 2,
+                elevation: 2,
               }}
             >
               {reactionList.map((r) => (
@@ -820,7 +831,9 @@ function ChatView({
                     minHeight: 26,
                     paddingHorizontal: 8,
                     borderRadius: 999,
-                    backgroundColor: r.mine ? t.colors.accentTint : t.colors.surfaceSunk,
+                    backgroundColor: r.mine ? t.colors.accentTint : t.colors.surface,
+                    borderWidth: 2,
+                    borderColor: t.colors.bg,
                   }}
                 >
                   <Text variant="caption">{r.emoji}</Text>
@@ -829,6 +842,7 @@ function ChatView({
               ))}
             </View>
           ) : null}
+          </View>
         </View>
       </View>
     );
@@ -976,7 +990,7 @@ function ChatView({
 
       {typingUsers.size > 0 ? (
         <View style={{ paddingHorizontal: 16, paddingVertical: 6 }}>
-          <Text variant="micro" color={t.colors.goldInk} mono>
+          <Text variant="micro" color={t.colors.accent} mono>
             {typingUsers.size === 1
               ? tr('chats.typing', { name: [...typingUsers.values()][0].name })
               : tr('chats.typingMultiple', {

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { View, ActivityIndicator } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { Screen } from '@/ui/Screen';
 import { ScreenHeader } from '@/ui/ScreenHeader';
@@ -13,6 +14,7 @@ import { EmptyState } from '@/ui/EmptyState';
 import { IconButton } from '@/ui/IconButton';
 import { Pressable } from '@/ui/Pressable';
 import { useTheme } from '@/design/theme';
+import { TABBAR_FLOAT } from '@/design/tokens';
 import { useLanguage } from '@/i18n/language';
 import { supabase } from '@/lib/supabase';
 import { useOnlineUsers } from '@/lib/presence';
@@ -70,6 +72,7 @@ function ActionButton({
 
 export default function People() {
   const t = useTheme();
+  const insets = useSafeAreaInsets();
   const { t: tr } = useLanguage();
   const online = useOnlineUsers();
   const [me, setMe] = useState<string | null>(null);
@@ -192,7 +195,7 @@ export default function People() {
   const showEmpty = !loading && !searchingActive && contacts.length === 0 && incoming.length === 0;
 
   return (
-    <Screen padded={false}>
+    <Screen padded={false} style={{ paddingBottom: TABBAR_FLOAT + insets.bottom }}>
       <View style={{ paddingHorizontal: 20 }}>
         <ScreenHeader
           title={tr('people.title')}
