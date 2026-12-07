@@ -22,11 +22,11 @@ through colour, type, motion and content — never through a reskinned iOS contr
 
 ## Palette
 
-"Letterpress": charcoal ink on bone paper with one vermilion spot colour. The
-palette comes from printed matter — paper stock, ink, a single signal — not
-from a SaaS template. Primitives live in `src/design/tokens.ts` and
-`web/src/app/globals.css`; components read the semantic roles in
-`src/design/theme.tsx` / the `--*` names in `globals.css`.
+"Letterpress": charcoal ink on bone paper with two spot colours — vermilion
+for action, marigold for attention. The palette comes from printed matter —
+paper stock, ink, stamp inks — not from a SaaS template. Primitives live in
+`src/design/tokens.ts` and `web/src/app/globals.css`; components read the
+semantic roles in `src/design/theme.tsx` / the `--*` names in `globals.css`.
 
 ### Light
 
@@ -42,16 +42,23 @@ Text
 - muted ............ #665F55   (5.5:1 on canvas, 5.0:1 on sunk — neutral 700)
 - onAccent ......... #FFFFFF   (5.3:1 on accent)
 
-Signal
+Signal — vermilion (action)
 - accent ........... #C63624   (4.7:1 on canvas — marks, focus, accent text)
 - accentStrong ..... #C63624   (solid fill; white label 5.3:1)
 - accentHover ...... #A92C1D
 - accentTint ....... #F0DED6
 
+Signal — marigold (attention, warmth)
+- gold ............. #F59E0B   (unread fill; charcoal label 8.1:1)
+- goldPressed ...... #D97706
+- goldTint ......... #FEF3C7   (warm selected/hover fill)
+- goldInk .......... #92400E   (6.2:1 on canvas)
+- presence ......... #15803D   (4.4:1 — the only green, dots only, never text)
+
 Semantic
 - success .......... #215E32   (7.4:1 on canvas)
 - danger ........... #9B2130   (7.0:1 on canvas — ~35° from vermilion)
-- info ............. #00518F   (translation states, 7.8:1 on canvas)
+- info ............. #00518F   (translation, read receipts, 7.8:1 on canvas)
 
 ### Dark
 
@@ -66,10 +73,18 @@ Text
 - nightInk ......... #F4F0E6   (15.3:1 on charcoal — neutral 50)
 - nightMuted ....... #A8A197   (6.8:1 on charcoal — neutral 500)
 
-Signal
+Signal — vermilion
 - accentDark ....... #E8654E   (5.3:1 on charcoal — accent 400)
 - accentStrongDark . #E8654E   (solid fill; charcoal label 5.3:1)
-- accentTintDark ... #6B1C13
+- accentHoverDark .. #F07C66
+- accentTintDark ... #3A221B
+
+Signal — marigold
+- goldDark ......... #FBBF24   (charcoal label 10.4:1)
+- goldPressedDark .. #F59E0B
+- goldTintDark ..... #2E2410   (13.5:1 vs body ink)
+- goldInkDark ...... #FCD34D   (12.1:1 on charcoal)
+- presenceDark ..... #4ADE80   (10.0:1 on charcoal — dots only)
 
 Semantic
 - successDark ...... #6CB17B   (6.8:1 on charcoal)
@@ -91,6 +106,12 @@ Semantic
 - nightMuted on night ......... 6.8:1   pass
 - accentDark on night ......... 5.3:1   pass
 - charcoal on accentStrongDark  5.3:1   pass
+- charcoal on gold ............ 8.1:1   pass
+- charcoal on goldDark ........ 10.4:1  pass
+- goldInk on canvas ........... 6.2:1   pass
+- goldInkDark on night ........ 12.1:1  pass
+- presence on canvas .......... 4.4:1   pass (non-text, ≥3:1)
+- presenceDark on night ....... 10.0:1  pass (non-text, ≥3:1)
 - nightBorder on night ........ 4.1:1   pass for control edges
 
 The rendered landing page was measured in Chrome in both themes: 52/52 text
@@ -98,14 +119,22 @@ nodes pass AA, tightest 5.15:1 light and 5.30:1 dark.
 
 ### Deliberate brand choices (recorded, not slop)
 
+- Vermilion (#C63624) is an action colour: the dove's beak, the primary action,
+  the wax seal on the hero asset. It is used once per view, not as a wash.
+- Marigold (#F59E0B) is the second spot colour, spent only on attention:
+  the unread count/pill, unread preview ink, and the typing indicator. It
+  never fills a button and never carries body text. Vermilion answers
+  "what do I press?", marigold answers "what needs me?".
+- Green means presence and nothing else — a dot on an avatar, either colour
+  mode. It never colours text, never appears as a fill larger than the dot.
 - Bone (#F4F0E6) and charcoal (#1B1A18) are paper and ink, not "warm cream with
   a serif and terracotta" — the landing page uses the same sans in every role.
-- Vermilion (#C63624) is a spot colour: the dove's beak, the primary action,
-  the wax seal on the hero asset. It is used once per view, not as a wash.
 - The light and dark accents are different steps of the same hue. Dark mode
   uses a brighter fill with **charcoal** text, never white on a bright red —
   white on the dark fill is only 3.3:1.
 - Status hues sit ≥30° from vermilion: danger ~35°, success 150°, info 250°.
+  Marigold sits ~40° above vermilion and ~80° below the green family — it is a
+  spot colour like vermilion, not a status hue.
 - The hero illustration is an authored isometric brass-and-walnut letterbox
   holding one envelope, built with the `anatomy-asset` kit in
   `brand/dove-post/`. It is the page's one memorable element; everything else
@@ -120,8 +149,9 @@ nodes pass AA, tightest 5.15:1 light and 5.30:1 dark.
 
 ## Type
 
-App: **Outfit** (400/500/600) for every Latin role; **Pretendard** (400/600) for
-Hangul; **CommitMono** (400/700) for metadata. No serif.
+App: **Excon** (500/700) owns display — screen headings, page titles, heroes.
+**Outfit** (400/500/600) carries body, buttons, captions. **Pretendard** (400/600)
+for Hangul. **CommitMono** (400/700) for metadata. No serif.
 
 Web: **Excon** (500/600) owns display — wordmark, hero, section headings,
 numerals. **Outfit** (400/500/600) carries nav, body, buttons, captions.
@@ -130,7 +160,9 @@ numerals. **Outfit** (400/500/600) carries nav, body, buttons, captions.
 React Native has no CSS fallback chain: setting `fontFamily: 'Outfit'` hands
 Korean glyphs to the device face, not to Pretendard. `src/ui/Text.tsx` resolves
 the family per string, so Hangul always renders in Pretendard regardless of the
-UI language.
+UI language. Excon is Latin-only, so the three display slots (heading, display,
+hero) re-resolve the same way: a Hangul string in those slots renders in
+Pretendard Semibold instead of a missing Excon cut.
 
 | Token | Family | Size | Line | Weight | Use |
 |-------|--------|------|------|--------|-----|
@@ -138,12 +170,13 @@ UI language.
 | caption | Outfit | 13 | 18 | 400 | labels, chips, helper text |
 | body | Outfit | 15 | 22 | 400 | body copy |
 | bodyStrong | Outfit | 15 | 22 | 500 | emphasized body |
+| lede | Outfit | 18 | 29 | 400 | supporting line under a hero |
 | title | Outfit | 17 | 23 | 600 | list titles, section headings |
-| heading | Outfit | 21 | 26 | 600 | screen headings |
-| display | Outfit | 27 | 32 | 600 | page titles |
-| hero | Outfit | 34 | 38 | 600 | empty-state and hero headings |
+| heading | Excon | 21 | 26 | 500 | screen headings |
+| display | Excon | 27 | 30 | 500 | page titles |
+| hero | Excon | 34 | 38 | 700 | empty-state and hero headings |
 
-Tracking: body 0, title -0.01em, heading -0.015em, display -0.02em, hero -0.025em.
+Tracking: body 0, title -0.01em, lede -0.006em, heading -0.03em, display -0.03em, hero -0.03em.
 Outfit's x-height is large, so line height sits one step above Instrument Sans
 (15/22 rather than 15/21) or every screen reads cramped.
 
