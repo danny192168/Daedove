@@ -67,3 +67,20 @@ opencode.json
 
 # Design scratch (never commit)
 .scrap/
+
+# Agent skills (loaded via opencode, not committed)
+.agents/
+
+# MCP servers (local tooling)
+.playwright-mcp/
+
+# Local skill lock
+skills-lock.json
+
+# Design/tooling markdown (project docs kept in DESIGN.md, PRODUCT.md)
+*.md
+!README.md
+!DESIGN.md
+!PRODUCT.md
+!RELEASE_NOTES.md
+!LICENSE
