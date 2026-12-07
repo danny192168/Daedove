@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 import { View, TextInput, type TextInputProps } from 'react-native';
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
 import { useTheme } from '@/design/theme';
+import { familyFor, hasHangul } from '@/design/tokens';
 
 type Props = TextInputProps & {
   label?: string;
-  icon?: React.ComponentProps<typeof MaterialIcons>['name'];
+  icon?: IconName;
   error?: string | null;
   helper?: string | null;
   trailing?: React.ReactNode;
@@ -25,7 +26,8 @@ export function Field({
 }: Props) {
   const t = useTheme();
   const [focused, setFocused] = useState(false);
-  const borderColor = error ? t.colors.danger : focused ? t.colors.accent : t.colors.hairline;
+  const borderColor = error ? t.colors.danger : focused ? t.colors.accent : t.colors.border;
+  const korean = hasHangul(typeof rest.value === 'string' ? rest.value : '');
 
   return (
     <View>
@@ -47,7 +49,7 @@ export function Field({
           backgroundColor: t.colors.surface,
         }}
       >
-        {icon ? <MaterialIcons name={icon} size={19} color={focused ? t.colors.accent : t.colors.textTertiary} /> : null}
+        {icon ? <Icon name={icon} size={19} color={focused ? t.colors.accent : t.colors.textTertiary} /> : null}
         <TextInput
           onFocus={(e) => { setFocused(true); onFocus?.(e); }}
           onBlur={(e) => { setFocused(false); onBlur?.(e); }}
@@ -59,8 +61,8 @@ export function Field({
               paddingVertical: 10,
               color: t.colors.text,
               fontSize: 15,
-              lineHeight: 21,
-              fontFamily: 'InstrumentSans',
+              lineHeight: 22,
+              fontFamily: familyFor('regular', korean),
             },
             style,
           ]}

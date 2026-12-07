@@ -1,44 +1,54 @@
 import type { Config } from "tailwindcss";
 
+/**
+ * Mirrors `src/design/tokens.ts`. Tailwind only carries the primitives that
+ * need to be reachable from a className; anything theme-aware lives in
+ * globals.css as a CSS custom property so `prefers-color-scheme` can flip it.
+ */
 export default {
   darkMode: "class",
   content: ["./src/**/*.{js,ts,jsx,tsx}"],
   theme: {
     extend: {
       colors: {
-        ink: "#13201b",
-        "ink-soft": "#55625c",
-        "ink-faint": "#5c6460",
-        hairline: "#d8d1c2",
-        paper: "#f2eee6",
-        "paper-raised": "#faf7f1",
-        "paper-sunk": "#e7e1d5",
-        evergreen: "#0e3a31",
-        "evergreen-deep": "#0a2a23",
-        "evergreen-tint": "#d7e4dd",
-        "on-evergreen": "#f4efe6",
-        terracotta: "#a94726",
-        "terracotta-bright": "#e26d4a",
-        "terracotta-tint": "#f4dfd5",
-        sage: "#9fbfae",
-        butter: "#e8cb8a",
-        night: "#0b1512",
-        "night-raised": "#11201b",
-        "night-sunk": "#07100d",
-        "night-ink": "#f1ede4",
-        "night-ink-soft": "#a5b0a8",
-        "night-ink-faint": "#78847c",
-        "night-hairline": "#22302a",
+        canvas: "var(--canvas)",
+        surface: "var(--surface)",
+        sunk: "var(--sunk)",
+        ink: "var(--ink)",
+        muted: "var(--muted)",
+        faint: "var(--faint)",
+        line: "var(--line)",
+        border: "var(--border)",
+        accent: "var(--accent)",
+        "accent-strong": "var(--accent-strong)",
+        tint: "var(--tint)",
+        "on-accent": "var(--on-accent)",
+        success: "var(--success)",
+        danger: "var(--danger)",
+        info: "var(--info)",
       },
       fontFamily: {
-        sans: ["var(--font-instrument-sans)", "system-ui", "-apple-system", "sans-serif"],
-        serif: ["var(--font-instrument-serif)", "Georgia", "serif"],
-        mono: ["var(--font-jetbrains-mono)", "ui-monospace", "monospace"],
+        display: [
+          "var(--font-excon)",
+          "var(--font-outfit)",
+          "Pretendard Variable",
+          "system-ui",
+          "sans-serif",
+        ],
+        sans: [
+          "var(--font-outfit)",
+          "Pretendard Variable",
+          "system-ui",
+          "-apple-system",
+          "sans-serif",
+        ],
+        mono: ["var(--font-commit-mono)", "ui-monospace", "SFMono-Regular", "monospace"],
       },
       borderRadius: {
         sm: "4px",
         md: "6px",
         lg: "10px",
+        pill: "999px",
       },
       spacing: {
         xxs: "2px",

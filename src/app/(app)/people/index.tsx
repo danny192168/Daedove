@@ -1,10 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { View, ActivityIndicator } from 'react-native';
 import { router } from 'expo-router';
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Screen } from '@/ui/Screen';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { Text } from '@/ui/Text';
+import { Icon } from '@/ui/Icon';
 import { Avatar } from '@/ui/Avatar';
 import { Field } from '@/ui/Field';
 import { ListRow } from '@/ui/ListRow';
@@ -221,7 +221,7 @@ export default function People() {
               <ActivityIndicator size="small" color={t.colors.textTertiary} />
             ) : q ? (
               <Pressable onPress={() => setQ('')} accessibilityLabel={tr('people.clearSearchA11y')} style={{ padding: 6 }}>
-                <MaterialIcons name="close" size={18} color={t.colors.textTertiary} />
+                <Icon name="close" size={18} color={t.colors.textTertiary} />
               </Pressable>
             ) : null
           }
@@ -360,7 +360,7 @@ export default function People() {
                         backgroundColor: t.colors.accentTint,
                       }}
                     >
-                      <MaterialIcons name="chat-bubble-outline" size={18} color={t.colors.accent} />
+                      <Icon name="chat" size={18} color={t.colors.accent} />
                     </View>
                   }
                 />

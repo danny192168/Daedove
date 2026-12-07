@@ -1,10 +1,11 @@
 # Daedove Design System — "Dove"
 
-Auto-extracted design spec. Captures colors, typography, spacing, radii, and
-component patterns so future work stays on-brand. Source of truth for both the
-Expo mobile app (`src/design/`) and the Next.js landing/web app (`web/src/app/`).
+Design spec. Captures colour, type, spacing, radii and component patterns so
+future work stays on-brand. Source of truth for both the Expo mobile app
+(`src/design/`) and the Next.js landing/web app (`web/src/app/`).
 
-Generated from: `src/design/tokens.ts`, `src/design/theme.tsx`, `web/src/app/globals.css`, `web/tailwind.config.ts`.
+Generated from: `src/design/tokens.ts`, `src/design/theme.tsx`,
+`web/src/app/globals.css`, `web/tailwind.config.ts`.
 
 ---
 
@@ -13,85 +14,142 @@ Generated from: `src/design/tokens.ts`, `src/design/theme.tsx`, `web/src/app/glo
 adaptive — one design language shared across mobile (Expo, Android-first) and
 web (Next.js landing → full web chat client).
 
+Android governs structure and interaction: Material navigation, system Back,
+edge-to-edge insets, 48dp touch targets, the system font scale. Brand expresses
+through colour, type, motion and content — never through a reskinned iOS control.
+
 ---
 
 ## Palette
 
-Light surface — warm paper:
-- paper ............ #f2eee6   (page background)
-- paperRaised ...... #faf7f1   (cards, raised surfaces)
-- paperSunk ........ #e7e1d5   (inputs, sunk wells)
+"Letterpress": charcoal ink on bone paper with one vermilion spot colour. The
+palette comes from printed matter — paper stock, ink, a single signal — not
+from a SaaS template. Primitives live in `src/design/tokens.ts` and
+`web/src/app/globals.css`; components read the semantic roles in
+`src/design/theme.tsx` / the `--*` names in `globals.css`.
 
-Light text:
-- ink .............. #13201b   (body, 14.5:1 on paper)
-- inkSoft .......... #55625c   (body secondary, 5.5:1 on paper)
-- inkFaint ......... #5c6460   (metadata / large text only, 5.3:1 on paper)
-- hairline ......... #d8d1c2   (dividers, 3:1 for UI borders)
+### Light
 
-Brand — evergreen:
-- evergreen ........ #0e3a31   (primary buttons, links, accents; 10.9:1 on paper)
-- evergreenDeep .... #0a2a23
-- evergreenTint .... #d7e4dd   (decorative only — never body text)
-- onEvergreen ...... #f4efe6   (text on evergreen, 11:1)
+Surface
+- canvas ........... #F4F0E6   (bone, page background — neutral 50)
+- surface .......... #EDE8DC   (rows, inputs, cards — neutral 100)
+- surfaceSunk ...... #EAE5D9   (composer well, media placeholders — neutral 200)
+- hairline ......... #D3CBBA   (separators only — neutral 300)
+- border ........... #7E756A   (control edges — neutral 600, 4.0:1 on canvas)
 
-Brand — terracotta signal:
-- terracotta ....... #a94726   (links & emphasis text, 5.0:1 on paper)
-- terracottaBright . #e26d4a   (dove mark beak; decorative)
-- terracottaTint ... #f4dfd5   (decorative only)
+Text
+- ink .............. #1B1A18   (charcoal, 15.3:1 on canvas — neutral 900)
+- muted ............ #665F55   (5.5:1 on canvas, 5.0:1 on sunk — neutral 700)
+- onAccent ......... #FFFFFF   (5.3:1 on accent)
 
-Quiet decoration — never body text:
-- sage ............. #9fbfae
-- butter ........... #e8cb8a
+Signal
+- accent ........... #C63624   (4.7:1 on canvas — marks, focus, accent text)
+- accentStrong ..... #C63624   (solid fill; white label 5.3:1)
+- accentHover ...... #A92C1D
+- accentTint ....... #F0DED6
 
-Dark surface — evergreen night:
-- night ............ #0b1512   (page background)
-- nightRaised ...... #11201b
-- nightSunk ........ #07100d
-- nightInk ......... #f1ede4   (body, 15.9:1 on night)
-- nightInkSoft ..... #a5b0a8   (body secondary, 8.3:1)
-- nightInkFaint .... #78847c   (metadata / large text only)
-- nightHairline .... #22302a   (dividers)
+Semantic
+- success .......... #215E32   (7.4:1 on canvas)
+- danger ........... #9B2130   (7.0:1 on canvas — ~35° from vermilion)
+- info ............. #00518F   (translation states, 7.8:1 on canvas)
 
-Dark brand:
-- evergreenLight ... #5fb49a   (7.5:1 on night)
-- evergreenTintDark #16302a
-- onEvergreenDark .. #04120d
-- terracottaLight .. #e58b66
+### Dark
 
-Contrast notes (WCAG AA):
-- ink on paper ................ 14.5:1  pass
-- inkSoft on paper ............ 5.5:1   pass
-- inkFaint on paper ........... 5.3:1   pass (metadata/large text only)
-- evergreen on paper .......... 10.9:1  pass
-- terracotta on paper ......... 5.0:1   pass (links/emphasis)
-- nightInk on night ........... 15.9:1  pass
-- nightInkSoft on night ....... 8.3:1   pass
-- evergreenLight on night ..... 7.5:1   pass
+Surface
+- night ............ #1B1A18   (charcoal, page background — neutral 950)
+- nightRaised ...... #25231F   (rows, inputs, cards — neutral 925)
+- nightSunk ........ #2E2B25   (composer well — neutral 975)
+- nightHairline .... #3A352E   (separators — neutral 800)
+- nightBorder ...... #8A8276   (control edges — neutral 650)
 
-Deliberate brand choices (recorded, not slop):
-- Warm cream paper background (#f2eee6) — the Dove brand surface.
-- Instrument Sans body + Instrument Serif headings — committed brand faces.
+Text
+- nightInk ......... #F4F0E6   (15.3:1 on charcoal — neutral 50)
+- nightMuted ....... #A8A197   (6.8:1 on charcoal — neutral 500)
+
+Signal
+- accentDark ....... #E8654E   (5.3:1 on charcoal — accent 400)
+- accentStrongDark . #E8654E   (solid fill; charcoal label 5.3:1)
+- accentTintDark ... #6B1C13
+
+Semantic
+- successDark ...... #6CB17B   (6.8:1 on charcoal)
+- dangerDark ....... #E87985   (6.2:1 on charcoal)
+- infoDark ......... #61A3E6   (6.6:1 on charcoal)
+
+### Contrast (WCAG AA)
+
+- ink on canvas ............... 15.3:1  pass
+- muted on canvas ............. 5.5:1   pass
+- muted on surfaceSunk ........ 5.0:1   pass
+- accent on canvas ............ 4.7:1   pass for text and icons
+- onAccent on accent .......... 5.3:1   pass
+- danger on canvas ............ 7.0:1   pass
+- success on canvas ........... 7.4:1   pass
+- info on canvas .............. 7.8:1   pass
+- border on canvas ............ 4.0:1   pass for control edges
+- nightInk on night ........... 15.3:1  pass
+- nightMuted on night ......... 6.8:1   pass
+- accentDark on night ......... 5.3:1   pass
+- charcoal on accentStrongDark  5.3:1   pass
+- nightBorder on night ........ 4.1:1   pass for control edges
+
+The rendered landing page was measured in Chrome in both themes: 52/52 text
+nodes pass AA, tightest 5.15:1 light and 5.30:1 dark.
+
+### Deliberate brand choices (recorded, not slop)
+
+- Bone (#F4F0E6) and charcoal (#1B1A18) are paper and ink, not "warm cream with
+  a serif and terracotta" — the landing page uses the same sans in every role.
+- Vermilion (#C63624) is a spot colour: the dove's beak, the primary action,
+  the wax seal on the hero asset. It is used once per view, not as a wash.
+- The light and dark accents are different steps of the same hue. Dark mode
+  uses a brighter fill with **charcoal** text, never white on a bright red —
+  white on the dark fill is only 3.3:1.
+- Status hues sit ≥30° from vermilion: danger ~35°, success 150°, info 250°.
+- The hero illustration is an authored isometric brass-and-walnut letterbox
+  holding one envelope, built with the `anatomy-asset` kit in
+  `brand/dove-post/`. It is the page's one memorable element; everything else
+  is quiet type and hairlines. No cards, no numbered lists, no scroll reveals.
+- Hairlines are separators (decorative, no AA minimum). Control edges use
+  `border`, which does meet 3:1.
+- Components read semantic roles only. One deliberate exception: the DiceBear
+  avatar grounds in `src/ui/Avatar.tsx` are ramp steps, because they are baked
+  into a remote image URL and must stay stable per seed.
 
 ---
 
 ## Type
 
-Instrument Sans (400/500/600) body; Instrument Serif (400, italic) headings;
-CommitMono metadata.
+App: **Outfit** (400/500/600) for every Latin role; **Pretendard** (400/600) for
+Hangul; **CommitMono** (400/700) for metadata. No serif.
 
-| Token | Size | Line | Use |
-|-------|------|------|-----|
-| micro | 11px | 15   | timestamps, counts, delivery state (mono) |
-| caption | 13px | 18 | labels, chips |
-| body | 15px | 21 | body copy |
-| bodyStrong | 15px | 21 | emphasized body |
-| title | 17px | 23 | section headings |
-| heading | 22px | 27 | serif headings |
-| display | 28px | 32 | page titles |
-| hero | 34px | 38 | hero headings |
+Web: **Excon** (500/600) owns display — wordmark, hero, section headings,
+numerals. **Outfit** (400/500/600) carries nav, body, buttons, captions.
+**Pretendard** for Hangul. **CommitMono** for metadata.
 
-Body copy uses `text-wrap: pretty` to avoid stragglers. Functional UI text never
-below 11px.
+React Native has no CSS fallback chain: setting `fontFamily: 'Outfit'` hands
+Korean glyphs to the device face, not to Pretendard. `src/ui/Text.tsx` resolves
+the family per string, so Hangul always renders in Pretendard regardless of the
+UI language.
+
+| Token | Family | Size | Line | Weight | Use |
+|-------|--------|------|------|--------|-----|
+| micro | CommitMono | 11 | 15 | 400 | timestamps, counts, delivery state |
+| caption | Outfit | 13 | 18 | 400 | labels, chips, helper text |
+| body | Outfit | 15 | 22 | 400 | body copy |
+| bodyStrong | Outfit | 15 | 22 | 500 | emphasized body |
+| title | Outfit | 17 | 23 | 600 | list titles, section headings |
+| heading | Outfit | 21 | 26 | 600 | screen headings |
+| display | Outfit | 27 | 32 | 600 | page titles |
+| hero | Outfit | 34 | 38 | 600 | empty-state and hero headings |
+
+Tracking: body 0, title -0.01em, heading -0.015em, display -0.02em, hero -0.025em.
+Outfit's x-height is large, so line height sits one step above Instrument Sans
+(15/22 rather than 15/21) or every screen reads cramped.
+
+Body copy uses `text-wrap: pretty`; headings use `text-wrap: balance`. Functional
+UI text never below 11px. On Android type is sp-based via `allowFontScaling`, so
+it follows the system font-size setting.
 
 ---
 
@@ -110,35 +168,45 @@ sm 4, md 6, lg 10, pill 999. Never 12/16/24.
 ## Motion
 
 snappy (320/28/0.7), soft (200/26/1), sheet (260/30/0.9). Durations: fast 120,
-base 200, slow 320. Prefer ease-out-quint/decay over dated bounce/elastic.
+base 200, slow 320. Exponential ease-out, never bounce or elastic. One authored
+moment per surface — the typing indicator is the app's.
 
 ---
 
 ## Bans (AI slop — never ship)
 
-- No purple→pink gradients, glassmorphism, blurred blobs.
-- No sparkle/AI icons, emoji-as-icons.
-- No Inter, no default shadcn zinc.
+- No purple→pink gradients, glassmorphism, blurred blobs, decorative blur.
+- No sparkle/AI icons, emoji-as-icons, unicode glyphs standing in for an icon.
+- No Inter, no Instrument Sans, no default shadcn zinc.
 - No 12/16/24 radius-everywhere.
-- No shadow-lg on cards.
+- No shadow-lg on cards; hairlines do the separating.
 - No cards-inside-cards.
+- No kicker or eyebrow above a heading. The heading carries its own weight.
 - No centered hero with gradient text.
+- No accent-coloured body text. Accent text uses `accent` (5.1:1) or
+  `accentStrong`; never tint the body of a message.
 
 ---
 
 ## Components
 
-Dove mark — single geometric mark (body swoosh + raised wing, punched-out eye),
-reused as app icon, avatar fallback, and wordmark companion. Beak is terracotta.
-Eye is a real cut-out so the glyph works on any background.
+Dove mark — one geometric drawing (body swoosh + raised wing, punched-out eye),
+shared byte-for-byte by `scripts/generate-brand.mjs`, `src/ui/DoveMark.tsx` and
+`web/src/components/dove.tsx`. Body takes the current ink; the beak takes the
+accent. Two size modes: glyph fill ~0.68 below 64px, splash fill 0.45 at hero
+scale, so the bird reads at 24px and breathes at 512px.
+
+Icons — Lucide, stroke 1.5, round caps and joins, 24-unit grid. One semantic
+layer per surface (`src/ui/Icon.tsx`, `web/src/components/icon.tsx`) so icon
+names live in one file. Custom paths exist only for the dove and the GIF mark.
 
 Buttons:
-- btn-primary — evergreen fill, onEvergreen text
+- btn-primary — accentStrong fill, onAccent text
 - btn-ghost — transparent, hairline border, ink text
 
 Chat bubbles:
-- mine — evergreen fill, onEvergreen text
-- theirs — paperSunk fill, hairline border, ink text
+- mine — accentStrong fill, onAccent text
+- theirs — surface fill, hairline border, ink text
 
 Typing indicator — Supabase Realtime Broadcast on `typing:<conversationId>`,
 three smooth decaying dots (ease-out-quint), cleared after ~2.5s.
@@ -149,7 +217,10 @@ three smooth decaying dots (ease-out-quint), cleared after ~2.5s.
 
 - src/design/tokens.ts (mobile tokens)
 - src/design/theme.tsx (mobile light/dark theme)
+- src/ui/Text.tsx (script-aware family resolution)
+- src/ui/Icon.tsx (Lucide semantic layer)
+- src/ui/DoveMark.tsx (shared mark)
 - web/src/app/globals.css (web design tokens + components)
-- web/tailwind.config.ts (web color/radius/spacing map)
+- web/tailwind.config.ts (web colour/radius/spacing map)
 - assets/brand/dove-*.svg (dove mark sources)
 - PRODUCT.md (product truth)

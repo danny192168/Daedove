@@ -1,7 +1,7 @@
 import React from 'react';
 import { Modal, Pressable, View, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import { Icon, type IconName } from './Icon';
 import { useTheme } from '@/design/theme';
 import { useLanguage } from '@/i18n/language';
 import { Pressable as UiPressable } from './Pressable';
@@ -28,7 +28,7 @@ function SheetRow({
   disabled = false,
   danger = false,
 }: {
-  icon: React.ComponentProps<typeof MaterialIcons>['name'];
+  icon: IconName;
   label: string;
   detail?: string | null;
   onPress: () => void;
@@ -56,7 +56,7 @@ function SheetRow({
         opacity: disabled ? 0.45 : 1,
       }}
     >
-      <MaterialIcons name={icon} size={20} color={disabled ? t.colors.textTertiary : color} />
+      <Icon name={icon} size={20} color={disabled ? t.colors.textTertiary : color} />
       <Text variant="body" color={color} style={{ flex: 1 }}>{label}</Text>
       {detail ? (
         <Text variant="micro" color={t.colors.textTertiary} mono>{detail}</Text>
@@ -85,7 +85,7 @@ export function MessageActionsSheet({
         <Pressable
           onPress={onClose}
           accessibilityLabel={tr('shared.closeMessageActionsA11y')}
-          style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(23,21,24,0.45)' }}
+          style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(19,16,13,0.45)' }}
         />
         <View
           style={{

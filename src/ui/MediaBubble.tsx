@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { View } from 'react-native';
 import { Image } from 'expo-image';
 import { useVideoPlayer, VideoView } from 'expo-video';
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import { Icon } from './Icon';
 import { useTheme } from '@/design/theme';
 import { useLanguage } from '@/i18n/language';
 import { Text } from './Text';
@@ -77,10 +77,10 @@ function VideoPosterFallback({
           backgroundColor: t.colors.accentTint,
         }}
       >
-        <MaterialIcons name="play-arrow" size={28} color={t.colors.accent} />
+        <Icon name="play" size={26} color={t.colors.accent} />
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 10 }}>
-        <MaterialIcons name="movie" size={14} color={t.colors.textTertiary} />
+        <Icon name="film" size={14} color={t.colors.textTertiary} />
         <Text variant="micro" color={t.colors.textTertiary}>
           {tr('shared.video')}{duration ? ` · ${duration}` : ''}
         </Text>
@@ -150,14 +150,14 @@ export function MediaBubble({ message }: { message: Message }) {
                   width: 46,
                   height: 46,
                   borderRadius: 999,
-                  backgroundColor: 'rgba(23,21,24,0.58)',
+                  backgroundColor: 'rgba(19,16,13,0.74)',
                   alignItems: 'center',
                   justifyContent: 'center',
                   borderWidth: 1,
-                  borderColor: 'rgba(247,244,238,0.32)',
+                  borderColor: 'rgba(255,255,255,0.32)',
                 }}
               >
-                <MaterialIcons name="play-arrow" size={28} color="#F7F4EE" />
+                <Icon name="play" size={26} color="#FFFFFF" />
               </View>
             </View>
           ) : null}
@@ -183,10 +183,10 @@ export function MediaBubble({ message }: { message: Message }) {
             borderRadius: 4,
             paddingHorizontal: 6,
             paddingVertical: 2,
-            backgroundColor: 'rgba(23,21,24,0.62)',
+            backgroundColor: 'rgba(19,16,13,0.80)',
           }}
         >
-          <Text variant="micro" color="#F7F4EE" mono>
+          <Text variant="micro" color="#FFFFFF" mono>
             {badge}
           </Text>
         </View>

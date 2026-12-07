@@ -14,11 +14,11 @@ const queryClient = new QueryClient();
 
 export default function RootLayout() {
   const [loaded, fontError] = useFonts({
-    InstrumentSans: require('@expo-google-fonts/instrument-sans/400Regular/InstrumentSans_400Regular.ttf'),
-    'InstrumentSans-Medium': require('@expo-google-fonts/instrument-sans/500Medium/InstrumentSans_500Medium.ttf'),
-    'InstrumentSans-SemiBold': require('@expo-google-fonts/instrument-sans/600SemiBold/InstrumentSans_600SemiBold.ttf'),
-    InstrumentSerif: require('@expo-google-fonts/instrument-serif/400Regular/InstrumentSerif_400Regular.ttf'),
-    'InstrumentSerif-Italic': require('@expo-google-fonts/instrument-serif/400Regular_Italic/InstrumentSerif_400Regular_Italic.ttf'),
+    Outfit: require('../../assets/fonts/Outfit-400Regular.ttf'),
+    'Outfit-Medium': require('../../assets/fonts/Outfit-500Medium.ttf'),
+    'Outfit-SemiBold': require('../../assets/fonts/Outfit-600SemiBold.ttf'),
+    Pretendard: require('../../assets/fonts/Pretendard-Regular.otf'),
+    'Pretendard-SemiBold': require('../../assets/fonts/Pretendard-SemiBold.otf'),
     CommitMono: require('../../assets/fonts/CommitMono-Regular.ttf'),
     'CommitMono-Bold': require('../../assets/fonts/CommitMono-Bold.ttf'),
   });

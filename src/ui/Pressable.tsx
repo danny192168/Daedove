@@ -14,7 +14,7 @@ export function Pressable({ haptic = 'none', style, onPressIn, ...rest }: Props)
     else if (haptic === 'medium') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     else if (haptic === 'selection') Haptics.selectionAsync();
   };
-  const ripple = t.mode === 'dark' ? 'rgba(237,233,225,0.10)' : 'rgba(32,30,27,0.08)';
+  const ripple = t.mode === 'dark' ? 'rgba(253,249,246,0.10)' : 'rgba(49,45,40,0.08)';
   return (
     <RNPressable
       android_ripple={{ color: ripple, borderless: false, foreground: true }}

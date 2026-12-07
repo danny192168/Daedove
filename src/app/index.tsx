@@ -4,7 +4,7 @@ import { Redirect } from 'expo-router';
 import { supabase } from '@/lib/supabase';
 import { getMyProfile, isProfileComplete } from '@/lib/profile';
 import { useTheme } from '@/design/theme';
-import { DoveMark } from '@/ui/EmptyState';
+import { DoveMark } from '@/ui/DoveMark';
 
 export default function Index() {
   const t = useTheme();

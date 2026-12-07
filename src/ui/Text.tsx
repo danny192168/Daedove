@@ -1,25 +1,62 @@
 import React from 'react';
 import { Text as RNText } from 'react-native';
 import { useTheme } from '@/design/theme';
-import { type as typeTokens } from '@/design/tokens';
+import {
+  type as typeTokens,
+  typeWeight,
+  familyFor,
+  hasHangul,
+} from '@/design/tokens';
 
-export type TextVariant = 'micro' | 'caption' | 'body' | 'bodyStrong' | 'title' | 'heading' | 'display' | 'hero';
+export type TextVariant = keyof typeof typeTokens;
 
 type Props = React.ComponentProps<typeof RNText> & {
   variant?: TextVariant;
   color?: string;
   mono?: boolean;
+  /** Force the Korean face regardless of content — used by inputs. */
+  korean?: boolean;
 };
 
-export function Text({ variant = 'body', color, style, ...rest }: Props) {
+/** Flatten nested children so Hangul inside <Text> spans is still detected. */
+function flatten(node: React.ReactNode): string {
+  if (node === null || node === undefined || typeof node === 'boolean') return '';
+  if (typeof node === 'string' || typeof node === 'number') return String(node);
+  if (Array.isArray(node)) return node.map(flatten).join('');
+  if (React.isValidElement<{ children?: React.ReactNode }>(node)) {
+    return flatten(node.props.children);
+  }
+  return '';
+}
+
+export function Text({
+  variant = 'body',
+  color,
+  mono,
+  korean,
+  style,
+  children,
+  ...rest
+}: Props) {
   const t = useTheme();
   const token = typeTokens[variant];
-  const resolved = color && color in t.colors ? (t.colors as any)[color] : (color ?? t.colors.text);
+  const resolved =
+    color && color in t.colors ? (t.colors as Record<string, string>)[color] : color ?? t.colors.text;
+
+  // Metadata stays mono. Everything else swaps family per string, so Korean
+  // received while the app is in English still renders in Pretendard.
+  const fontFamily =
+    variant === 'micro'
+      ? token.fontFamily
+      : familyFor(typeWeight[variant], korean || hasHangul(flatten(children)));
+
   return (
     <RNText
       maxFontSizeMultiplier={1.3}
-      style={[token, { color: resolved }, style]}
       {...rest}
-    />
+      style={[token, { color: resolved }, { fontFamily }, mono && { fontFamily: 'CommitMono' }, style]}
+    >
+      {children}
+    </RNText>
   );
 }
