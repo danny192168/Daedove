@@ -85,14 +85,30 @@
   box-sizing: border-box;
 }
 
+/* Paper fiber texture — subtle SVG noise at 3% opacity */
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
   scroll-behavior: smooth;
-  background: var(--canvas);
+  background:
+    var(--canvas),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400' viewBox='0 0 400 400'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+  background-repeat: repeat;
   transition:
     background-color 320ms var(--ease-out),
     color 320ms var(--ease-out);
+}
+
+/* Dark mode paper fiber — slightly more visible */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    background-image:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400' viewBox='0 0 400 400'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  }
+}
+:root[data-theme="dark"] {
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400' viewBox='0 0 400 400'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
 }
 
 html,
@@ -270,24 +286,6 @@ button {
   }
 }
 
-.art-frame {
-  position: relative;
-  width: 100%;
-  max-width: 680px;
-  margin-inline: auto;
-}
-.art-frame img {
-  width: 100%;
-  height: auto;
-}
-.art-dark { display: none; }
-:root[data-theme="dark"] .art-light { display: none; }
-:root[data-theme="dark"] .art-dark { display: block; }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .art-light { display: none; }
-  :root:not([data-theme="light"]) .art-dark { display: block; }
-}
-
 .feature-row {
   display: grid;
   gap: 20px 56px;
@@ -330,6 +328,124 @@ textarea {
     transform 120ms var(--ease-out);
 }
 
+/* Language toggle chip — secondary button style */
+.lang-toggle {
+  border: 1px solid var(--line);
+  background-color: var(--surface);
+  color: var(--ink);
+}
+.lang-toggle:hover {
+  background-color: var(--sunk);
+  border-color: var(--accent);
+}
+.lang-toggle:active {
+  transform: scale(0.98);
+  border-color: var(--accent);
+}
+
+/* Theme toggle — square icon button matching .btn dimensions */
+.theme-toggle {
+  padding: 0.62rem;
+  width: 40px;
+  height: 40px;
+}
+
+/* ── Letterpress impression — debossed buttons ── */
+.btn-primary {
+  /* Debossed: top highlight, bottom shadow */
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.15),   /* top highlight */
+    inset 0 -2px 0 rgba(0,0,0,0.12);         /* bottom shadow */
+}
+
+.btn-primary:active {
+  box-shadow:
+    inset 0 2px 0 rgba(0,0,0,0.15),
+    inset 0 -1px 0 rgba(255,255,255,0.1);
+  transform: scale(0.98);
+}
+
+/* Ghost button — subtle impression */
+.btn-small:not(.btn-primary) {
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.08),
+    inset 0 -1px 0 rgba(0,0,0,0.06);
+}
+
+/* Chat frame — letterpressed into the page */
+.chat-frame {
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.12),
+    inset 0 -2px 0 rgba(0,0,0,0.1),
+    0 1px 0 var(--bone-deep),
+    0 4px 12px -4px rgba(27,26,24,0.08);
+}
+.chat-frame::after {
+  content: "";
+  position: absolute;
+  bottom: -2px;
+  left: 8px;
+  right: 8px;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--bone-shadow), transparent);
+  border-radius: 1px;
+  pointer-events: none;
+}
+
+/* Dark mode adjustments for letterpress */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    .btn-primary {
+      box-shadow:
+        inset 0 1px 0 rgba(255,255,255,0.06),
+        inset 0 -2px 0 rgba(0,0,0,0.25);
+    }
+    .chat-frame {
+      box-shadow:
+        inset 0 1px 0 rgba(255,255,255,0.04),
+        inset 0 -2px 0 rgba(0,0,0,0.3),
+        0 1px 0 var(--charcoal-raised),
+        0 4px 12px -4px rgba(0,0,0,0.25);
+    }
+  }
+}
+:root[data-theme="dark"] {
+  .btn-primary {
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,0.06),
+      inset 0 -2px 0 rgba(0,0,0,0.25);
+  }
+  .chat-frame {
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,0.04),
+      inset 0 -2px 0 rgba(0,0,0,0.3),
+      0 1px 0 var(--charcoal-raised),
+      0 4px 12px -4px rgba(0,0,0,0.25);
+  }
+}
+/* ── Section crease lines — folded paper between sections ── */
+section:not(:first-child)::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 10%;
+  right: 10%;
+  height: 1px;
+  background:
+    linear-gradient(90deg,
+      transparent 0%,
+      var(--line) 20%,
+      var(--line) 40%,
+      transparent 45%,
+      transparent 55%,
+      var(--line) 60%,
+      var(--line) 80%,
+      transparent 100%);
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+/* Reduced motion — keep texture, remove animations */
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   html,
