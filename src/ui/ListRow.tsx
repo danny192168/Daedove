@@ -16,7 +16,7 @@ type Props = {
   rule?: boolean;
   /** Left inset for the separator — aligns to the text column. */
   inset?: number;
-  /** Unread emphasis: ink preview and gold timestamp. */
+  /** Unread emphasis: ink preview and accent timestamp. */
   emphasized?: boolean;
   accessibilityLabel?: string;
 };
@@ -59,7 +59,7 @@ export function ListRow({
             {meta ? (
               <Text
                 variant="micro"
-                color={emphasized ? t.colors.goldInk : t.colors.textTertiary}
+                color={emphasized ? t.colors.accent : t.colors.textTertiary}
                 mono
               >
                 {meta}

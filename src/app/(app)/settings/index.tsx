@@ -11,6 +11,8 @@ import { Avatar } from '@/ui/Avatar';
 import { Button } from '@/ui/Button';
 import { Pressable } from '@/ui/Pressable';
 import { useTheme, useThemeStore, type Mode } from '@/design/theme';
+import { TABBAR_FLOAT } from '@/design/tokens';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLanguage } from '@/i18n/language';
 import { signOut } from '@/lib/auth';
 import { getMyProfile, updateMyProfile, type Profile } from '@/lib/profile';
@@ -88,7 +90,7 @@ function Row({
   );
 }
 
-/** Segmented control — warm selected pill (gold tint + gold ink). */
+/** Segmented control — accent selected pill (accent tint + accent ink). */
 function Segmented<T extends string>({
   options,
   value,
@@ -133,15 +135,15 @@ function Segmented<T extends string>({
               justifyContent: 'center',
               gap: 3,
               flexDirection: o.icon ? 'row' : 'column',
-              backgroundColor: active ? t.colors.goldTint : 'transparent',
+              backgroundColor: active ? t.colors.accentTint : 'transparent',
             }}
           >
             {o.icon ? (
-              <Icon name={o.icon} size={17} color={active ? t.colors.goldInk : t.colors.textTertiary} />
+              <Icon name={o.icon} size={17} color={active ? t.colors.accentStrong : t.colors.textTertiary} />
             ) : null}
             <Text
               variant="micro"
-              color={active ? t.colors.goldInk : t.colors.textTertiary}
+              color={active ? t.colors.accentStrong : t.colors.textTertiary}
               style={{ letterSpacing: 0.2 }}
             >
               {o.label}
@@ -155,6 +157,7 @@ function Segmented<T extends string>({
 
 export default function Settings() {
   const t = useTheme();
+  const insets = useSafeAreaInsets();
   const setMode = useThemeStore((s) => s.setMode);
   const mode = useThemeStore((s) => s.mode);
   const { t: tr, language, setLanguage } = useLanguage();
@@ -215,7 +218,7 @@ export default function Settings() {
   return (
     <Screen padded={false}>
       <ScrollView
-        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}
+        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 + TABBAR_FLOAT + insets.bottom }}
         showsVerticalScrollIndicator={false}
       >
         <ScreenHeader title={tr('settings.title')} />
