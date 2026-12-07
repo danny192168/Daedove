@@ -1,0 +1,35 @@
+Excon
+=======
+
+Designer / Foundry: Indian Type Foundry (ITF)
+Source:            https://www.fontshare.com/fonts/excon
+License:           ITF Free Font License (FFL)
+                   https://www.fontshare.com/licenses/itf-ffl
+
+Excon is a Closed Source font distributed by Fontshare and governed by the
+Indian Type Foundry Free Font License. All Fontshare fonts are free for both
+personal and commercial use.
+
+Key terms of the ITF Free Font License (as published by Fontshare):
+
+- The fonts are proprietary freeware, designed, produced and owned by the
+  Indian Type Foundry ("ITF" or "Licensor").
+- The fonts may be used free of charge for personal and commercial projects.
+- To the maximum extent permitted by applicable law, ITF shall not be liable
+  to the licensee or any third party for any direct, indirect, incidental,
+  special, or consequential damages, including loss of profits, revenue,
+  business, or savings, or business interruption, arising out of or in
+  connection with the license or the use of the font.
+- ITF is under no obligation to provide updates, upgrades, maintenance,
+  technical support, or other support services for the font under this
+  license.
+- ITF reserves the right to seek damages and any other remedies available
+  under applicable law for any breach of this license.
+
+For the complete, legally binding license text, see:
+https://www.fontshare.com/licenses/itf-ffl
+
+NOTE: This file replaces an earlier copy of this file that accidentally
+contained a gzipped copy of the Fontshare homepage (a tooling error). It is a
+summary of the license terms as published by Fontshare, not the full EULA.
+The authoritative text lives at the URL above.
