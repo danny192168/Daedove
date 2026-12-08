@@ -11,6 +11,7 @@ import { Avatar } from '@/ui/Avatar';
 import { Field } from '@/ui/Field';
 import { ListRow } from '@/ui/ListRow';
 import { EmptyState } from '@/ui/EmptyState';
+import { SkeletonPeopleList } from '@/ui/Skeleton';
 import { IconButton } from '@/ui/IconButton';
 import { Pressable } from '@/ui/Pressable';
 import { useTheme } from '@/design/theme';
@@ -219,13 +220,10 @@ export default function People() {
             ) : null
           }
         />
-        <View style={{ height: 1, backgroundColor: t.colors.hairline, marginTop: 12 }} />
       </View>
 
       {loading ? (
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-          <ActivityIndicator color={t.colors.accent} />
-        </View>
+        <SkeletonPeopleList count={8} />
       ) : searchingActive ? (
         <View style={{ flex: 1, paddingTop: 8 }}>
           {results.length === 0 && !searching ? (

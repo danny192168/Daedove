@@ -96,6 +96,7 @@ export const en = {
   'chats.searchInConversationPlaceholder': 'Search in conversation',
   'chats.closeMessageSearchA11y': 'Close message search',
   'chats.noMatchingMessages': 'No matching messages',
+  'chats.messageResultsCount': '{count} results',
   'chats.messageActionsA11y': 'Message actions',
   'chats.replyingTo': 'Replying to {sender}',
   'chats.cancelReplyA11y': 'Cancel reply',
@@ -154,7 +155,6 @@ export const en = {
   'settings.english': 'English',
   'settings.korean': '한국어',
   'settings.version': 'Version',
-  'settings.madeForPigeonPost': 'Made for pigeon post',
   'settings.signOut': 'Sign out',
   'settings.signOutConfirmTitle': 'Sign out?',
   'settings.signOutConfirmBody': 'You will need to sign in again to send and receive messages.',
@@ -177,6 +177,11 @@ export const en = {
   'shared.sendGifTitleA11y': 'Send GIF: {title}',
   'shared.gifBadge': 'GIF',
   'shared.playVideoA11y': 'Play video, {duration}',
+  'shared.pauseVideoA11y': 'Pause video',
+  'shared.skipBackA11y': 'Go back {seconds} seconds',
+  'shared.skipForwardA11y': 'Go forward {seconds} seconds',
+  'shared.seekA11y': 'Video position',
+  'shared.closeViewerA11y': 'Close viewer',
   'shared.video': 'Video',
   'shared.videoWithDuration': 'Video · {duration}',
   'shared.photo': 'Photo',
@@ -197,6 +202,7 @@ export const en = {
 
   'chats.typing': '{name} is typing…',
   'chats.typingMultiple': '{count} people are typing…',
+  'chats.scrollToBottomA11y': 'Scroll to bottom',
 } as const;
 
 export type TranslationKey = keyof typeof en;
@@ -299,6 +305,7 @@ export const ko: Record<TranslationKey, string> = {
   'chats.searchInConversationPlaceholder': '대화에서 검색',
   'chats.closeMessageSearchA11y': '메시지 검색 닫기',
   'chats.noMatchingMessages': '일치하는 메시지가 없습니다',
+  'chats.messageResultsCount': '결과 {count}개',
   'chats.messageActionsA11y': '메시지 작업',
   'chats.replyingTo': '{sender}에게 답장',
   'chats.cancelReplyA11y': '답장 취소',
@@ -357,7 +364,6 @@ export const ko: Record<TranslationKey, string> = {
   'settings.english': 'English',
   'settings.korean': '한국어',
   'settings.version': '버전',
-  'settings.madeForPigeonPost': '비둘기 우편을 위해 만들어졌습니다',
   'settings.signOut': '로그아웃',
   'settings.signOutConfirmTitle': '로그아웃할까요?',
   'settings.signOutConfirmBody': '다시 로그인해야 메시지를 보내고 받을 수 있습니다.',
@@ -380,6 +386,11 @@ export const ko: Record<TranslationKey, string> = {
   'shared.sendGifTitleA11y': 'GIF 보내기: {title}',
   'shared.gifBadge': 'GIF',
   'shared.playVideoA11y': '동영상 재생, {duration}',
+  'shared.pauseVideoA11y': '동영상 일시정지',
+  'shared.skipBackA11y': '{seconds}초 뒤로',
+  'shared.skipForwardA11y': '{seconds}초 앞으로',
+  'shared.seekA11y': '동영상 위치',
+  'shared.closeViewerA11y': '뷰어 닫기',
   'shared.video': '동영상',
   'shared.videoWithDuration': '동영상 · {duration}',
   'shared.photo': '사진',
@@ -400,4 +411,5 @@ export const ko: Record<TranslationKey, string> = {
 
   'chats.typing': '{name}님이 입력 중입니다',
   'chats.typingMultiple': '{count}명이 입력 중입니다',
+  'chats.scrollToBottomA11y': '맨 아래로 스크롤',
 } as const;

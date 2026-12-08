@@ -9,6 +9,8 @@ type Props = {
   meta?: string;
   /** Space above the rule. */
   top?: number;
+  /** Space between the heading and the controls it labels. */
+  bottom?: number;
 };
 
 /**
@@ -18,10 +20,10 @@ type Props = {
  * its own weight — no uppercase eyebrow above it. This mirrors that: a rule
  * across the full measure, then a 17px semibold title.
  */
-export function SectionHeading({ title, meta, top = 0 }: Props) {
+export function SectionHeading({ title, meta, top = 0, bottom = 0 }: Props) {
   const t = useTheme();
   return (
-    <View style={{ marginTop: top }}>
+    <View style={{ marginTop: top, marginBottom: bottom }}>
       <View
         style={{
           height: StyleSheet.hairlineWidth,
