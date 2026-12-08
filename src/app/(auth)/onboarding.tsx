@@ -126,7 +126,7 @@ export default function Onboarding() {
     return (
       <Screen padded={false}>
         <View style={{ paddingTop: 12 }}>
-          <ScreenHeader title={tr('onboarding.profileTitleSetup')} subtitle={tr('onboarding.profileSubtitle')} />
+          <ScreenHeader title={tr('onboarding.profileTitleEdit')} subtitle={tr('onboarding.profileSubtitle')} />
         </View>
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 }}>
           <SkeletonPulse width={96} height={96} radius={48} />
