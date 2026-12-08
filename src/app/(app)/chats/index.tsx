@@ -16,6 +16,7 @@ import {
 import { useLocalSearchParams, router, useCanGoBack } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { Image } from 'expo-image';
 import { Screen } from '@/ui/Screen';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { Text } from '@/ui/Text';
@@ -27,7 +28,7 @@ import { Field } from '@/ui/Field';
 import { ListRow } from '@/ui/ListRow';
 import { EmptyState } from '@/ui/EmptyState';
 import { Pressable } from '@/ui/Pressable';
-import { MediaBubble } from '@/ui/MediaBubble';
+import { MediaBubble, MediaGallery } from '@/ui/MediaBubble';
 import { GifPicker } from '@/ui/GifPicker';
 import { MessageActionsSheet } from '@/ui/MessageActionsSheet';
 import { SkeletonChatList, SkeletonList, SkeletonPulse } from '@/ui/Skeleton';
@@ -44,7 +45,7 @@ import {
 import { useUnreadStore } from '@/lib/unread';
 import { useOnlineUsers, useIsOnline } from '@/lib/presence';
 import {
-  pickMedia, sendPickedMedia, sendGifMessage, mediaUrl, type GifResult,
+  pickMedia, sendPickedMedia, sendGifMessage, mediaUrl, type GifResult, type PickedMedia,
 } from '@/lib/media';
 import { translateMessage } from '@/lib/translate';
 import { hydrateQuery, persistQuery } from '@/lib/queryPersist';
@@ -383,6 +384,11 @@ function ChatView({
   const isSending = sendMutation.isPending;
   const [text, setText] = useState('');
   const [uploading, setUploading] = useState(false);
+  /** Progress of the current media upload (0-100). */
+  const [uploadProgress, setUploadProgress] = useState(0);
+  /** The media currently being uploaded, for the Telegram-style progress row. */
+  const [uploadMedia, setUploadMedia] = useState<PickedMedia | null>(null);
+  const uploadAbortRef = useRef<AbortController | null>(null);
   const [attachOpen, setAttachOpen] = useState(false);
   const [gifsOpen, setGifsOpen] = useState(false);
   const [convKind, setConvKind] = useState<'direct' | 'group'>('direct');
@@ -415,6 +421,38 @@ function ChatView({
   const [highlightId, setHighlightId] = useState<string | null>(null);
   const [showScrollToBottom, setShowScrollToBottom] = useState(false);
   const [keyboardOpen, setKeyboardOpen] = useState(false);
+
+  const [galleryOpen, setGalleryOpen] = useState(false);
+  const [galleryIndex, setGalleryIndex] = useState(0);
+  const galleryItems = useMemo<{ url: string; kind: string; duration: number | null }[]>(() => {
+    const items: { url: string; kind: string; duration: number | null }[] = [];
+    for (const m of messages) {
+      if (m.kind !== 'image' && m.kind !== 'video' && m.kind !== 'gif') continue;
+      const url = mediaUrl(m);
+      if (!url) continue;
+      items.push({ url, kind: m.kind, duration: m.metadata?.duration ?? null });
+    }
+    return items;
+  }, [messages]);
+
+  const galleryIndexById = useMemo(() => {
+    const map = new Map<string, number>();
+    let i = 0;
+    for (const m of messages) {
+      if (m.kind === 'image' || m.kind === 'video' || m.kind === 'gif') {
+        const u = mediaUrl(m);
+        if (u) map.set(m.id, i++);
+      }
+    }
+    return map;
+  }, [messages]);
+
+  const openGallery = (messageId: string) => {
+    const i = galleryIndexById.get(messageId);
+    if (i == null) return;
+    setGalleryIndex(i);
+    setGalleryOpen(true);
+  };
 
   const listRef = useRef<FlatList>(null);
   const inputRef = useRef<React.ElementRef<typeof TextInput>>(null);
@@ -639,16 +677,47 @@ function ChatView({
   async function handlePick(type: 'image' | 'video') {
     if (isSending || uploading) return;
     setAttachOpen(false);
+    const ctrl = new AbortController();
+    uploadAbortRef.current = ctrl;
+    setUploadProgress(0);
     setUploading(true);
+
     try {
       const media = await pickMedia(type);
-      if (!media) return;
-      appendMessage(await sendPickedMedia(convId, media));
+      if (!media) { setUploading(false); return; }
+      setUploadMedia(media);
+
+      const uploaded = await sendPickedMedia(convId, media, {
+        onProgress: (p) => {
+          if (!ctrl.signal.aborted) setUploadProgress(p);
+        },
+        signal: ctrl.signal,
+      });
+
+      if (ctrl.signal.aborted) return;
+      appendMessage(uploaded);
     } catch (e: any) {
-      Alert.alert(tr('chats.uploadFailed'), e?.message ?? tr('common.tryAgain'));
+      if (e?.message === 'aborted' || ctrl.signal.aborted) {
+        // Cancelled by user.
+      } else {
+        Alert.alert(tr('chats.uploadFailed'), e?.message ?? tr('common.tryAgain'));
+      }
     } finally {
       setUploading(false);
+      setUploadProgress(0);
+      setUploadMedia(null);
+      uploadAbortRef.current = null;
     }
+  }
+
+  async function cancelUpload() {
+    const ctrl = uploadAbortRef.current;
+    if (!ctrl) return;
+    ctrl.abort();
+    setUploading(false);
+    setUploadProgress(0);
+    setUploadMedia(null);
+    uploadAbortRef.current = null;
   }
 
   async function handleGif(gif: GifResult) {
@@ -856,7 +925,10 @@ function ChatView({
             ) : null}
 
             {hasMedia ? (
-              <MediaBubble message={m} />
+              <MediaBubble
+                message={m}
+                onMediaPress={() => openGallery(m.id)}
+              />
             ) : (
               <View style={{ paddingHorizontal: 12, paddingTop: 8, paddingBottom: reactionList.length ? 20 : 6 }}>
                 <Text variant="body" color={bodyColor}>
@@ -1274,10 +1346,47 @@ function ChatView({
             </View>
           ) : null}
 
-          {uploading ? (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingBottom: 8 }}>
-              <ActivityIndicator size="small" color={t.colors.accent} />
-              <Text variant="caption" color={t.colors.textSecondary}>{tr('chats.uploading')}</Text>
+          {uploadMedia ? (
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 10,
+                paddingHorizontal: 10,
+                paddingVertical: 8,
+                backgroundColor: t.colors.surface,
+                borderRadius: 10,
+                marginBottom: 8,
+              }}
+            >
+              <View style={{ width: 44, height: 44, borderRadius: 10, overflow: 'hidden', backgroundColor: t.colors.surfaceSunk }}>
+                {uploadMedia.type === 'video' ? (
+                  <Image source={{ uri: uploadMedia.uri }} style={StyleSheet.absoluteFill} contentFit="cover" />
+                ) : (
+                  <Image source={{ uri: uploadMedia.uri }} style={StyleSheet.absoluteFill} contentFit="cover" />
+                )}
+                {uploadMedia.type === 'video' ? (
+                  <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
+                    <Icon name="film" size={20} color="rgba(255,255,255,0.8)" />
+                  </View>
+                ) : null}
+              </View>
+              <View style={{ flex: 1, gap: 4 }}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <Text variant="caption" color={t.colors.textSecondary} numberOfLines={1}>
+                    {uploadMedia.type === 'video' ? tr('chats.video') : tr('chats.photo')}
+                  </Text>
+                  <Text variant="micro" color={t.colors.textTertiary} mono>
+                    {Math.round(uploadProgress)}%
+                  </Text>
+                </View>
+                <View style={{ height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.12)', overflow: 'hidden' }}>
+                  <View style={{ width: `${Math.max(0, Math.min(100, uploadProgress))}%`, height: 6, backgroundColor: t.colors.accentStrong }} />
+                </View>
+              </View>
+              <Pressable onPress={cancelUpload} accessibilityLabel={tr('common.cancel')} style={{ padding: 4 }}>
+                <Icon name="close" size={18} color={t.colors.textSecondary} />
+              </Pressable>
             </View>
           ) : null}
 
@@ -1422,6 +1531,15 @@ function ChatView({
           </View>
         </View>
       </Modal>
+
+      {galleryOpen && galleryItems.length > 0 ? (
+        <MediaGallery
+          items={galleryItems}
+          index={galleryIndex}
+          onClose={() => setGalleryOpen(false)}
+          onChange={(i) => setGalleryIndex(i)}
+        />
+      ) : null}
 
       <GifPicker
         visible={gifsOpen}

@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { Modal, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import { useVideoPlayer, VideoView } from 'expo-video';
@@ -15,7 +15,7 @@ import type { Message } from '@/lib/chat';
 const MAX_WIDTH = 260;
 
 /** Seconds moved by the skip controls. */
-const SKIP_SECONDS = 10;
+const SKIP_SECONDS = 5;
 
 function displaySize(m: Message, fallback: [number, number]): [number, number] {
   const ratio = (m.metadata?.width && m.metadata?.height)
@@ -40,8 +40,19 @@ function formatDuration(seconds?: number | null) {
  * Videos show their Cloudinary poster frame with a play badge; tapping opens a
  * full-screen Telegram-style viewer instead of playing a tiny inline clip.
  * Images and GIFs open the same viewer at full size.
+ *
+ * When `onMediaPress` is provided (by the conversation screen), tapping opens
+ * a gallery that can page through every image/video in the thread instead of
+ * just this one message.
  */
-export function MediaBubble({ message }: { message: Message }) {
+export function MediaBubble({
+  message,
+  onMediaPress,
+}: {
+  message: Message;
+  /** Opens the media gallery for this bubble's message (index resolved by id). */
+  onMediaPress?: () => void;
+}) {
   const t = useTheme();
   const { t: tr } = useLanguage();
   const [viewerOpen, setViewerOpen] = useState(false);
@@ -59,7 +70,10 @@ export function MediaBubble({ message }: { message: Message }) {
   return (
     <View>
       <Pressable
-        onPress={() => setViewerOpen(true)}
+        onPress={() => {
+          if (onMediaPress) onMediaPress();
+          else setViewerOpen(true);
+        }}
         accessibilityRole="button"
         accessibilityLabel={
           isVideo
@@ -194,12 +208,12 @@ function CloseButton({ onPress, label }: { onPress: () => void; label: string })
   );
 }
 
-function FullscreenImage({ url, onClose }: { url: string; onClose: () => void }) {
+function FullscreenImage({ url, onClose, showClose = true }: { url: string; onClose: () => void; showClose?: boolean }) {
   const { t: tr } = useLanguage();
   return (
     <View style={{ flex: 1, backgroundColor: '#000000' }}>
       <Image source={url} style={StyleSheet.absoluteFill} contentFit="contain" transition={120} />
-      <CloseButton onPress={onClose} label={tr('shared.closeViewerA11y')} />
+      {showClose ? <CloseButton onPress={onClose} label={tr('shared.closeViewerA11y')} /> : null}
     </View>
   );
 }
@@ -222,19 +236,19 @@ function SkipButton({
       accessibilityRole="button"
       accessibilityLabel={label}
       style={{
-        width: 52,
-        height: 52,
-        borderRadius: 26,
+        width: 56,
+        height: 56,
+        borderRadius: 28,
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: 'rgba(255,255,255,0.14)',
+        backgroundColor: 'rgba(255,255,255,0.16)',
       }}
     >
       <Icon
         name={direction === 'back' ? 'seekBack' : 'seekForward'}
-        size={30}
+        size={32}
         color="#FFFFFF"
-        strokeWidth={1.6}
+        strokeWidth={1.8}
       />
       <Text
         variant="micro"
@@ -257,10 +271,12 @@ function FullscreenVideo({
   url,
   fallbackDuration,
   onClose,
+  showClose = true,
 }: {
   url: string;
   fallbackDuration: number | null;
   onClose: () => void;
+  showClose?: boolean;
 }) {
   const insets = useSafeAreaInsets();
   const { t: tr } = useLanguage();
@@ -278,10 +294,14 @@ function FullscreenVideo({
   /** Non-null while the finger is on the progress bar. */
   const [scrub, setScrub] = useState<number | null>(null);
   const [trackWidth, setTrackWidth] = useState(0);
+  /** While true, ignore incoming timeUpdate events so the scrubber doesn't
+   *  fight the finger and the bar doesn't glitch back and forth. */
+  const isScrubbing = useRef(false);
 
   // The player reports far more often than the bar needs to repaint, but a
   // plain event listener keeps the position honest on every platform.
   useEventListener(player, 'timeUpdate', ({ currentTime }) => {
+    if (isScrubbing.current) return;
     setPosition(currentTime);
   });
   useEventListener(player, 'playingChange', ({ isPlaying }) => {
@@ -338,10 +358,19 @@ function FullscreenVideo({
     onStartShouldSetResponder: () => true,
     onMoveShouldSetResponder: () => true,
     onResponderTerminationRequest: () => false,
-    onResponderGrant: (e: any) => seekFromTouch(e.nativeEvent.locationX),
+    onResponderGrant: (e: any) => {
+      isScrubbing.current = true;
+      seekFromTouch(e.nativeEvent.locationX);
+    },
     onResponderMove: (e: any) => seekFromTouch(e.nativeEvent.locationX),
-    onResponderRelease: () => setScrub(null),
-    onResponderTerminate: () => setScrub(null),
+    onResponderRelease: () => {
+      isScrubbing.current = false;
+      setScrub(null);
+    },
+    onResponderTerminate: () => {
+      isScrubbing.current = false;
+      setScrub(null);
+    },
   };
 
   return (
@@ -368,8 +397,7 @@ function FullscreenVideo({
         style={StyleSheet.absoluteFill}
       />
 
-      <CloseButton onPress={onClose} label={tr('shared.closeViewerA11y')} />
-
+      {showClose ? <CloseButton onPress={onClose} label={tr('shared.closeViewerA11y')} /> : null}
       <View
         pointerEvents="box-none"
         style={{
@@ -381,7 +409,7 @@ function FullscreenVideo({
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'center',
-          gap: 34,
+          gap: 30,
         }}
       >
         <SkipButton
@@ -395,15 +423,15 @@ function FullscreenVideo({
           accessibilityRole="button"
           accessibilityLabel={playing ? tr('shared.pauseVideoA11y') : tr('shared.playVideoA11y', { duration: clock(duration) })}
           style={{
-            width: 68,
-            height: 68,
-            borderRadius: 34,
+            width: 76,
+            height: 76,
+            borderRadius: 38,
             alignItems: 'center',
             justifyContent: 'center',
-            backgroundColor: 'rgba(255,255,255,0.18)',
+            backgroundColor: 'rgba(255,255,255,0.20)',
           }}
         >
-          <Icon name={playing ? 'pause' : 'play'} size={32} color="#FFFFFF" />
+          <Icon name={playing ? 'pause' : 'play'} size={36} color="#FFFFFF" />
         </Pressable>
 
         <SkipButton
@@ -431,13 +459,13 @@ function FullscreenVideo({
             max: Math.max(1, Math.round(duration)),
             now: Math.round(shown),
           }}
-          style={{ height: 30, justifyContent: 'center' }}
+          style={{ height: 32, justifyContent: 'center' }}
         >
           <View
             style={{
               height: 4,
               borderRadius: 999,
-              backgroundColor: 'rgba(255,255,255,0.28)',
+              backgroundColor: 'rgba(255,255,255,0.30)',
               overflow: 'hidden',
             }}
           >
@@ -473,5 +501,112 @@ function FullscreenVideo({
         </View>
       </View>
     </View>
+  );
+}
+
+/**
+ * Telegram-style media gallery: page through every image/video in a thread.
+ * Shows the current item with prev/next arrows, a counter, and a close disc.
+ */
+export function MediaGallery({
+  items,
+  index,
+  onClose,
+  onChange,
+}: {
+  items: { url: string; kind: string; duration?: number | null }[];
+  index: number;
+  onClose: () => void;
+  onChange: (i: number) => void;
+}) {
+  const { t: tr } = useLanguage();
+  const current = items[index];
+  if (!current) return null;
+
+  const isVideo = current.kind === 'video';
+
+  return (
+    <Modal
+      visible
+      transparent
+      animationType="fade"
+      statusBarTranslucent
+      navigationBarTranslucent
+      presentationStyle="overFullScreen"
+      onRequestClose={onClose}
+    >
+      <View style={{ flex: 1, backgroundColor: '#000000' }}>
+        {isVideo ? (
+          <FullscreenVideo
+            url={current.url}
+            fallbackDuration={current.duration ?? null}
+            onClose={onClose}
+            showClose={false}
+          />
+        ) : (
+          <FullscreenImage url={current.url} onClose={onClose} showClose={false} />
+        )}
+
+        <CloseButton onPress={onClose} label={tr('shared.closeViewerA11y')} />
+
+        <View
+          pointerEvents="box-none"
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            paddingHorizontal: 14,
+            paddingTop: 12,
+          }}
+        >
+          {index > 0 ? (
+            <Pressable
+              onPress={() => onChange(index - 1)}
+              accessibilityRole="button"
+              accessibilityLabel={tr('shared.previousMediaA11y')}
+              style={{
+                width: 44,
+                height: 44,
+                borderRadius: 22,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: 'rgba(255,255,255,0.16)',
+              }}
+            >
+              <Icon name="chevronLeft" size={24} color="#FFFFFF" />
+            </Pressable>
+          ) : null}
+
+          <View style={{ alignItems: 'center' }}>
+            <Text variant="micro" color="rgba(255,255,255,0.9)" mono>
+              {index + 1} / {items.length}
+            </Text>
+          </View>
+
+          {index < items.length - 1 ? (
+            <Pressable
+              onPress={() => onChange(index + 1)}
+              accessibilityRole="button"
+              accessibilityLabel={tr('shared.nextMediaA11y')}
+              style={{
+                width: 44,
+                height: 44,
+                borderRadius: 22,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: 'rgba(255,255,255,0.16)',
+              }}
+            >
+              <Icon name="chevronRight" size={24} color="#FFFFFF" />
+            </Pressable>
+          ) : null}
+        </View>
+      </View>
+    </Modal>
   );
 }
