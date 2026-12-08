@@ -56,6 +56,7 @@ export function MediaBubble({
   const t = useTheme();
   const { t: tr } = useLanguage();
   const [viewerOpen, setViewerOpen] = useState(false);
+  const [imageFailed, setImageFailed] = useState(false);
 
   const url = mediaUrl(message);
   if (!url) return null;
@@ -90,12 +91,31 @@ export function MediaBubble({
         }}
       >
         {poster ? (
-          <Image
-            source={poster}
-            style={{ width, height }}
-            contentFit="cover"
-            transition={120}
-          />
+          imageFailed ? (
+            <View
+              style={{
+                width,
+                height,
+                backgroundColor: t.colors.surfaceSunk,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <Icon
+                name={isVideo ? 'film' : 'images'}
+                size={34}
+                color="rgba(255,255,255,0.45)"
+              />
+            </View>
+          ) : (
+            <Image
+              source={poster}
+              style={{ width, height }}
+              contentFit="cover"
+              transition={120}
+              onError={() => setImageFailed(true)}
+            />
+          )
         ) : (
           <View
             style={{
@@ -210,9 +230,16 @@ function CloseButton({ onPress, label }: { onPress: () => void; label: string })
 
 function FullscreenImage({ url, onClose, showClose = true }: { url: string; onClose: () => void; showClose?: boolean }) {
   const { t: tr } = useLanguage();
+  const [imageFailed, setImageFailed] = useState(false);
   return (
     <View style={{ flex: 1, backgroundColor: '#000000' }}>
-      <Image source={url} style={StyleSheet.absoluteFill} contentFit="contain" transition={120} />
+      {imageFailed ? (
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#000000' }}>
+          <Icon name="images" size={48} color="rgba(255,255,255,0.35)" />
+        </View>
+      ) : (
+        <Image source={url} style={StyleSheet.absoluteFill} contentFit="contain" transition={120} onError={() => setImageFailed(true)} />
+      )}
       {showClose ? <CloseButton onPress={onClose} label={tr('shared.closeViewerA11y')} /> : null}
     </View>
   );
