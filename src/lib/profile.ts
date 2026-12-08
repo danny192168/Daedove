@@ -1,3 +1,4 @@
+import * as ImageManipulator from 'expo-image-manipulator';
 import { supabase } from './supabase';
 
 export type Profile = {
@@ -68,13 +69,22 @@ export function isProfileComplete(p: Profile | null): boolean {
 export async function uploadAvatar(uri: string): Promise<string> {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error('errors.notSignedIn');
-  const ext = uri.split('.').pop()?.split('?')[0]?.toLowerCase() || 'jpg';
+
+  // Resize down to a reasonable avatar size so profile pictures load fast and
+  // don't eat storage/bandwidth on every render.
+  const manipulated = await ImageManipulator.manipulateAsync(
+    uri,
+    [{ resize: { width: 512, height: 512 } }],
+    { compress: 0.85, format: ImageManipulator.SaveFormat.JPEG },
+  );
+
+  const ext = 'jpg';
   const path = `${user.id}/avatar.${ext}`;
-  const res = await fetch(uri);
+  const res = await fetch(manipulated.uri);
   const blob = await res.blob();
   const { error } = await supabase.storage.from('avatars').upload(path, blob, {
     upsert: true,
-    contentType: blob.type || 'image/jpeg',
+    contentType: 'image/jpeg',
   });
   if (error) throw error;
   const { data } = supabase.storage.from('avatars').getPublicUrl(path);

@@ -103,7 +103,7 @@ async function requestSignature(mediaType: 'image' | 'video'): Promise<Signature
   return data as Signature;
 }
 
-async function uploadToCloudinary(media: PickedMedia): Promise<CloudinaryResult> {
+async function uploadToCloudinary(media: PickedMedia, signal?: AbortSignal): Promise<CloudinaryResult> {
   const sig = await requestSignature(media.type);
   const cloudName = sig.cloud_name || env.cloudinaryCloudName;
   const body = new FormData();
@@ -121,7 +121,7 @@ async function uploadToCloudinary(media: PickedMedia): Promise<CloudinaryResult>
 
   const res = await expoFetch(
     `https://api.cloudinary.com/v1_1/${cloudName}/${media.type}/upload`,
-    { method: 'POST', body }
+    { method: 'POST', body, signal }
   );
   const result = (await res.json()) as CloudinaryResult;
   if (!res.ok || !result.secure_url) {
@@ -130,12 +130,23 @@ async function uploadToCloudinary(media: PickedMedia): Promise<CloudinaryResult>
   return result;
 }
 
-export async function sendPickedMedia(convId: string, media: PickedMedia): Promise<Message> {
+export async function sendPickedMedia(
+  convId: string,
+  media: PickedMedia,
+  opts?: { onProgress?: (p: number) => void; signal?: AbortSignal },
+): Promise<Message> {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error('errors.notSignedIn');
 
+  const tick = (p: number) => { opts?.onProgress?.(p); };
+
   const prepared = await compressImage(media);
-  const uploaded = await uploadToCloudinary(prepared);
+  tick(25);
+  if (opts?.signal?.aborted) throw new Error('aborted');
+
+  const uploaded = await uploadToCloudinary(prepared, opts?.signal);
+  tick(60);
+  if (opts?.signal?.aborted) throw new Error('aborted');
   const cloudName = env.cloudinaryCloudName;
 
   const metadata = {
@@ -155,6 +166,9 @@ export async function sendPickedMedia(convId: string, media: PickedMedia): Promi
     mime: prepared.mimeType ?? null,
   };
 
+  tick(90);
+  if (opts?.signal?.aborted) throw new Error('aborted');
+
   const { data, error } = await supabase
     .from('messages')
     .insert({
@@ -167,6 +181,7 @@ export async function sendPickedMedia(convId: string, media: PickedMedia): Promi
     .select()
     .single();
   if (error) throw error;
+  tick(100);
   return data as Message;
 }
 

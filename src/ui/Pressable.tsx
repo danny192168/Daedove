@@ -28,18 +28,18 @@ export function Pressable({ haptic = 'none', style, onPressIn, ...rest }: Props)
       // Swallow — haptics must never crash or nag.
     }
   };
-  const ripple = t.mode === 'dark' ? 'rgba(253,249,246,0.10)' : 'rgba(49,45,40,0.08)';
+  const ripple = t.mode === 'dark' ? 'rgba(253,249,246,0.04)' : 'rgba(49,45,40,0.03)';
   return (
     <RNPressable
-      // borderless: true keeps the ripple clipped to the view's rounded bounds,
-      // so capsules and segmented controls don't spill a square press effect.
+      // Subtle ripple, clipped to the view's rounded bounds so it never
+      // spills outside capsules or segmented controls.
       android_ripple={{ color: ripple, borderless: true, foreground: true }}
       hitSlop={8}
       style={(state) => {
         const base = typeof style === 'function' ? style(state) : style;
-        // Consistent pressed feedback on both platforms without spilling outside
-        // rounded corners.
-        return state.pressed ? [base as object, { opacity: 0.7 }] : (base as object);
+        // Opacity is the primary press signal on both platforms; the ripple is
+        // a faint accent underneath.
+        return state.pressed ? [base as object, { opacity: 0.82 }] : (base as object);
       }}
       onPressIn={(e) => { fire(); onPressIn?.(e); }}
       {...rest}

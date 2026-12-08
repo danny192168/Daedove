@@ -1,5 +1,6 @@
 import React, { useCallback, useState } from 'react';
-import { View, Switch, Alert, ScrollView, StyleSheet } from 'react-native';
+import { View, Switch, Alert, ScrollView, ActivityIndicator, StyleSheet } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
 import { router, useFocusEffect } from 'expo-router';
 import Constants from 'expo-constants';
 import { Screen } from '@/ui/Screen';
@@ -15,7 +16,7 @@ import { TABBAR_FLOAT } from '@/design/tokens';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLanguage } from '@/i18n/language';
 import { signOut } from '@/lib/auth';
-import { getMyProfile, updateMyProfile, type Profile } from '@/lib/profile';
+import { getMyProfile, updateMyProfile, uploadAvatar, type Profile } from '@/lib/profile';
 import { setPresenceEnabled } from '@/lib/presence';
 import { supabase } from '@/lib/supabase';
 
@@ -169,6 +170,34 @@ export default function Settings() {
   const [savingDiscoverable, setSavingDiscoverable] = useState(false);
   const [showOnline, setShowOnline] = useState(true);
   const [savingPresence, setSavingPresence] = useState(false);
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+
+  async function pickProfilePhoto() {
+    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!perm.granted) {
+      Alert.alert(tr('onboarding.permissionNeeded'), tr('onboarding.photoAccess'));
+      return;
+    }
+    const res = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.85,
+    });
+    if (res.canceled || !res.assets?.[0]) return;
+    try {
+      setUploadingAvatar(true);
+      const url = await uploadAvatar(res.assets[0].uri);
+      setAvatarUrl(url);
+      await updateMyProfile({ avatar_url: url, avatar_style: 'upload' });
+      setProfile((p) => (p ? { ...p, avatar_url: url } : p));
+    } catch {
+      Alert.alert(tr('onboarding.uploadFailed'), tr('common.tryAgain'));
+    } finally {
+      setUploadingAvatar(false);
+    }
+  }
 
   useFocusEffect(
     useCallback(() => {
@@ -229,20 +258,43 @@ export default function Settings() {
 
         {/* Profile — flat, hairline-bounded, no card */}
         <View style={{ paddingVertical: 16 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+          <View style={{ alignItems: 'center', position: 'relative', marginBottom: 10 }}>
             <Avatar
               seed={profile?.avatar_seed ?? 'seed'}
-              url={profile?.avatar_url}
+              url={avatarUrl || profile?.avatar_url}
               name={profile?.display_name}
-              size={64}
+              size={88}
             />
-            <View style={{ flex: 1 }}>
-              <Text variant="heading" numberOfLines={1}>{profile?.display_name ?? tr('settings.profileFallbackName')}</Text>
-              <Text variant="caption" color={t.colors.textSecondary} mono numberOfLines={1} style={{ marginTop: 2 }}>
-                @{profile?.handle ?? '—'}
-              </Text>
-            </View>
+            <Pressable
+              onPress={pickProfilePhoto}
+              disabled={uploadingAvatar}
+              accessibilityRole="button"
+              accessibilityLabel={tr('onboarding.uploadPhotoA11y')}
+              style={{
+                position: 'absolute',
+                right: 6,
+                bottom: 6,
+                width: 34,
+                height: 34,
+                borderRadius: 17,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: uploadingAvatar ? t.colors.surfaceSunk : t.colors.accentStrong,
+              }}
+            >
+              {uploadingAvatar ? (
+                <ActivityIndicator size="small" color={t.colors.onAccent} />
+              ) : (
+                <Icon name="camera" size={16} color={t.colors.onAccent} />
+              )}
+            </Pressable>
           </View>
+          <Text variant="heading" numberOfLines={1} style={{ textAlign: 'center' }}>
+            {profile?.display_name ?? tr('settings.profileFallbackName')}
+          </Text>
+          <Text variant="caption" color={t.colors.textSecondary} mono numberOfLines={1} style={{ marginTop: 2, textAlign: 'center' }}>
+            @{profile?.handle ?? '—'}
+          </Text>
           {profile?.bio ? (
             <Text variant="caption" color={t.colors.textSecondary} style={{ marginTop: 12 }}>
               {profile.bio}

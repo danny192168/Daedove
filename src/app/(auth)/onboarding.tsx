@@ -18,8 +18,6 @@ import {
 } from '@/lib/profile';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 
-const SHUFFLE_SEEDS = ['pigeon', 'dove', 'sparrow', 'finch', 'wren', 'lark', 'swift', 'tern'];
-
 export default function Onboarding() {
   const t = useTheme();
   const { t: tr } = useLanguage();
@@ -71,12 +69,6 @@ export default function Onboarding() {
     }, 400);
     return () => clearTimeout(timer);
   }, [handle, profile?.id]);
-
-  function shuffleAvatar() {
-    const seed = SHUFFLE_SEEDS[Math.floor(Math.random() * SHUFFLE_SEEDS.length)] + '-' + Math.random().toString(36).slice(2, 8);
-    setAvatarSeed(seed);
-    setAvatarUrl(null);
-  }
 
   async function pickPhoto() {
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -173,27 +165,6 @@ export default function Onboarding() {
             <Avatar seed={previewSeed} url={previewUrl} name={displayName || profile?.display_name} size={120} />
           </View>
           <View style={{ flexDirection: 'row', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
-            <Pressable
-              onPress={shuffleAvatar}
-              accessibilityRole="button"
-              accessibilityLabel={tr('onboarding.shuffleCatA11y')}
-              disabled={submitting}
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 6,
-                minHeight: 40,
-                paddingHorizontal: 14,
-                borderRadius: 20,
-                borderWidth: 1,
-                borderColor: t.colors.hairline,
-                backgroundColor: submitting ? t.colors.surfaceSunk : 'transparent',
-                opacity: submitting ? 0.5 : 1,
-              }}
-            >
-              <Icon name="dice" size={17} color={t.colors.accent} />
-              <Text variant="caption" color={t.colors.accentStrong}>{tr('onboarding.shuffleCat')}</Text>
-            </Pressable>
             <Pressable
               onPress={pickPhoto}
               accessibilityRole="button"
