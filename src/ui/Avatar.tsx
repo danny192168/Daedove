@@ -74,6 +74,7 @@ export function Avatar({
         ) : (
           <Image
             source={{ uri: src }}
+            key={src}
             style={{ width: size, height: size }}
             contentFit="cover"
             transition={120}
