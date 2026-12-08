@@ -197,7 +197,7 @@ export default function People() {
 
   return (
     <Screen padded={false} style={{ paddingBottom: TABBAR_FLOAT + insets.bottom }}>
-      <View style={{ paddingHorizontal: 20 }}>
+      <View style={{ paddingHorizontal: 20, paddingBottom: 12 }}>
         <ScreenHeader
           title={tr('people.title')}
           subtitle={tr('people.subtitle')}

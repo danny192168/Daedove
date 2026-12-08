@@ -217,7 +217,7 @@ function ChatsList() {
           />
         }
         ListHeaderComponent={
-          <View style={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 8 }}>
+          <View style={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 12 }}>
             <ScreenHeader
               title={tr('chats.title')}
               action={
