@@ -222,7 +222,6 @@ function ChatsList() {
           const name = c.kind === 'group' ? (c.title ?? tr('chats.group')) : (c.other?.display_name ?? tr('chats.unknown'));
           const seed = c.kind === 'group' ? c.id : (c.other?.avatar_seed ?? 'seed');
           const url = c.kind === 'group' ? c.avatar_url : c.other?.avatar_url;
-          const handle = c.kind === 'direct' && c.other?.handle ? `@${c.other.handle}` : null;
           const peerOnline = c.kind === 'direct' && !!c.other?.id && online.has(c.other.id);
           const youPrefix = c.last_sender_id && me && c.last_sender_id === me ? `${tr('chats.you')}: ` : '';
           const unread = c.unread > 0;
@@ -239,10 +238,10 @@ function ChatsList() {
                 />
               }
               title={name}
-              subtitle={handle}
               meta={formatListTime(c.last_message_at, language)}
               preview={`${youPrefix}${c.last_preview ?? tr('chats.noMessagesYet')}`}
               emphasized={unread}
+              rule={false}
               trailing={unread ? <UnreadPill count={c.unread} /> : null}
               accessibilityLabel={
                 [
@@ -700,9 +699,9 @@ function ChatView({
             onLongPress={() => setActionsFor(m)}
             accessibilityLabel={tr('chats.messageActionsA11y')}
             style={{
-              borderRadius: 10,
-              borderBottomRightRadius: isMine && isLastInGroup ? 4 : 10,
-              borderBottomLeftRadius: !isMine && isLastInGroup ? 4 : 10,
+              borderRadius: t.radius.xl,
+              borderBottomRightRadius: isMine && isLastInGroup ? 6 : t.radius.xl,
+              borderBottomLeftRadius: !isMine && isLastInGroup ? 6 : t.radius.xl,
               backgroundColor: bubbleBg,
               borderWidth: !hasMedia && !isMine ? StyleSheet.hairlineWidth : 0,
               borderColor: t.colors.hairline,
@@ -713,11 +712,14 @@ function ChatView({
             {quoted ? (
               <View
                 style={{
-                  borderLeftWidth: 2,
-                  borderLeftColor: isMine ? t.colors.onAccent : t.colors.accent,
-                  paddingLeft: 8,
-                  marginHorizontal: hasMedia ? 8 : 12,
-                  marginTop: hasMedia ? 8 : 10,
+                  // A tinted chip, not a one-sided bar — the sender label
+                  // carries the attribution, the tint carries the grouping.
+                  backgroundColor: isMine ? 'rgba(255,255,255,0.12)' : t.colors.surfaceSunk,
+                  borderRadius: 6,
+                  paddingHorizontal: 8,
+                  paddingVertical: 6,
+                  marginHorizontal: hasMedia ? 8 : 6,
+                  marginTop: hasMedia ? 8 : 6,
                   marginBottom: 2,
                   opacity: 0.9,
                 }}
@@ -1020,10 +1022,8 @@ function ChatView({
                 marginBottom: 8,
                 paddingHorizontal: 10,
                 paddingVertical: 8,
-                borderRadius: 6,
+                borderRadius: 10,
                 backgroundColor: t.colors.surfaceSunk,
-                borderLeftWidth: 2,
-                borderLeftColor: t.colors.accent,
               }}
             >
               <View style={{ flex: 1 }}>
@@ -1057,11 +1057,9 @@ function ChatView({
                 flexDirection: 'row',
                 alignItems: 'flex-end',
                 minHeight: 44,
-                paddingLeft: 12,
-                paddingRight: 2,
-                borderRadius: 10,
-                borderWidth: StyleSheet.hairlineWidth,
-                borderColor: t.colors.hairline,
+                paddingLeft: 16,
+                paddingRight: 4,
+                borderRadius: 999,
                 backgroundColor: t.colors.surfaceSunk,
               }}
             >

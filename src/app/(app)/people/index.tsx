@@ -245,6 +245,7 @@ export default function People() {
                 return (
                   <ListRow
                     key={p.id}
+                    rule={false}
                     avatar={
                       <Avatar
                         seed={p.avatar_seed}
@@ -346,6 +347,7 @@ export default function People() {
               {contacts.map((p) => (
                 <ListRow
                   key={p.id}
+                  rule={false}
                   avatar={
                     <Avatar
                       seed={p.avatar_seed}

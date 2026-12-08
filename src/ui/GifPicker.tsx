@@ -119,7 +119,7 @@ export function GifPicker({ visible, onClose, onSelect }: Props) {
                 accessibilityLabel={tr('shared.sendGifTitleA11y', { title: item.title })}
                 style={{
                   flex: 1,
-                  borderRadius: 6,
+                  borderRadius: 10,
                   overflow: 'hidden',
                   backgroundColor: t.colors.surface,
                   borderWidth: 1,
@@ -165,7 +165,7 @@ export function GifPicker({ visible, onClose, onSelect }: Props) {
                     style={{
                       paddingHorizontal: 10,
                       paddingVertical: 4,
-                      borderRadius: 6,
+                      borderRadius: 10,
                       borderWidth: 1,
                       borderColor: t.colors.hairline,
                     }}

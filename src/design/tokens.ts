@@ -89,16 +89,18 @@ export const radius = {
   sm: 4,
   md: 6,
   lg: 10,
+  /** Chat bubbles — Telegram-scale arc, softer than the 10 of controls. */
+  xl: 16,
   pill: 999,
 } as const;
 
 /**
- * Floating capsule tab bar footprint — pill height (58) plus wrapper padding
- * (8 top + 10 bottom), before the safe-area inset. Tab screens add
- * `TABBAR_FLOAT + insets.bottom` of bottom padding so content clears the
+ * Floating capsule tab bar footprint — pill height (76, icon + label) plus
+ * wrapper padding (8 top + 10 bottom), before the safe-area inset. Tab screens
+ * add `TABBAR_FLOAT + insets.bottom` of bottom padding so content clears the
  * overlay and scrolls underneath the translucent pill.
  */
-export const TABBAR_FLOAT = 76;
+export const TABBAR_FLOAT = 94;
 
 export const fontFamily = {
   sans: 'Outfit',
