@@ -233,16 +233,17 @@ Soft geometry (the "not boxy" rules):
 - Chat and people lists carry **no row separators** — whitespace separates rows.
   A hairline closes the header (under the search field) and nothing else.
 
-Tab bar (app only) — one floating capsule, Telegram-style: a long pill
-(radius 999, height 76) floating 16px from the sides above the safe-area
-inset, translucent blur material (expo-blur + a raised fill distinct from the
-page — white glass over bone, the nightSunk step over charcoal — plus a
-translucent edge and a soft offset+blur shadow) so list content scrolls
-underneath. Icon + label per tab; the active icon sits in a soft accentTint
-disc (34px) that springs in (critically damped, snappy) and its label turns
-accentStrong. The unread badge (accentStrong, onAccent) rides the chats icon.
-Hidden inside a conversation. Tab screens reserve
-`TABBAR_FLOAT + insets.bottom` of bottom padding (`src/design/tokens.ts`).
+Tab bar (app only) — one floating capsule, 58px tall (radius 999) inset 16px
+from the sides above the safe area. Solid `surface` fill with a hairline edge
+and a very soft shadow; no blur material. Each tab is itself a capsule carrying
+its icon **and** label together, so the active destination reads as one pill:
+the active tab fills `accentTint`, its icon and label turn `accentStrong`, and
+the label steps from 500 to 600. Inactive tabs are transparent with
+`textSecondary`. The unread badge (accentStrong, onAccent) rides the chats
+icon. Hidden inside a conversation. Tab screens reserve
+`TABBAR_FLOAT (80) + insets.bottom` of bottom padding
+(`src/design/tokens.ts`). Tab scenes animate with `animation: 'shift'` — the
+only slide-like value in `TabAnimationName` (`none | fade | shift`).
 
 Chat bubbles:
 - mine — accentStrong fill, onAccent text
@@ -255,6 +256,79 @@ Chat bubbles:
 Typing indicator — Supabase Realtime Broadcast on `typing:<conversationId>`,
 three smooth decaying dots (ease-out-quint), cleared after ~2.5s. The typing
 line under the list is accent-coloured micro mono text.
+
+Loading & caching:
+- Skeletons only. `SkeletonChatList` for the conversation list, `SkeletonList`
+  for a thread. A centered `ActivityIndicator` as a screen-level loader is a
+  bug, not a fallback.
+- The thread waits for the auth user id before rendering, so a message never
+  paints on the left and then jumps right once `sender_id` is known.
+- React Query owns conversations and messages (`staleTime` 5 min, `gcTime`
+  10 min). `src/lib/queryPersist.ts` mirrors both to AsyncStorage and hydrates
+  with `updatedAt: 0`, so the saved copy paints instantly and a background
+  refetch reconciles it. Realtime inserts update the query cache directly.
+
+Composer:
+- One row: attach (44px, `surfaceSunk` disc) · pill input · send/GIF (44px).
+  All three controls share the same 44px circle and fill so the cluster reads as
+  one object. The send control sits *outside* the pill; the input and send
+  button are never stacked.
+- Empty → GIF disc (the wordmark glyph, no border); text → vermilion send disc
+  with the paper-plane glyph, so "send" is never an ambiguous arrow.
+- Input pill: `surfaceSunk`, radius 22, min 44 / max 132, multiline text at
+  15/22. Optimistic send, so no "Sending…" row.
+- Keyboard: `KeyboardAvoidingView` with `behavior="padding"` on both platforms.
+  Edge-to-edge Android does not resize the window, so leaving the behaviour
+  undefined lets the keyboard cover the composer.
+
+Chat header:
+- Back disc · avatar · name/handle · search disc. Header actions use the
+  `surface` variant of `IconButton` (40px `surfaceSunk` disc) and the header row
+  centres on `alignItems: 'center'`, so a lone action is optically aligned with
+  the title instead of hanging off its baseline.
+
+Conversation search:
+- Opens under the header on a `surface` panel: back disc, pill field with a
+  clear affordance, then results.
+- Results are `surfaceSunk` cards (radius 8) with sender in micro mono, a
+  two-line preview, and the time right-aligned in micro mono. The count is a
+  single micro mono line above them; loading uses `SkeletonPulse` blocks, never
+  a spinner. Tapping a result closes search, clears the query, and highlights
+  the message in the thread.
+
+Media:
+- Inline tile shows the Cloudinary poster (`metadata.thumbnail_url`), a centered
+  play disc and a duration badge. No inline player.
+- Tapping opens a full-screen viewer: video autoplays with `expo-video`;
+  `surfaceType="textureView"` so RN controls paint above the video on Android.
+- Controls: a 68px play/pause disc with ±10s skip discs either side (the number
+  sits inside the circular arrow), and a 30px-tall scrubber that tracks the
+  finger through the responder system — tap or drag to seek, with a 12px white
+  knob and mono clocks under it. The progress bar is interactive, not a static
+  readout. Images and GIFs open in the same black viewer with
+  `contentFit="contain"`.
+
+Search fields:
+- No rule under a search field. The field's own fill separates it from the list;
+  a hairline beneath it was reading as a stray box edge.
+
+Scroll-to-bottom:
+- An inverted list treats offset 0 as the newest message. Show the affordance
+  past ~120px of scroll, centered just above the composer: a 40px `text`
+  circle with a `bg` arrow (not a chevron) and a soft shadow. Not a corner
+  accent button.
+
+Navigation chrome:
+- The root `Stack` is wrapped in expo-router's `ThemeProvider` with a theme whose
+  `background`/`card` are `colors.bg`. React Navigation's default near-white
+  background otherwise flashes through the gap while a tab scene slides.
+
+Settings controls:
+- Segmented tracks use `surfaceSunk` + hairline. The selected option is an ink
+  thumb (`text` fill, `bg` label/icon, weight 600) — the selection is obvious
+  without borrowing the vermilion accent.
+- `SectionHeading` carries no built-in bottom gap; pass `bottom={12}` so the
+  label is not glued to the control beneath it.
 
 ---
 

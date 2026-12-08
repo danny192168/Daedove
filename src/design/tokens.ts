@@ -95,12 +95,12 @@ export const radius = {
 } as const;
 
 /**
- * Floating capsule tab bar footprint — pill height (76, icon + label) plus
- * wrapper padding (8 top + 10 bottom), before the safe-area inset. Tab screens
- * add `TABBAR_FLOAT + insets.bottom` of bottom padding so content clears the
- * overlay and scrolls underneath the translucent pill.
+ * Floating tab bar footprint — pill height (58) plus wrapper padding (6 top +
+ * 10 bottom), before the safe-area inset. Tab screens add
+ * `TABBAR_FLOAT + insets.bottom` of bottom padding so content clears the
+ * overlay and scrolls underneath the bar.
  */
-export const TABBAR_FLOAT = 94;
+export const TABBAR_FLOAT = 80;
 
 export const fontFamily = {
   sans: 'Outfit',

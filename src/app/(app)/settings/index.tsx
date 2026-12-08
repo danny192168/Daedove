@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import { View, Switch, Alert, ScrollView } from 'react-native';
+import { View, Switch, Alert, ScrollView, StyleSheet } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import Constants from 'expo-constants';
 import { Screen } from '@/ui/Screen';
@@ -90,7 +90,7 @@ function Row({
   );
 }
 
-/** Segmented control — accent selected pill (accent tint + accent ink). */
+/** Segmented control — a neutral ink thumb marks the current choice. */
 function Segmented<T extends string>({
   options,
   value,
@@ -113,6 +113,8 @@ function Segmented<T extends string>({
         padding: 4,
         borderRadius: 999,
         backgroundColor: t.colors.surfaceSunk,
+        borderWidth: StyleSheet.hairlineWidth,
+        borderColor: t.colors.hairline,
       }}
     >
       {options.map((o) => {
@@ -127,22 +129,26 @@ function Segmented<T extends string>({
             accessibilityState={{ selected: active }}
             style={{
               flex: 1,
-              minHeight: 44,
+              minHeight: 42,
               borderRadius: 999,
               alignItems: 'center',
               justifyContent: 'center',
-              gap: 3,
-              flexDirection: o.icon ? 'row' : 'column',
-              backgroundColor: active ? t.colors.accentTint : 'transparent',
+              gap: 6,
+              flexDirection: 'row',
+              backgroundColor: active ? t.colors.text : 'transparent',
             }}
           >
             {o.icon ? (
-              <Icon name={o.icon} size={17} color={active ? t.colors.accentStrong : t.colors.textTertiary} />
+              <Icon
+                name={o.icon}
+                size={16}
+                color={active ? t.colors.bg : t.colors.textTertiary}
+              />
             ) : null}
             <Text
               variant="micro"
-              color={active ? t.colors.accentStrong : t.colors.textTertiary}
-              style={{ letterSpacing: 0.2 }}
+              color={active ? t.colors.bg : t.colors.textTertiary}
+              style={{ letterSpacing: 0.2, fontWeight: active ? '600' : '500' }}
             >
               {o.label}
             </Text>
@@ -257,7 +263,7 @@ export default function Settings() {
           </View>
         </View>
 
-        <SectionHeading title={tr('settings.sectionPrivacy')} top={4} />
+        <SectionHeading title={tr('settings.sectionPrivacy')} top={4} bottom={8} />
         <Row
           icon="compass"
           label={tr('settings.discoverable')}
@@ -294,7 +300,7 @@ export default function Settings() {
           {tr('settings.showOnlineStatusHelper')}
         </Text>
 
-        <SectionHeading title={tr('settings.sectionAppearance')} top={24} />
+        <SectionHeading title={tr('settings.sectionAppearance')} top={28} bottom={12} />
         <Segmented<Mode>
           label={tr('settings.sectionAppearance')}
           value={mode}
@@ -302,7 +308,7 @@ export default function Settings() {
           options={MODES.map((m) => ({ key: m.key, label: tr(m.labelKey), icon: m.icon }))}
         />
 
-        <SectionHeading title={tr('settings.sectionLanguage')} top={24} />
+        <SectionHeading title={tr('settings.sectionLanguage')} top={28} bottom={12} />
         <Segmented<'en' | 'ko'>
           label={tr('settings.sectionLanguage')}
           value={language}
@@ -310,9 +316,8 @@ export default function Settings() {
           options={LANGUAGES.map((l) => ({ key: l.key, label: tr(l.labelKey) }))}
         />
 
-        <SectionHeading title={tr('settings.sectionAbout')} top={24} />
-        <Row icon="info" label={tr('settings.version')} detail={version} />
-        <Row icon="heart" label={tr('settings.madeForPigeonPost')} last />
+        <SectionHeading title={tr('settings.sectionAbout')} top={28} bottom={12} />
+        <Row icon="info" label={tr('settings.version')} detail={version} last />
 
         <View style={{ marginTop: 28 }}>
           <Button label={tr('settings.signOut')} variant="danger" icon="logOut" full onPress={confirmSignOut} />

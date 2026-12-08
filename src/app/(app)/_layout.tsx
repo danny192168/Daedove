@@ -1,8 +1,10 @@
 import React, { useEffect } from 'react';
 import { Tabs, router } from 'expo-router';
 import { TabCapsule } from '@/ui/TabCapsule';
+import { useTheme } from '@/design/theme';
 import { useLanguage } from '@/i18n/language';
 import { supabase } from '@/lib/supabase';
+import { setCachedUserId } from '@/lib/session';
 import { startPresence } from '@/lib/presence';
 import { useUnreadStore } from '@/lib/unread';
 
@@ -16,11 +18,15 @@ const ICON_BY_NAME = { chats: 'chat', people: 'people', settings: 'settings' } a
 
 export default function AppLayout() {
   const { t: tr } = useLanguage();
+  const t = useTheme();
   const unread = useUnreadStore((s) => s.total);
 
   useEffect(() => {
     const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => {
-      if (!s) router.replace('/');
+      if (!s) {
+        setCachedUserId(null);
+        router.replace('/');
+      }
     });
     return () => sub.subscription.unsubscribe();
   }, []);
@@ -30,7 +36,13 @@ export default function AppLayout() {
 
   return (
     <Tabs
-      screenOptions={{ headerShown: false }}
+      screenOptions={{
+        headerShown: false,
+        animation: 'shift',
+        // Each scene paints its own paper background, so the area revealed
+        // mid-slide is never the navigator's default near-white.
+        sceneStyle: { backgroundColor: t.colors.bg },
+      }}
       tabBar={({ state, navigateToTab }) => {
         // A conversation owns the whole screen: no capsule under the composer.
         const active = state.routes[state.index];
