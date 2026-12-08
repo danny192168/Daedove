@@ -31,14 +31,15 @@ export function Pressable({ haptic = 'none', style, onPressIn, ...rest }: Props)
   const ripple = t.mode === 'dark' ? 'rgba(253,249,246,0.10)' : 'rgba(49,45,40,0.08)';
   return (
     <RNPressable
-      android_ripple={{ color: ripple, borderless: false, foreground: true }}
+      // borderless: true keeps the ripple clipped to the view's rounded bounds,
+      // so capsules and segmented controls don't spill a square press effect.
+      android_ripple={{ color: ripple, borderless: true, foreground: true }}
       hitSlop={8}
       style={(state) => {
         const base = typeof style === 'function' ? style(state) : style;
-        // android_ripple gives Android its press feedback; iOS needs opacity.
-        return Platform.OS === 'ios' && state.pressed
-          ? [base as object, { opacity: 0.6 }]
-          : (base as object);
+        // Consistent pressed feedback on both platforms without spilling outside
+        // rounded corners.
+        return state.pressed ? [base as object, { opacity: 0.7 }] : (base as object);
       }}
       onPressIn={(e) => { fire(); onPressIn?.(e); }}
       {...rest}
