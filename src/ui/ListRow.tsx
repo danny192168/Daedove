@@ -12,7 +12,12 @@ type Props = {
   preview?: string | null;
   trailing?: React.ReactNode;
   onPress?: () => void;
+  /** Draw the hairline separator below this row. Parent decides grouping. */
+  rule?: boolean;
+  /** Left inset for the separator — aligns to the text column. */
   inset?: number;
+  /** Unread emphasis: ink preview and accent timestamp. */
+  emphasized?: boolean;
   accessibilityLabel?: string;
 };
 
@@ -24,7 +29,9 @@ export function ListRow({
   preview,
   trailing,
   onPress,
+  rule = true,
   inset = 78,
+  emphasized = false,
   accessibilityLabel,
 }: Props) {
   const t = useTheme();
@@ -49,7 +56,15 @@ export function ListRow({
           <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
             <Text variant="title" numberOfLines={1} style={{ flexShrink: 1 }}>{title}</Text>
             <View style={{ flex: 1 }} />
-            {meta ? <Text variant="micro" color={t.colors.textTertiary} mono>{meta}</Text> : null}
+            {meta ? (
+              <Text
+                variant="micro"
+                color={emphasized ? t.colors.accent : t.colors.textTertiary}
+                mono
+              >
+                {meta}
+              </Text>
+            ) : null}
           </View>
           {subtitle ? (
             <Text variant="micro" color={t.colors.textTertiary} numberOfLines={1} style={{ marginTop: 1 }}>
@@ -58,8 +73,8 @@ export function ListRow({
           ) : null}
           {preview ? (
             <Text
-              variant="body"
-              color={t.colors.textSecondary}
+              variant={emphasized ? 'bodyStrong' : 'body'}
+              color={emphasized ? t.colors.text : t.colors.textSecondary}
               numberOfLines={1}
               style={{ marginTop: 3 }}
             >
@@ -69,7 +84,9 @@ export function ListRow({
         </View>
         {trailing ? <View style={{ marginLeft: 2 }}>{trailing}</View> : null}
       </View>
-      <View style={{ height: 1, backgroundColor: t.colors.hairline, marginLeft: inset }} />
+      {rule ? (
+        <View style={{ height: 1, backgroundColor: t.colors.hairline, marginLeft: inset }} />
+      ) : null}
     </Pressable>
   );
 }

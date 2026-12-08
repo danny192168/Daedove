@@ -16,7 +16,7 @@ export function ScreenHeader({ title, subtitle, action, compact = false }: Props
     <View
       style={{
         flexDirection: 'row',
-        alignItems: 'flex-end',
+        alignItems: 'center',
         gap: 12,
         paddingTop: compact ? 4 : 8,
         paddingBottom: compact ? 8 : 14,

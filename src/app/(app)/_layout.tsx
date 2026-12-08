@@ -1,77 +1,78 @@
 import React, { useEffect } from 'react';
 import { Tabs, router } from 'expo-router';
-import { View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { TabCapsule } from '@/ui/TabCapsule';
 import { useTheme } from '@/design/theme';
 import { useLanguage } from '@/i18n/language';
-import { Text } from '@/ui/Text';
-import { Icon, type IconName } from '@/ui/Icon';
-import { Hairline } from '@/ui/Hairline';
-import { Pressable } from '@/ui/Pressable';
 import { supabase } from '@/lib/supabase';
+import { setCachedUserId } from '@/lib/session';
+import { startPresence } from '@/lib/presence';
+import { useUnreadStore } from '@/lib/unread';
 
-const TABS: { name: string; labelKey: 'common.chats' | 'common.people' | 'common.settings'; icon: IconName }[] = [
-  { name: 'chats', labelKey: 'common.chats', icon: 'chat' },
-  { name: 'people', labelKey: 'common.people', icon: 'people' },
-  { name: 'settings', labelKey: 'common.settings', icon: 'settings' },
+const TABS: { name: string; labelKey: 'common.chats' | 'common.people' | 'common.settings' }[] = [
+  { name: 'chats', labelKey: 'common.chats' },
+  { name: 'people', labelKey: 'common.people' },
+  { name: 'settings', labelKey: 'common.settings' },
 ];
 
+const ICON_BY_NAME = { chats: 'chat', people: 'people', settings: 'settings' } as const;
+
 export default function AppLayout() {
-  const t = useTheme();
   const { t: tr } = useLanguage();
-  const insets = useSafeAreaInsets();
+  const t = useTheme();
+  const unread = useUnreadStore((s) => s.total);
 
   useEffect(() => {
     const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => {
-      if (!s) router.replace('/');
+      if (!s) {
+        setCachedUserId(null);
+        router.replace('/');
+      }
     });
     return () => sub.subscription.unsubscribe();
   }, []);
 
+  // Presence: publish ourselves while the app is foregrounded, if opted in.
+  useEffect(() => startPresence(), []);
+
   return (
     <Tabs
-      screenOptions={{ headerShown: false }}
+      screenOptions={{
+        headerShown: false,
+        animation: 'shift',
+        // Each scene paints its own paper background, so the area revealed
+        // mid-slide is never the navigator's default near-white.
+        sceneStyle: { backgroundColor: t.colors.bg },
+      }}
       tabBar={({ state, navigateToTab }) => {
-        // A conversation owns the whole screen: no tab bar under the composer.
+        // A conversation owns the whole screen: no capsule under the composer.
         const active = state.routes[state.index];
         if ((active?.params as any)?.id) return null;
 
+        const tabs = state.routes
+          .map((route) => {
+            const name = route.name.split('/')[0];
+            const match = TABS.find((x) => x.name === name);
+            if (!match) return null;
+            return {
+              key: route.key,
+              routeKey: route.key,
+              name: match.name,
+              label: tr(match.labelKey),
+              icon: ICON_BY_NAME[match.name as keyof typeof ICON_BY_NAME],
+              badge: match.name === 'chats' ? unread : 0,
+            };
+          })
+          .filter(Boolean) as { key: string; routeKey: string; name: string; label: string; icon: 'chat' | 'people' | 'settings'; badge: number }[];
+
         return (
-          <View style={{ backgroundColor: t.colors.bg, paddingBottom: insets.bottom }}>
-            <Hairline />
-            <View style={{ flexDirection: 'row', height: 60, alignItems: 'center' }}>
-              {state.routes.map((route, i) => {
-                const focused = state.index === i;
-                const tab = TABS.find((x) => route.name.split('/')[0] === x.name);
-                if (!tab) return null;
-                return (
-                  <Pressable
-                    key={route.key}
-                    accessibilityRole="tab"
-                    accessibilityLabel={tr(tab.labelKey)}
-                    accessibilityState={focused ? { selected: true } : {}}
-                    onPress={() => navigateToTab(route.key)}
-                    haptic="selection"
-                    style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3, minHeight: 44 }}
-                  >
-                    <Icon
-                      name={tab.icon}
-                      size={23}
-                      active={focused}
-                      color={focused ? t.colors.accent : t.colors.textTertiary}
-                    />
-                    <Text
-                      variant="micro"
-                      color={focused ? t.colors.accentStrong : t.colors.textTertiary}
-                      style={{ letterSpacing: 0.2 }}
-                    >
-                      {tr(tab.labelKey)}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          </View>
+          <TabCapsule
+            tabs={tabs.map(({ name, label, icon, badge }) => ({ key: name, label, icon, badge }))}
+            activeKey={active ? active.name.split('/')[0] : undefined}
+            onSelect={(key) => {
+              const target = tabs.find((x) => x.name === key);
+              if (target) navigateToTab(target.routeKey);
+            }}
+          />
         );
       }}
     >

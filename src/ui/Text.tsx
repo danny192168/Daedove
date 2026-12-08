@@ -6,6 +6,8 @@ import {
   typeWeight,
   familyFor,
   hasHangul,
+  displayFamily,
+  isDisplayVariant,
 } from '@/design/tokens';
 
 export type TextVariant = keyof typeof typeTokens;
@@ -33,7 +35,7 @@ export function Text({
   variant = 'body',
   color,
   mono,
-  korean,
+  korean: koreanProp,
   style,
   children,
   ...rest
@@ -43,12 +45,16 @@ export function Text({
   const resolved =
     color && color in t.colors ? (t.colors as Record<string, string>)[color] : color ?? t.colors.text;
 
-  // Metadata stays mono. Everything else swaps family per string, so Korean
-  // received while the app is in English still renders in Pretendard.
+  // Metadata stays mono. Display variants resolve to Excon (Pretendard for
+  // Hangul); everything else swaps family per string, so Korean received
+  // while the app is in English still renders in Pretendard.
+  const korean = koreanProp || hasHangul(flatten(children));
   const fontFamily =
     variant === 'micro'
       ? token.fontFamily
-      : familyFor(typeWeight[variant], korean || hasHangul(flatten(children)));
+      : isDisplayVariant(variant)
+        ? displayFamily(variant, korean)
+        : familyFor(typeWeight[variant], korean);
 
   return (
     <RNText

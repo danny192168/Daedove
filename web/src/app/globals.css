@@ -31,6 +31,7 @@
   --accent-link: var(--vermilion);
   --tint: #f0ded6;
   --on-accent: #ffffff;
+  --presence: #15803d;
 
   --radius-sm: 4px;
   --radius-md: 6px;
@@ -58,6 +59,7 @@
     --accent-link: var(--vermilion-lit);
     --tint: #3a221b;
     --on-accent: var(--charcoal);
+    --presence: #4ade80;
   }
 }
 
@@ -77,6 +79,7 @@
   --accent-link: var(--vermilion-lit);
   --tint: #3a221b;
   --on-accent: var(--charcoal);
+  --presence: #4ade80;
 }
 
 *,

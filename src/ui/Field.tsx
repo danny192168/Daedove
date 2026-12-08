@@ -43,8 +43,10 @@ export function Field({
           gap: 8,
           minHeight: 48,
           paddingHorizontal: 12,
-          borderRadius: 6,
-          borderWidth: 1,
+          borderRadius: 10,
+          // Borderless at rest — the fill carries the control; only focus or
+          // error draws an edge, so screens never read as grids of boxes.
+          borderWidth: focused || error ? 1 : 0,
           borderColor,
           backgroundColor: t.colors.surface,
         }}
@@ -71,9 +73,9 @@ export function Field({
         {trailing}
       </View>
       {error ? (
-        <Text variant="micro" color={t.colors.danger} style={{ marginTop: 4 }}>{error}</Text>
+        <Text variant="caption" color={t.colors.danger} style={{ marginTop: 6 }}>{error}</Text>
       ) : helper ? (
-        <Text variant="micro" color={t.colors.textTertiary} style={{ marginTop: 4 }}>{helper}</Text>
+        <Text variant="caption" color={t.colors.textTertiary} style={{ marginTop: 6 }}>{helper}</Text>
       ) : null}
     </View>
   );

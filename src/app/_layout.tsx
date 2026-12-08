@@ -1,16 +1,47 @@
-import React, { useEffect } from 'react';
-import { Stack } from 'expo-router';
+import React, { useEffect, useMemo } from 'react';
+import { Stack, DefaultTheme, DarkTheme, ThemeProvider as NavigationThemeProvider } from 'expo-router';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { ThemeProvider } from '@/design/theme';
+import { ThemeProvider, useTheme } from '@/design/theme';
 import { LanguageProvider } from '@/i18n/language';
 
 SplashScreen.preventAutoHideAsync();
 
 const queryClient = new QueryClient();
+
+/**
+ * Navigator chrome painted in the app's own paper colour.
+ *
+ * Without this the navigators fall back to React Navigation's default theme,
+ * whose `background` is near-white — visible as a flash in the gap while a tab
+ * scene slides in.
+ */
+function AppNavigator() {
+  const t = useTheme();
+  const navTheme = useMemo(() => {
+    const base = t.mode === 'dark' ? DarkTheme : DefaultTheme;
+    return {
+      ...base,
+      colors: {
+        ...base.colors,
+        primary: t.colors.accentStrong,
+        background: t.colors.bg,
+        card: t.colors.bg,
+        border: t.colors.hairline,
+        text: t.colors.text,
+      },
+    };
+  }, [t]);
+
+  return (
+    <NavigationThemeProvider value={navTheme}>
+      <Stack screenOptions={{ headerShown: false, animation: 'fade' }} />
+    </NavigationThemeProvider>
+  );
+}
 
 export default function RootLayout() {
   const [loaded, fontError] = useFonts({
@@ -21,6 +52,9 @@ export default function RootLayout() {
     'Pretendard-SemiBold': require('../../assets/fonts/Pretendard-SemiBold.otf'),
     CommitMono: require('../../assets/fonts/CommitMono-Regular.ttf'),
     'CommitMono-Bold': require('../../assets/fonts/CommitMono-Bold.ttf'),
+    Excon: require('../../assets/fonts/Excon-400.ttf'),
+    'Excon-Medium': require('../../assets/fonts/Excon-500.ttf'),
+    'Excon-Bold': require('../../assets/fonts/Excon-700.ttf'),
   });
 
   useEffect(() => {
@@ -39,7 +73,7 @@ export default function RootLayout() {
         <ThemeProvider>
           <LanguageProvider>
             <QueryClientProvider client={queryClient}>
-              <Stack screenOptions={{ headerShown: false, animation: 'fade' }} />
+              <AppNavigator />
             </QueryClientProvider>
           </LanguageProvider>
         </ThemeProvider>

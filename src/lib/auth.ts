@@ -2,6 +2,7 @@ import * as WebBrowser from 'expo-web-browser';
 import * as Linking from 'expo-linking';
 import Constants from 'expo-constants';
 import { supabase } from './supabase';
+import { setCachedUserId } from './session';
 
 // Expo Go does not register our custom scheme, so a `daedove://` redirect can
 // never hand control back to the app.
@@ -99,5 +100,6 @@ export async function signInWithGoogle() {
 }
 
 export async function signOut() {
+  setCachedUserId(null);
   await supabase.auth.signOut();
 }

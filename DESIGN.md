@@ -42,16 +42,18 @@ Text
 - muted ............ #665F55   (5.5:1 on canvas, 5.0:1 on sunk — neutral 700)
 - onAccent ......... #FFFFFF   (5.3:1 on accent)
 
-Signal
+Signal — vermilion (action AND attention)
 - accent ........... #C63624   (4.7:1 on canvas — marks, focus, accent text)
-- accentStrong ..... #C63624   (solid fill; white label 5.3:1)
+- accentStrong ..... #C63624   (solid fill; white label 5.3:1 — buttons, sent
+  bubbles, unread pills/badges)
 - accentHover ...... #A92C1D
-- accentTint ....... #F0DED6
+- accentTint ....... #F0DED6   (selected rows, active tab indicator, my reactions)
+- presence ......... #15803D   (4.4:1 — the only green, dots only, never text)
 
 Semantic
 - success .......... #215E32   (7.4:1 on canvas)
 - danger ........... #9B2130   (7.0:1 on canvas — ~35° from vermilion)
-- info ............. #00518F   (translation states, 7.8:1 on canvas)
+- info ............. #00518F   (translation, read receipts, 7.8:1 on canvas)
 
 ### Dark
 
@@ -66,10 +68,13 @@ Text
 - nightInk ......... #F4F0E6   (15.3:1 on charcoal — neutral 50)
 - nightMuted ....... #A8A197   (6.8:1 on charcoal — neutral 500)
 
-Signal
+Signal — vermilion
 - accentDark ....... #E8654E   (5.3:1 on charcoal — accent 400)
 - accentStrongDark . #E8654E   (solid fill; charcoal label 5.3:1)
-- accentTintDark ... #6B1C13
+- accentHoverDark .. #F07C66
+- accentTintDark ... #3A221B
+
+- presenceDark ..... #4ADE80   (10.0:1 on charcoal — dots only)
 
 Semantic
 - successDark ...... #6CB17B   (6.8:1 on charcoal)
@@ -91,6 +96,8 @@ Semantic
 - nightMuted on night ......... 6.8:1   pass
 - accentDark on night ......... 5.3:1   pass
 - charcoal on accentStrongDark  5.3:1   pass
+- presence on canvas .......... 4.4:1   pass (non-text, ≥3:1)
+- presenceDark on night ....... 10.0:1  pass (non-text, ≥3:1)
 - nightBorder on night ........ 4.1:1   pass for control edges
 
 The rendered landing page was measured in Chrome in both themes: 52/52 text
@@ -98,10 +105,15 @@ nodes pass AA, tightest 5.15:1 light and 5.30:1 dark.
 
 ### Deliberate brand choices (recorded, not slop)
 
+- Vermilion (#C63624) is the only spot colour: the dove's beak, the primary
+  action, the wax seal on the hero asset, the unread pill/badge, the typing
+  indicator, the active tab indicator. One hue answers both "what do I press?"
+  and "what needs me?" — a second spot colour (tried marigold) muddied the
+  palette and was removed.
+- Green means presence and nothing else — a dot on an avatar, either colour
+  mode. It never colours text, never appears as a fill larger than the dot.
 - Bone (#F4F0E6) and charcoal (#1B1A18) are paper and ink, not "warm cream with
   a serif and terracotta" — the landing page uses the same sans in every role.
-- Vermilion (#C63624) is a spot colour: the dove's beak, the primary action,
-  the wax seal on the hero asset. It is used once per view, not as a wash.
 - The light and dark accents are different steps of the same hue. Dark mode
   uses a brighter fill with **charcoal** text, never white on a bright red —
   white on the dark fill is only 3.3:1.
@@ -120,8 +132,9 @@ nodes pass AA, tightest 5.15:1 light and 5.30:1 dark.
 
 ## Type
 
-App: **Outfit** (400/500/600) for every Latin role; **Pretendard** (400/600) for
-Hangul; **CommitMono** (400/700) for metadata. No serif.
+App: **Excon** (500/700) owns display — screen headings, page titles, heroes.
+**Outfit** (400/500/600) carries body, buttons, captions. **Pretendard** (400/600)
+for Hangul. **CommitMono** (400/700) for metadata. No serif.
 
 Web: **Excon** (500/600) owns display — wordmark, hero, section headings,
 numerals. **Outfit** (400/500/600) carries nav, body, buttons, captions.
@@ -130,7 +143,9 @@ numerals. **Outfit** (400/500/600) carries nav, body, buttons, captions.
 React Native has no CSS fallback chain: setting `fontFamily: 'Outfit'` hands
 Korean glyphs to the device face, not to Pretendard. `src/ui/Text.tsx` resolves
 the family per string, so Hangul always renders in Pretendard regardless of the
-UI language.
+UI language. Excon is Latin-only, so the three display slots (heading, display,
+hero) re-resolve the same way: a Hangul string in those slots renders in
+Pretendard Semibold instead of a missing Excon cut.
 
 | Token | Family | Size | Line | Weight | Use |
 |-------|--------|------|------|--------|-----|
@@ -138,12 +153,13 @@ UI language.
 | caption | Outfit | 13 | 18 | 400 | labels, chips, helper text |
 | body | Outfit | 15 | 22 | 400 | body copy |
 | bodyStrong | Outfit | 15 | 22 | 500 | emphasized body |
+| lede | Outfit | 18 | 29 | 400 | supporting line under a hero |
 | title | Outfit | 17 | 23 | 600 | list titles, section headings |
-| heading | Outfit | 21 | 26 | 600 | screen headings |
-| display | Outfit | 27 | 32 | 600 | page titles |
-| hero | Outfit | 34 | 38 | 600 | empty-state and hero headings |
+| heading | Excon | 21 | 26 | 500 | screen headings |
+| display | Excon | 27 | 30 | 500 | page titles |
+| hero | Excon | 34 | 38 | 700 | empty-state and hero headings |
 
-Tracking: body 0, title -0.01em, heading -0.015em, display -0.02em, hero -0.025em.
+Tracking: body 0, title -0.01em, lede -0.006em, heading -0.03em, display -0.03em, hero -0.03em.
 Outfit's x-height is large, so line height sits one step above Instrument Sans
 (15/22 rather than 15/21) or every screen reads cramped.
 
@@ -178,7 +194,8 @@ moment per surface — the typing indicator is the app's.
 - No purple→pink gradients, glassmorphism, blurred blobs, decorative blur.
 - No sparkle/AI icons, emoji-as-icons, unicode glyphs standing in for an icon.
 - No Inter, no Instrument Sans, no default shadcn zinc.
-- No 12/16/24 radius-everywhere.
+- No 12/16/24 radius-everywhere. (One documented exception: `radius.xl` = 16
+  for chat bubbles, a Telegram-scale arc softer than the 10 of controls.)
 - No shadow-lg on cards; hairlines do the separating.
 - No cards-inside-cards.
 - No kicker or eyebrow above a heading. The heading carries its own weight.
@@ -202,14 +219,116 @@ names live in one file. Custom paths exist only for the dove and the GIF mark.
 
 Buttons:
 - btn-primary — accentStrong fill, onAccent text
-- btn-ghost — transparent, hairline border, ink text
+- btn-ghost — transparent, hairline border, ink text; a full pill (radius 999),
+  never a boxed corner
+
+Soft geometry (the "not boxy" rules):
+- Controls read by fill first, edge second: inputs, composer and the segmented
+  track carry their surface fill with no border at rest; only focus/error
+  draws an edge.
+- Stepped radii: controls and tiles 10, pills 999, bubbles `radius.xl` (16)
+  with a 6px tail corner on the last of a group.
+- No one-sided bars. Quoted replies and the reply preview are tinted chips with
+  a sender label — never a colour strip down one edge.
+- Chat and people lists carry **no row separators** — whitespace separates rows.
+  A hairline closes the header (under the search field) and nothing else.
+
+Tab bar (app only) — one floating capsule, 58px tall (radius 999) inset 16px
+from the sides above the safe area. Solid `surface` fill with a hairline edge
+and a very soft shadow; no blur material. Each tab is itself a capsule carrying
+its icon **and** label together, so the active destination reads as one pill:
+the active tab fills `accentTint`, its icon and label turn `accentStrong`, and
+the label steps from 500 to 600. Inactive tabs are transparent with
+`textSecondary`. The unread badge (accentStrong, onAccent) rides the chats
+icon. Hidden inside a conversation. Tab screens reserve
+`TABBAR_FLOAT (80) + insets.bottom` of bottom padding
+(`src/design/tokens.ts`). Tab scenes animate with `animation: 'shift'` — the
+only slide-like value in `TabAnimationName` (`none | fade | shift`).
 
 Chat bubbles:
 - mine — accentStrong fill, onAccent text
 - theirs — surface fill, hairline border, ink text
+- reactions — pills straddle the bubble's bottom-outer corner (bottom -12,
+  right 8 for mine / left 8 for theirs), 2px ring in the page background so
+  they read attached to the bubble, never floating below it. The bubble gets
+  extra bottom padding (20 vs 6) so the timestamp clears the pill.
 
 Typing indicator — Supabase Realtime Broadcast on `typing:<conversationId>`,
-three smooth decaying dots (ease-out-quint), cleared after ~2.5s.
+three smooth decaying dots (ease-out-quint), cleared after ~2.5s. The typing
+line under the list is accent-coloured micro mono text.
+
+Loading & caching:
+- Skeletons only. `SkeletonChatList` for the conversation list, `SkeletonList`
+  for a thread. A centered `ActivityIndicator` as a screen-level loader is a
+  bug, not a fallback.
+- The thread waits for the auth user id before rendering, so a message never
+  paints on the left and then jumps right once `sender_id` is known.
+- React Query owns conversations and messages (`staleTime` 5 min, `gcTime`
+  10 min). `src/lib/queryPersist.ts` mirrors both to AsyncStorage and hydrates
+  with `updatedAt: 0`, so the saved copy paints instantly and a background
+  refetch reconciles it. Realtime inserts update the query cache directly.
+
+Composer:
+- One row: attach (44px, `surfaceSunk` disc) · pill input · send/GIF (44px).
+  All three controls share the same 44px circle and fill so the cluster reads as
+  one object. The send control sits *outside* the pill; the input and send
+  button are never stacked.
+- Empty → GIF disc (the wordmark glyph, no border); text → vermilion send disc
+  with the paper-plane glyph, so "send" is never an ambiguous arrow.
+- Input pill: `surfaceSunk`, radius 22, min 44 / max 132, multiline text at
+  15/22. Optimistic send, so no "Sending…" row.
+- Keyboard: `KeyboardAvoidingView` with `behavior="padding"` on both platforms.
+  Edge-to-edge Android does not resize the window, so leaving the behaviour
+  undefined lets the keyboard cover the composer.
+
+Chat header:
+- Back disc · avatar · name/handle · search disc. Header actions use the
+  `surface` variant of `IconButton` (40px `surfaceSunk` disc) and the header row
+  centres on `alignItems: 'center'`, so a lone action is optically aligned with
+  the title instead of hanging off its baseline.
+
+Conversation search:
+- Opens under the header on a `surface` panel: back disc, pill field with a
+  clear affordance, then results.
+- Results are `surfaceSunk` cards (radius 8) with sender in micro mono, a
+  two-line preview, and the time right-aligned in micro mono. The count is a
+  single micro mono line above them; loading uses `SkeletonPulse` blocks, never
+  a spinner. Tapping a result closes search, clears the query, and highlights
+  the message in the thread.
+
+Media:
+- Inline tile shows the Cloudinary poster (`metadata.thumbnail_url`), a centered
+  play disc and a duration badge. No inline player.
+- Tapping opens a full-screen viewer: video autoplays with `expo-video`;
+  `surfaceType="textureView"` so RN controls paint above the video on Android.
+- Controls: a 68px play/pause disc with ±10s skip discs either side (the number
+  sits inside the circular arrow), and a 30px-tall scrubber that tracks the
+  finger through the responder system — tap or drag to seek, with a 12px white
+  knob and mono clocks under it. The progress bar is interactive, not a static
+  readout. Images and GIFs open in the same black viewer with
+  `contentFit="contain"`.
+
+Search fields:
+- No rule under a search field. The field's own fill separates it from the list;
+  a hairline beneath it was reading as a stray box edge.
+
+Scroll-to-bottom:
+- An inverted list treats offset 0 as the newest message. Show the affordance
+  past ~120px of scroll, centered just above the composer: a 40px `text`
+  circle with a `bg` arrow (not a chevron) and a soft shadow. Not a corner
+  accent button.
+
+Navigation chrome:
+- The root `Stack` is wrapped in expo-router's `ThemeProvider` with a theme whose
+  `background`/`card` are `colors.bg`. React Navigation's default near-white
+  background otherwise flashes through the gap while a tab scene slides.
+
+Settings controls:
+- Segmented tracks use `surfaceSunk` + hairline. The selected option is an ink
+  thumb (`text` fill, `bg` label/icon, weight 600) — the selection is obvious
+  without borrowing the vermilion accent.
+- `SectionHeading` carries no built-in bottom gap; pass `bottom={12}` so the
+  label is not glued to the control beneath it.
 
 ---
 

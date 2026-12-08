@@ -11,6 +11,8 @@ type Props = {
   color?: string;
   active?: boolean;
   disabled?: boolean;
+  /** `surface` wraps the glyph in a filled disc — used for header actions. */
+  variant?: 'plain' | 'surface';
 };
 
 export function IconButton({
@@ -21,9 +23,10 @@ export function IconButton({
   color,
   active = false,
   disabled = false,
+  variant = 'plain',
 }: Props) {
   const t = useTheme();
-  const box = 48;
+  const box = variant === 'surface' ? 40 : 48;
   return (
     <Pressable
       onPress={onPress}
@@ -35,10 +38,15 @@ export function IconButton({
       style={{
         width: box,
         height: box,
-        borderRadius: 10,
+        borderRadius: variant === 'surface' ? box / 2 : 10,
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: active ? t.colors.accentTint : 'transparent',
+        backgroundColor:
+          variant === 'surface'
+            ? t.colors.surfaceSunk
+            : active
+              ? t.colors.accentTint
+              : 'transparent',
         opacity: disabled ? 0.4 : 1,
       }}
     >

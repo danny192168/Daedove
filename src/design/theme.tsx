@@ -27,12 +27,16 @@ export type ThemeColors = {
   hairline: string;
   /** Control edges — inputs, outlined buttons. 3:1 against the surface. */
   border: string;
-  /** Icons, focus ring and accent text. */
+  /** Icons, focus ring and accent text (vermilion = action). */
   accent: string;
-  /** Solid fill: buttons, sent bubbles. Carries white text. */
+  /** Solid fill: buttons, sent bubbles. Carries on-fill text. */
   accentStrong: string;
+  /** Solid fill under a press. */
+  accentStrongHover: string;
   accentTint: string;
   onAccent: string;
+  /** Presence dot. The only green used as a fill; never a text colour. */
+  presence: string;
   danger: string;
   success: string;
   info: string;
@@ -49,8 +53,10 @@ const lightColors: ThemeColors = {
   border: neutral[600], //  4.0:1 on canvas, 3.1:1 on surface
   accent: accent[500], //  4.7:1 on canvas
   accentStrong: accent[500], //  white label 5.3:1
+  accentStrongHover: accent[700],
   accentTint: accent[100],
   onAccent: '#FFFFFF',
+  presence: '#15803D', // 4.4:1 on bone — dot only, never text
   danger: danger[600], //  7.0:1 on canvas
   success: success[700], //  7.4:1 on canvas
   info: info[700], //  7.8:1 on canvas
@@ -67,8 +73,10 @@ const darkColors: ThemeColors = {
   border: neutral[650], //  4.1:1 on charcoal — control edges only
   accent: accent[400], //  5.3:1 on charcoal
   accentStrong: accent[400], //  charcoal label 5.3:1
-  accentTint: accent[900],
+  accentStrongHover: accent[350],
+  accentTint: '#3A221B', //  dark selected surface — matches the web's --tint
   onAccent: neutral[900], // ink on the bright fill, never white
+  presence: '#4ADE80', // 10.0:1 on charcoal — dot only, never text
   danger: danger[400], //  6.2:1 on charcoal
   success: success[400], //  6.8:1 on charcoal
   info: info[400], //  6.6:1 on charcoal

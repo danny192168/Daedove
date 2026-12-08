@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable as RNPressable } from 'react-native';
+import { Platform, Pressable as RNPressable } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '@/design/theme';
 
@@ -10,16 +10,36 @@ type Props = React.ComponentProps<typeof RNPressable> & {
 export function Pressable({ haptic = 'none', style, onPressIn, ...rest }: Props) {
   const t = useTheme();
   const fire = () => {
-    if (haptic === 'light') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    else if (haptic === 'medium') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    else if (haptic === 'selection') Haptics.selectionAsync();
+    try {
+      let pending: Promise<void> | undefined;
+      if (haptic === 'light') pending = Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      else if (haptic === 'medium') pending = Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      else if (haptic === 'selection') {
+        // selectionAsync is iOS-only in the native module; Android maps selection
+        // feedback onto performAndroidHapticsAsync. Either can be absent in Expo
+        // Go, so failures are swallowed — haptics are best-effort decoration.
+        pending =
+          Platform.OS === 'ios'
+            ? Haptics.selectionAsync()
+            : Haptics.performAndroidHapticsAsync(Haptics.AndroidHaptics.Clock_Tick);
+      }
+      pending?.catch(() => {});
+    } catch {
+      // Swallow — haptics must never crash or nag.
+    }
   };
   const ripple = t.mode === 'dark' ? 'rgba(253,249,246,0.10)' : 'rgba(49,45,40,0.08)';
   return (
     <RNPressable
       android_ripple={{ color: ripple, borderless: false, foreground: true }}
       hitSlop={8}
-      style={style as any}
+      style={(state) => {
+        const base = typeof style === 'function' ? style(state) : style;
+        // android_ripple gives Android its press feedback; iOS needs opacity.
+        return Platform.OS === 'ios' && state.pressed
+          ? [base as object, { opacity: 0.6 }]
+          : (base as object);
+      }}
       onPressIn={(e) => { fire(); onPressIn?.(e); }}
       {...rest}
     />
