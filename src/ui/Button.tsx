@@ -47,7 +47,7 @@ export function Button({
         <Box
           px="xl"
           py="md"
-          radius="md"
+          radius="pill"
           bg={bg}
           style={{
             flexDirection: 'row',

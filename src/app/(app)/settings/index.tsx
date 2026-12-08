@@ -111,10 +111,8 @@ function Segmented<T extends string>({
         flexDirection: 'row',
         gap: 4,
         padding: 4,
-        borderRadius: 10,
+        borderRadius: 999,
         backgroundColor: t.colors.surfaceSunk,
-        borderWidth: 1,
-        borderColor: t.colors.hairline,
       }}
     >
       {options.map((o) => {
@@ -130,7 +128,7 @@ function Segmented<T extends string>({
             style={{
               flex: 1,
               minHeight: 44,
-              borderRadius: 8,
+              borderRadius: 999,
               alignItems: 'center',
               justifyContent: 'center',
               gap: 3,

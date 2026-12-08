@@ -194,7 +194,8 @@ moment per surface — the typing indicator is the app's.
 - No purple→pink gradients, glassmorphism, blurred blobs, decorative blur.
 - No sparkle/AI icons, emoji-as-icons, unicode glyphs standing in for an icon.
 - No Inter, no Instrument Sans, no default shadcn zinc.
-- No 12/16/24 radius-everywhere.
+- No 12/16/24 radius-everywhere. (One documented exception: `radius.xl` = 16
+  for chat bubbles, a Telegram-scale arc softer than the 10 of controls.)
 - No shadow-lg on cards; hairlines do the separating.
 - No cards-inside-cards.
 - No kicker or eyebrow above a heading. The heading carries its own weight.
@@ -218,14 +219,29 @@ names live in one file. Custom paths exist only for the dove and the GIF mark.
 
 Buttons:
 - btn-primary — accentStrong fill, onAccent text
-- btn-ghost — transparent, hairline border, ink text
+- btn-ghost — transparent, hairline border, ink text; a full pill (radius 999),
+  never a boxed corner
+
+Soft geometry (the "not boxy" rules):
+- Controls read by fill first, edge second: inputs, composer and the segmented
+  track carry their surface fill with no border at rest; only focus/error
+  draws an edge.
+- Stepped radii: controls and tiles 10, pills 999, bubbles `radius.xl` (16)
+  with a 6px tail corner on the last of a group.
+- No one-sided bars. Quoted replies and the reply preview are tinted chips with
+  a sender label — never a colour strip down one edge.
+- Chat and people lists carry **no row separators** — whitespace separates rows.
+  A hairline closes the header (under the search field) and nothing else.
 
 Tab bar (app only) — one floating capsule, Telegram-style: a long pill
-(radius 999, height 58) floating 16px from the sides above the safe-area
-inset, translucent blur material (expo-blur + 66% theme-tinted overlay) so
-list content scrolls underneath. Icons only; the active icon sits in a small
-accentTint pill; the unread badge (accentStrong, onAccent) rides the chats
-icon. Hidden inside a conversation. Tab screens reserve
+(radius 999, height 76) floating 16px from the sides above the safe-area
+inset, translucent blur material (expo-blur + a raised fill distinct from the
+page — white glass over bone, the nightSunk step over charcoal — plus a
+translucent edge and a soft offset+blur shadow) so list content scrolls
+underneath. Icon + label per tab; the active icon sits in a soft accentTint
+disc (34px) that springs in (critically damped, snappy) and its label turns
+accentStrong. The unread badge (accentStrong, onAccent) rides the chats icon.
+Hidden inside a conversation. Tab screens reserve
 `TABBAR_FLOAT + insets.bottom` of bottom padding (`src/design/tokens.ts`).
 
 Chat bubbles:
