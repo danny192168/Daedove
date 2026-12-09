@@ -1,0 +1,8 @@
+#!/bin/sh
+# Refuses a commit that would add a credential. Installed by
+# `npm install` (scripts/setup-hooks.mjs) or by hand:
+#
+#   git config core.hooksPath .githooks
+#
+# Bypass once with `git commit --no-verify` only for a false positive.
+exec node "$(git rev-parse --show-toplevel)/scripts/check-secrets.mjs" --staged --quiet

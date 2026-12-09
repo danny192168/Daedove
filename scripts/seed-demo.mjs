@@ -13,15 +13,14 @@
  * deletes the demo conversations first (messages reference senders without a
  * cascade) and then the accounts, so the seed is reversible.
  *
- * Needs a connection string:
- *
- *   DATABASE_URL=postgres://... node scripts/seed-demo.mjs
- *
- * or the pooler password in `DB_PASS` (the project ref is read from
- * `.env.local`). Run from the repository root.
+ * Needs `DB_PASS` (the database password) in `.env.local`, plus the project URL
+ * the app already uses there. `DATABASE_URL` in the shell also works. Run from
+ * the repository root.
  */
-import { readFile } from "node:fs/promises";
 import pg from "pg";
+import { loadLocalEnv } from "./env.mjs";
+
+loadLocalEnv();
 
 const args = process.argv.slice(2);
 const unseed = args.includes("--unseed");
@@ -121,10 +120,10 @@ const PEOPLE = [
 
 /* ── connection ───────────────────────────────────────────────────── */
 
-async function envFile() {
-  const text = await readFile(".env.local", "utf8").catch(() => "");
-  const ref = text.match(/^EXPO_PUBLIC_SUPABASE_URL=https:\/\/([a-z0-9]+)\./m)?.[1];
-  return { ref };
+function projectRef() {
+  return process.env.EXPO_PUBLIC_SUPABASE_URL?.match(
+    /^https:\/\/([a-z0-9]+)\./
+  )?.[1];
 }
 
 async function connect() {
@@ -137,11 +136,11 @@ async function connect() {
     return client;
   }
 
-  const { ref } = await envFile();
+  const ref = projectRef();
   const password = process.env.DB_PASS;
   if (!ref || !password) {
     throw new Error(
-      "Set DATABASE_URL, or DB_PASS with a readable .env.local — see the header of this file."
+      "Set DATABASE_URL, or DB_PASS + EXPO_PUBLIC_SUPABASE_URL in .env.local — see the header of this file."
     );
   }
 
