@@ -1,3 +1,36 @@
+# Daedove v2.1.2
+
+Settings, settled — a profile card that leads, sections that say their name, and a profile editor speaking the same language.
+
+## Android install
+
+1. Download `Daedove-v2.1.2.apk` from this release.
+2. Open it on your Android phone. If Android asks, allow installs from your browser or file manager.
+3. Sign in with Google. An earlier install keeps its account and messages.
+
+This is a signed production APK. It does not need Expo Go or a development server.
+
+## Checksum
+
+```text
+SHA-256: PLACEHOLDER
+Size:    PLACEHOLDER
+```
+
+## What's new
+
+- **Settings, redesigned.** A profile card leads the screen, and the groups below it announce themselves with small eyebrow headings — appearance, language, and everything else in its place.
+- **A shared visual grammar.** The fields, pills and section headings from the website now exist in the app too, so profile editing reads like the rest of Daedove instead of a form.
+- **Profile editor, same flow.** Avatar, handle, display name, bio on one screen; save stays pinned above the gesture bar, and leaving with unsaved edits still asks first.
+
+## Known limitations
+
+- Android only. No Play Store listing and no iOS build yet.
+- Update checks need a network connection at launch; the app works offline afterwards.
+- GIF search is proxied through Supabase, so it needs a signed-in session.
+
+---
+
 # Daedove v2.1.1
 
 Pigeon post, quietly — now with a profile editor worth the name, photos that upload for real, and updates that arrive on their own.

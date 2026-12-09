@@ -114,7 +114,7 @@ Android release builds use EAS:
 npx eas-cli build -p android --profile release-apk
 ```
 
-The current public release is `v2.1.1` and includes a signed Android APK. See the
+The current public release is `v2.1.2` and includes a signed Android APK. See the
 GitHub releases page for notes and the APK.
 
 ### Over-the-air updates
