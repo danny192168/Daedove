@@ -2,7 +2,7 @@
   "expo": {
     "name": "Daedove",
     "slug": "daedove",
-    "version": "2.0.0",
+    "version": "2.1.0",
     "orientation": "portrait",
     "scheme": "daedove",
     "userInterfaceStyle": "automatic",
@@ -31,14 +31,15 @@
             "ko"
           ]
         }
-      ]
+      ],
+      "expo-status-bar"
     ],
     "experiments": {
       "typedRoutes": true
     },
     "android": {
       "package": "com.daedove.app",
-      "versionCode": 2,
+      "versionCode": 3,
       "adaptiveIcon": {
         "backgroundColor": "#F4F0E6",
         "foregroundImage": "./assets/android-icon-foreground.png",
