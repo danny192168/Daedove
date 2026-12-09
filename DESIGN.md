@@ -261,6 +261,10 @@ Loading & caching:
 - Skeletons only. `SkeletonChatList` for the conversation list, `SkeletonList`
   for a thread. A centered `ActivityIndicator` as a screen-level loader is a
   bug, not a fallback.
+- Bones are per element, never a stand-in screen: the label, shell and spacing
+  of the real element stay put and only the missing content is a `SkeletonPulse`
+  (`.loading` on `Field`, a bone disc where an avatar will be, a bone where a
+  name or handle will be). Nothing re-flows when the data lands.
 - The thread waits for the auth user id before rendering, so a message never
   paints on the left and then jumps right once `sender_id` is known.
 - React Query owns conversations and messages (`staleTime` 5 min, `gcTime`
