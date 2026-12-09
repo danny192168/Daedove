@@ -12,6 +12,7 @@ import { Field } from '@/ui/Field';
 import { Pressable } from '@/ui/Pressable';
 import { SkeletonPulse } from '@/ui/Skeleton';
 import { ScreenHeader } from '@/ui/ScreenHeader';
+import { Pill } from '@/ui/Pill';
 import { useTheme } from '@/design/theme';
 import { useLanguage } from '@/i18n/language';
 import {
@@ -234,9 +235,10 @@ export function ProfileEditor({ variant }: Props) {
                   onPress={close}
                   accessibilityRole="button"
                   accessibilityLabel={tr('common.back')}
-                  style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: t.colors.surfaceSunk }}
+                  hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+                  style={{ width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: t.colors.surface }}
                 >
-                  <Icon name="arrowLeft" size={20} color={t.colors.textSecondary} />
+                  <Icon name="arrowLeft" size={16} color={t.colors.text} />
                 </Pressable>
               ) : undefined
             }
@@ -246,9 +248,9 @@ export function ProfileEditor({ variant }: Props) {
         {/* Avatar — a bone until the profile (or the picked file) is known */}
         <View style={{ marginTop: 8, alignItems: 'center' }}>
           {loading ? (
-            <SkeletonPulse width={96} height={96} radius={48} />
+            <SkeletonPulse width={80} height={80} radius={40} />
           ) : (
-            <Avatar seed={previewSeed} url={previewUrl} name={displayName || profile?.display_name} size={96} />
+            <Avatar seed={previewSeed} url={previewUrl} name={displayName || profile?.display_name} size={80} />
           )}
           <View style={{ flexDirection: 'row', gap: 8, justifyContent: 'center', marginTop: 12 }}>
             <Pressable
@@ -260,7 +262,7 @@ export function ProfileEditor({ variant }: Props) {
                 flexDirection: 'row',
                 alignItems: 'center',
                 gap: 6,
-                height: 36,
+                height: 32,
                 paddingHorizontal: 12,
                 borderRadius: 999,
                 borderWidth: 1,
@@ -270,38 +272,25 @@ export function ProfileEditor({ variant }: Props) {
               }}
             >
               {submitting ? (
-                <ActivityIndicator size="small" color={t.colors.accent} />
+                <ActivityIndicator size="small" color={t.colors.textSecondary} />
               ) : (
-                <Icon name="camera" size={16} color={t.colors.accent} />
+                <Icon name="camera" size={14} color={t.colors.textTertiary} />
               )}
-              <Text variant="caption" color={t.colors.accentStrong}>{tr('onboarding.uploadPhoto')}</Text>
+              <Text variant="caption" color={t.colors.text}>{tr('onboarding.uploadPhoto')}</Text>
             </Pressable>
             {previewUrl && !loading ? (
-              <Pressable
+              <Pill
+                icon="seekBack"
+                label={tr('onboarding.useCatInstead')}
                 onPress={() => { setLocalUri(null); setAvatarUrl(null); }}
-                accessibilityRole="button"
-                accessibilityLabel={tr('onboarding.useCatInstead')}
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: 6,
-                  height: 36,
-                  paddingHorizontal: 12,
-                  borderRadius: 999,
-                  borderWidth: 1,
-                  borderColor: t.colors.hairline,
-                  backgroundColor: t.colors.surface,
-                }}
-              >
-                <Icon name="seekBack" size={16} color={t.colors.textSecondary} />
-                <Text variant="caption" color={t.colors.textSecondary}>{tr('onboarding.useCatInstead')}</Text>
-              </Pressable>
+              />
             ) : null}
           </View>
         </View>
 
         <View style={{ paddingHorizontal: 20, gap: 12, marginTop: 16 }}>
           <Field
+            labelVariant="eyebrow"
             label={tr('onboarding.handleLabel')}
             icon="atSign"
             value={handle}
@@ -327,6 +316,7 @@ export function ProfileEditor({ variant }: Props) {
           />
 
           <Field
+            labelVariant="eyebrow"
             label={tr('onboarding.displayNameLabel')}
             icon="idCard"
             value={displayName}
@@ -337,6 +327,7 @@ export function ProfileEditor({ variant }: Props) {
           />
 
           <Field
+            labelVariant="eyebrow"
             label={tr('onboarding.bioLabel')}
             icon="notes"
             value={bio}
