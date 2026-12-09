@@ -42,6 +42,8 @@ export function ProfileEditor({ variant }: Props) {
   const [bio, setBio] = useState('');
   const [avatarSeed, setAvatarSeed] = useState('');
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  /** The picked file, shown immediately while the upload runs. */
+  const [localUri, setLocalUri] = useState<string | null>(null);
   const [handleStatus, setHandleStatus] = useState<'idle' | 'checking' | 'ok' | 'taken' | 'invalid'>('idle');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -100,11 +102,17 @@ export function ProfileEditor({ variant }: Props) {
       quality: 0.8,
     });
     if (res.canceled || !res.assets?.[0]) return;
+    const picked = res.assets[0].uri;
+    // Show the file the user just picked straight away — the round trip to
+    // storage should never look like nothing happened.
+    setLocalUri(picked);
     try {
       setSubmitting(true);
-      const url = await uploadAvatar(res.assets[0].uri);
+      const url = await uploadAvatar(picked);
       setAvatarUrl(url);
+      setLocalUri(null);
     } catch (e: any) {
+      setLocalUri(null);
       Alert.alert(tr('onboarding.uploadFailed'), e?.message ?? tr('common.tryAgain'));
     } finally {
       setSubmitting(false);
@@ -145,16 +153,16 @@ export function ProfileEditor({ variant }: Props) {
     }
   }
 
-  const previewSeed = avatarUrl ? (avatarSeed || 'seed') : (avatarSeed || profile?.avatar_seed || 'seed');
-  const previewUrl = avatarUrl || null;
+  const previewSeed = avatarSeed || profile?.avatar_seed || 'seed';
+  const previewUrl = localUri || avatarUrl;
   const editing = isProfileComplete(profile);
 
   return (
     <Screen scroll keyboard padded={false}>
-      <View style={{ paddingHorizontal: 20, paddingBottom: 12 }}>
+      <View style={{ paddingHorizontal: 20, paddingTop: 4, paddingBottom: 4 }}>
         <ScreenHeader
           title={editing ? tr('onboarding.profileTitleEdit') : tr('onboarding.profileTitleSetup')}
-          subtitle={tr('onboarding.profileSubtitle')}
+          compact
           leftAction={
             <Pressable
               onPress={() => router.back()}
@@ -168,18 +176,14 @@ export function ProfileEditor({ variant }: Props) {
         />
       </View>
 
-      {/* Avatar — skeleton while loading, real once profile arrives */}
-      <View style={{ marginTop: 26, alignItems: 'center' }}>
-        <View style={{ position: 'relative', marginBottom: 14 }}>
-          {loading ? (
-            <View style={{ width: 120, height: 120, borderRadius: 60, backgroundColor: t.colors.surfaceSunk }}>
-              <SkeletonPulse width={120} height={120} radius={60} />
-            </View>
-          ) : (
-            <Avatar seed={previewSeed} url={previewUrl} name={displayName || profile?.display_name} size={120} />
-          )}
-        </View>
-        <View style={{ flexDirection: 'row', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
+      {/* Avatar — a bone until the profile (or the picked file) is known */}
+      <View style={{ marginTop: 8, alignItems: 'center' }}>
+        {loading ? (
+          <SkeletonPulse width={96} height={96} radius={48} />
+        ) : (
+          <Avatar seed={previewSeed} url={previewUrl} name={displayName || profile?.display_name} size={96} />
+        )}
+        <View style={{ flexDirection: 'row', gap: 8, justifyContent: 'center', marginTop: 12 }}>
           <Pressable
             onPress={pickPhoto}
             accessibilityRole="button"
@@ -189,27 +193,47 @@ export function ProfileEditor({ variant }: Props) {
               flexDirection: 'row',
               alignItems: 'center',
               gap: 6,
-              minHeight: 40,
-              paddingHorizontal: 14,
-              borderRadius: 20,
+              height: 36,
+              paddingHorizontal: 12,
+              borderRadius: 999,
               borderWidth: 1,
               borderColor: t.colors.hairline,
-              backgroundColor: submitting ? t.colors.surfaceSunk : 'transparent',
+              backgroundColor: t.colors.surface,
               opacity: submitting || loading ? 0.5 : 1,
             }}
           >
-            <Icon name="camera" size={17} color={t.colors.accent} />
+            {submitting ? (
+              <ActivityIndicator size="small" color={t.colors.accent} />
+            ) : (
+              <Icon name="camera" size={16} color={t.colors.accent} />
+            )}
             <Text variant="caption" color={t.colors.accentStrong}>{tr('onboarding.uploadPhoto')}</Text>
           </Pressable>
+          {previewUrl && !loading ? (
+            <Pressable
+              onPress={() => { setLocalUri(null); setAvatarUrl(null); }}
+              accessibilityRole="button"
+              accessibilityLabel={tr('onboarding.useCatInstead')}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 6,
+                height: 36,
+                paddingHorizontal: 12,
+                borderRadius: 999,
+                borderWidth: 1,
+                borderColor: t.colors.hairline,
+                backgroundColor: t.colors.surface,
+              }}
+            >
+              <Icon name="dove" size={16} color={t.colors.textSecondary} />
+              <Text variant="caption" color={t.colors.textSecondary}>{tr('onboarding.useCatInstead')}</Text>
+            </Pressable>
+          ) : null}
         </View>
-        {avatarUrl && !loading ? (
-          <Pressable onPress={() => setAvatarUrl(null)} style={{ marginTop: 10, padding: 6 }}>
-            <Text variant="micro" color={t.colors.textTertiary}>{tr('onboarding.useCatInstead')}</Text>
-          </Pressable>
-        ) : null}
       </View>
 
-      <View style={{ paddingHorizontal: 20, gap: 18, marginTop: 26 }}>
+      <View style={{ paddingHorizontal: 20, gap: 12, marginTop: 16 }}>
         <Field
           label={tr('onboarding.handleLabel')}
           icon="atSign"
@@ -255,19 +279,19 @@ export function ProfileEditor({ variant }: Props) {
           multiline
           loading={loading}
           helper={tr('onboarding.bioHelper', { count: bio.length })}
-          style={{ minHeight: 88, textAlignVertical: 'top' }}
+          style={{ minHeight: 60, textAlignVertical: 'top' }}
         />
       </View>
 
       {error && !loading ? (
-        <View style={{ marginTop: 16, paddingHorizontal: 20 }}>
+        <View style={{ marginTop: 12, paddingHorizontal: 20 }}>
           <Text variant="caption" color={t.colors.danger} style={{ textAlign: 'center' }}>
             {error}
           </Text>
         </View>
       ) : null}
 
-      <View style={{ marginTop: 26, paddingHorizontal: 20 }}>
+      <View style={{ marginTop: 20, paddingHorizontal: 20 }}>
         {loading ? (
           <SkeletonPulse width="100%" height={48} radius={999} />
         ) : (
@@ -280,12 +304,6 @@ export function ProfileEditor({ variant }: Props) {
           />
         )}
       </View>
-
-      {editing && !loading ? (
-        <View style={{ marginTop: 10, paddingHorizontal: 20 }}>
-          <Button label={tr('common.cancel')} variant="ghost" full onPress={() => router.back()} />
-        </View>
-      ) : null}
     </Screen>
   );
 }

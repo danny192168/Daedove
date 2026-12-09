@@ -4,7 +4,6 @@ import {
   StatusBar,
   ScrollView,
   KeyboardAvoidingView,
-  Platform,
 } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 import { useTheme } from '@/design/theme';
@@ -50,7 +49,9 @@ export function Screen({
       {keyboard ? (
         <KeyboardAvoidingView
           style={{ flex: 1 }}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          // Edge-to-edge Android does not resize the window when the keyboard
+          // opens, so `undefined` lets the keyboard cover the fields.
+          behavior="padding"
         >
           {body}
         </KeyboardAvoidingView>
