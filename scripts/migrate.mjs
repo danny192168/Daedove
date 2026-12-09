@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import pg from 'pg';
+import { loadLocalEnv } from './env.mjs';
 
 /**
  * Applies a migration file with the database password taken from the
@@ -9,8 +10,11 @@ import pg from 'pg';
  *   DATABASE_URL=postgres://... node scripts/migrate.mjs
  *
  * The password is in Supabase → Project Settings → Database → Reset database
- * password. Keep it in `.env.local` (gitignored) or your shell.
+ * password. Keep it in `.env.local` (gitignored); this script reads it from
+ * there, or from the shell.
  */
+loadLocalEnv();
+
 const { DB_PASS, DATABASE_URL } = process.env;
 const ref = 'nomusziirlsxtrutzcqs';
 const region = 'us-west-1';
