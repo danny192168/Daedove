@@ -179,36 +179,29 @@ export function ProfileEditor({ variant }: Props) {
             <Avatar seed={previewSeed} url={previewUrl} name={displayName || profile?.display_name} size={120} />
           )}
         </View>
-        {loading ? (
-          <View style={{ flexDirection: 'row', gap: 10, justifyContent: 'center', flexWrap: 'wrap', opacity: 0.45 }}>
-            <SkeletonPulse width={150} height={40} radius={20} />
-            <SkeletonPulse width={110} height={40} radius={20} />
-          </View>
-        ) : (
-          <View style={{ flexDirection: 'row', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
-            <Pressable
-              onPress={pickPhoto}
-              accessibilityRole="button"
-              accessibilityLabel={tr('onboarding.uploadPhotoA11y')}
-              disabled={submitting}
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 6,
-                minHeight: 40,
-                paddingHorizontal: 14,
-                borderRadius: 20,
-                borderWidth: 1,
-                borderColor: t.colors.hairline,
-                backgroundColor: submitting ? t.colors.surfaceSunk : 'transparent',
-                opacity: submitting ? 0.5 : 1,
-              }}
-            >
-              <Icon name="camera" size={17} color={t.colors.accent} />
-              <Text variant="caption" color={t.colors.accentStrong}>{tr('onboarding.uploadPhoto')}</Text>
-            </Pressable>
-          </View>
-        )}
+        <View style={{ flexDirection: 'row', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
+          <Pressable
+            onPress={pickPhoto}
+            accessibilityRole="button"
+            accessibilityLabel={tr('onboarding.uploadPhotoA11y')}
+            disabled={submitting || loading}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 6,
+              minHeight: 40,
+              paddingHorizontal: 14,
+              borderRadius: 20,
+              borderWidth: 1,
+              borderColor: t.colors.hairline,
+              backgroundColor: submitting ? t.colors.surfaceSunk : 'transparent',
+              opacity: submitting || loading ? 0.5 : 1,
+            }}
+          >
+            <Icon name="camera" size={17} color={t.colors.accent} />
+            <Text variant="caption" color={t.colors.accentStrong}>{tr('onboarding.uploadPhoto')}</Text>
+          </Pressable>
+        </View>
         {avatarUrl && !loading ? (
           <Pressable onPress={() => setAvatarUrl(null)} style={{ marginTop: 10, padding: 6 }}>
             <Text variant="micro" color={t.colors.textTertiary}>{tr('onboarding.useCatInstead')}</Text>
@@ -216,60 +209,55 @@ export function ProfileEditor({ variant }: Props) {
         ) : null}
       </View>
 
-      {loading ? (
-        <View style={{ marginTop: 26, paddingHorizontal: 20, gap: 18, opacity: 0.45 }}>
-          <SkeletonPulse width={'100%'} height={48} radius={10} />
-          <SkeletonPulse width={'100%'} height={48} radius={10} />
-          <SkeletonPulse width={'100%'} height={88} radius={10} />
-        </View>
-      ) : (
-        <View style={{ paddingHorizontal: 20, gap: 18 }}>
-          <Field
-            label={tr('onboarding.handleLabel')}
-            icon="atSign"
-            value={handle}
-            onChangeText={(v) => setHandle(v.toLowerCase().replace(/[^a-z0-9_]/g, ''))}
-            placeholder={tr('onboarding.handlePlaceholder')}
-            autoCapitalize="none"
-            autoCorrect={false}
-            maxLength={20}
-            helper={tr('onboarding.handleHelper')}
-            error={
-              handleStatus === 'taken' ? tr('onboarding.handleTaken')
-                : handleStatus === 'invalid' ? tr('onboarding.handleInvalid')
-                  : null
-            }
-            trailing={
-              handleStatus === 'checking' ? (
-                <ActivityIndicator size="small" color={t.colors.textTertiary} />
-              ) : handleStatus === 'ok' ? (
-                <Icon name="check" size={18} color={t.colors.success} />
-              ) : null
-            }
-          />
+      <View style={{ paddingHorizontal: 20, gap: 18, marginTop: 26 }}>
+        <Field
+          label={tr('onboarding.handleLabel')}
+          icon="atSign"
+          value={handle}
+          onChangeText={(v) => setHandle(v.toLowerCase().replace(/[^a-z0-9_]/g, ''))}
+          placeholder={tr('onboarding.handlePlaceholder')}
+          autoCapitalize="none"
+          autoCorrect={false}
+          maxLength={20}
+          loading={loading}
+          helper={tr('onboarding.handleHelper')}
+          error={
+            handleStatus === 'taken' ? tr('onboarding.handleTaken')
+              : handleStatus === 'invalid' ? tr('onboarding.handleInvalid')
+                : null
+          }
+          trailing={
+            handleStatus === 'checking' ? (
+              <ActivityIndicator size="small" color={t.colors.textTertiary} />
+            ) : handleStatus === 'ok' ? (
+              <Icon name="check" size={18} color={t.colors.success} />
+            ) : null
+          }
+        />
 
-          <Field
-            label={tr('onboarding.displayNameLabel')}
-            icon="idCard"
-            value={displayName}
-            onChangeText={setDisplayName}
-            placeholder={tr('onboarding.displayNamePlaceholder')}
-            maxLength={40}
-          />
+        <Field
+          label={tr('onboarding.displayNameLabel')}
+          icon="idCard"
+          value={displayName}
+          onChangeText={setDisplayName}
+          placeholder={tr('onboarding.displayNamePlaceholder')}
+          maxLength={40}
+          loading={loading}
+        />
 
-          <Field
-            label={tr('onboarding.bioLabel')}
-            icon="notes"
-            value={bio}
-            onChangeText={setBio}
-            placeholder={tr('onboarding.bioPlaceholder')}
-            maxLength={160}
-            multiline
-            helper={tr('onboarding.bioHelper', { count: bio.length })}
-            style={{ minHeight: 88, textAlignVertical: 'top' }}
-          />
-        </View>
-      )}
+        <Field
+          label={tr('onboarding.bioLabel')}
+          icon="notes"
+          value={bio}
+          onChangeText={setBio}
+          placeholder={tr('onboarding.bioPlaceholder')}
+          maxLength={160}
+          multiline
+          loading={loading}
+          helper={tr('onboarding.bioHelper', { count: bio.length })}
+          style={{ minHeight: 88, textAlignVertical: 'top' }}
+        />
+      </View>
 
       {error && !loading ? (
         <View style={{ marginTop: 16, paddingHorizontal: 20 }}>
@@ -280,13 +268,17 @@ export function ProfileEditor({ variant }: Props) {
       ) : null}
 
       <View style={{ marginTop: 26, paddingHorizontal: 20 }}>
-        <Button
-          label={editing ? tr('onboarding.saveProfile') : tr('onboarding.continue')}
-          icon={editing ? 'check' : 'chevronRight'}
-          onPress={submit}
-          loading={submitting}
-          full
-        />
+        {loading ? (
+          <SkeletonPulse width="100%" height={48} radius={999} />
+        ) : (
+          <Button
+            label={editing ? tr('onboarding.saveProfile') : tr('onboarding.continue')}
+            icon={editing ? 'check' : 'chevronRight'}
+            onPress={submit}
+            loading={submitting}
+            full
+          />
+        )}
       </View>
 
       {editing && !loading ? (

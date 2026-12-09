@@ -40,8 +40,9 @@ function AppNavigator() {
     <NavigationThemeProvider value={navTheme}>
       <Stack screenOptions={{ headerShown: false, animation: 'fade' }}>
         {/* Pushed over the tabs so opening/closing the editor never swaps
-            navigators (no blank frame), and slides in like a detail page. */}
-        <Stack.Screen name="profile" options={{ animation: 'slide_from_right' }} />
+            navigators (no blank frame). Deliberately unanimated: the editor is
+            a utility, not a place you travel to. */}
+        <Stack.Screen name="profile" options={{ animation: 'none' }} />
       </Stack>
     </NavigationThemeProvider>
   );
