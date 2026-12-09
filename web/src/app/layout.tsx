@@ -88,7 +88,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${excon.variable} ${outfit.variable} ${mono.variable}`}>
+    <html lang="en" className={`${excon.variable} ${outfit.variable} ${mono.variable}`} suppressHydrationWarning>
       <body>
         {/* Resolve the stored theme before first paint so the page never flashes
             white on a dark screen. Inline and tiny — no layout cost. */}
