@@ -28,6 +28,9 @@ export function Field({
   const [focused, setFocused] = useState(false);
   const borderColor = error ? t.colors.danger : focused ? t.colors.accent : t.colors.border;
   const korean = hasHangul(typeof rest.value === 'string' ? rest.value : '');
+  // A multiline box is tall: centring the leading icon would float it in the
+  // middle of the paragraph, so it sits on the first line instead.
+  const multiline = !!rest.multiline;
 
   return (
     <View>
@@ -39,7 +42,7 @@ export function Field({
       <View
         style={{
           flexDirection: 'row',
-          alignItems: 'center',
+          alignItems: multiline ? 'flex-start' : 'center',
           gap: 8,
           minHeight: 48,
           paddingHorizontal: 12,
@@ -51,7 +54,11 @@ export function Field({
           backgroundColor: t.colors.surface,
         }}
       >
-        {icon ? <Icon name={icon} size={19} color={focused ? t.colors.accent : t.colors.textTertiary} /> : null}
+        {icon ? (
+          <View style={multiline ? { paddingTop: 12 } : undefined}>
+            <Icon name={icon} size={19} color={focused ? t.colors.accent : t.colors.textTertiary} />
+          </View>
+        ) : null}
         <TextInput
           onFocus={(e) => { setFocused(true); onFocus?.(e); }}
           onBlur={(e) => { setFocused(false); onBlur?.(e); }}

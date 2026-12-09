@@ -254,19 +254,7 @@ export default function Settings() {
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 + TABBAR_FLOAT + insets.bottom }}
         showsVerticalScrollIndicator={false}
       >
-        <ScreenHeader
-          title={tr('settings.title')}
-          leftAction={
-            <Pressable
-              onPress={() => router.back()}
-              accessibilityRole="button"
-              accessibilityLabel={tr('common.back')}
-              style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: t.colors.surfaceSunk }}
-            >
-              <Icon name="arrowLeft" size={20} color={t.colors.textSecondary} />
-            </Pressable>
-          }
-        />
+        <ScreenHeader title={tr('settings.title')} />
 
         {/* Profile — flat, hairline-bounded, no card */}
         <View style={{ paddingVertical: 16 }}>
@@ -308,14 +296,11 @@ export default function Settings() {
             @{profile?.handle ?? '—'}
           </Text>
           {profile?.bio ? (
-            <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginTop: 12 }}>
-              <Icon name="notes" size={16} color={t.colors.textSecondary} style={{ marginTop: 1 }} />
-              <View style={{ flex: 1 }}>
-                <Text variant="caption" color={t.colors.textSecondary}>{profile.bio}</Text>
-              </View>
-            </View>
+            <Text variant="caption" color={t.colors.textSecondary} style={{ marginTop: 12, textAlign: 'center' }}>
+              {profile.bio}
+            </Text>
           ) : (
-            <Text variant="caption" color={t.colors.textTertiary} style={{ marginTop: 12 }}>
+            <Text variant="caption" color={t.colors.textTertiary} style={{ marginTop: 12, textAlign: 'center' }}>
               {tr('settings.noBio')}
             </Text>
           )}
@@ -325,7 +310,7 @@ export default function Settings() {
               variant="ghost"
               icon="edit"
               full
-              onPress={() => router.push('/(auth)/onboarding')}
+              onPress={() => router.push('/profile')}
             />
           </View>
         </View>

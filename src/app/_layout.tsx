@@ -38,7 +38,11 @@ function AppNavigator() {
 
   return (
     <NavigationThemeProvider value={navTheme}>
-      <Stack screenOptions={{ headerShown: false, animation: 'fade' }} />
+      <Stack screenOptions={{ headerShown: false, animation: 'fade' }}>
+        {/* Pushed over the tabs so opening/closing the editor never swaps
+            navigators (no blank frame), and slides in like a detail page. */}
+        <Stack.Screen name="profile" options={{ animation: 'slide_from_right' }} />
+      </Stack>
     </NavigationThemeProvider>
   );
 }
