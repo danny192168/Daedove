@@ -7,6 +7,8 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
+    "prepare": "node scripts/setup-hooks.mjs",
+    "check:secrets": "node scripts/check-secrets.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "expo lint"
   },

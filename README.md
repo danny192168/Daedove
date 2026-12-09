@@ -59,15 +59,32 @@ npx tsc --noEmit
 ## Database migrations
 
 `scripts/migrate.mjs` applies a SQL file through the Postgres pooler. It reads
-the database password from the environment and refuses to run without it —
-never commit the password, this repository is public:
+the database password from `.env.local` (or the shell) and refuses to run
+without one — never commit the password, this repository is public:
 
 ```bash
 DB_PASS=... node scripts/migrate.mjs supabase/migrations/0006_next.sql
 ```
 
-Find the password in Supabase → Project Settings → Database. Prefer
-`DATABASE_URL` if you have a full connection string.
+The password is in Supabase → Project Settings → Database. Put it in
+`.env.local` once (`DB_PASS=...`) and the scripts find it; `DATABASE_URL`
+works too if you have a full connection string.
+
+## Keeping credentials out of git
+
+The repository is public, so a password in a tracked file is public the moment
+it lands. Three gates guard that:
+
+1. `npm install` points git at `.githooks/`; the pre-commit hook runs
+   `scripts/check-secrets.mjs`, which refuses a commit that adds a connection
+   string with a password, a cloud token, a private key or a service_role JWT.
+2. `.github/workflows/secrets.yml` runs the same check on every push and pull
+   request, so an edit made on GitHub or a `--no-verify` commit is still
+   caught before it sits on `main`.
+3. GitHub secret scanning and push protection are enabled on the repository.
+
+Run it by hand with `npm run check:secrets`. Real values belong in `.env.local`
+(gitignored) or the platform's secret store — never in a file git tracks.
 
 ## Supabase Edge Functions
 
