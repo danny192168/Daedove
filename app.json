@@ -2,7 +2,7 @@
   "expo": {
     "name": "Daedove",
     "slug": "daedove",
-    "version": "2.1.0",
+    "version": "2.1.1",
     "orientation": "portrait",
     "scheme": "daedove",
     "userInterfaceStyle": "automatic",
@@ -39,7 +39,7 @@
     },
     "android": {
       "package": "com.daedove.app",
-      "versionCode": 3,
+      "versionCode": 4,
       "adaptiveIcon": {
         "backgroundColor": "#F4F0E6",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -64,6 +64,12 @@
         "projectId": "6f73ca23-5815-4c79-bafd-228cd210fca7"
       }
     },
-    "owner": "studio_danny"
+    "owner": "studio_danny",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/6f73ca23-5815-4c79-bafd-228cd210fca7"
+    }
   }
 }
