@@ -334,6 +334,17 @@ Settings controls:
 - `SectionHeading` carries no built-in bottom gap; pass `bottom={12}` so the
   label is not glued to the control beneath it.
 
+Profile editor (`src/features/profile/ProfileEditor.tsx`, used by both
+onboarding and the `/profile` route behind "Edit profile"):
+- One screen, no scroll: compact header, 96px avatar, 36px pill actions, 12
+  gap between fields, 60-high bio. The back arrow is the only dismiss — there
+  is no second ghost "Cancel" under the primary button.
+- Actions are visibly pills (`hairline` edge, `surface` fill, 999 radius), so
+  "Use a cat instead" reads as a control rather than a footnote.
+- A picked photo is shown from its local file the moment it is chosen, then
+  swapped for the uploaded URL; the stored URL carries `?v=<timestamp>` because
+  re-uploads overwrite the same storage path.
+
 ---
 
 ## Files
