@@ -7,10 +7,11 @@ type Props = {
   title: string;
   subtitle?: string;
   action?: React.ReactNode;
+  leftAction?: React.ReactNode;
   compact?: boolean;
 };
 
-export function ScreenHeader({ title, subtitle, action, compact = false }: Props) {
+export function ScreenHeader({ title, subtitle, action, leftAction, compact = false }: Props) {
   const t = useTheme();
   return (
     <View
@@ -22,6 +23,7 @@ export function ScreenHeader({ title, subtitle, action, compact = false }: Props
         paddingBottom: compact ? 8 : 14,
       }}
     >
+      {leftAction}
       <View style={{ flex: 1 }}>
         <Text variant={compact ? 'heading' : 'display'}>{title}</Text>
         {subtitle ? (

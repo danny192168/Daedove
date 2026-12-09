@@ -1,3 +1,5 @@
+import * as ImageManipulator from 'expo-image-manipulator';
+import { File } from 'expo-file-system';
 import { supabase } from './supabase';
 
 export type Profile = {
@@ -68,15 +70,29 @@ export function isProfileComplete(p: Profile | null): boolean {
 export async function uploadAvatar(uri: string): Promise<string> {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error('errors.notSignedIn');
-  const ext = uri.split('.').pop()?.split('?')[0]?.toLowerCase() || 'jpg';
-  const path = `${user.id}/avatar.${ext}`;
-  const res = await fetch(uri);
-  const blob = await res.blob();
-  const { error } = await supabase.storage.from('avatars').upload(path, blob, {
+
+  // Resize down to a reasonable avatar size so profile pictures load fast and
+  // don't eat storage/bandwidth on every render.
+  const manipulated = await ImageManipulator.manipulateAsync(
+    uri,
+    [{ resize: { width: 512, height: 512 } }],
+    { compress: 0.85, format: ImageManipulator.SaveFormat.JPEG },
+  );
+
+  // Read the resized file straight off disk. `fetch(file://…).blob()` returns
+  // an empty body in React Native, which uploaded a 0-byte object and made
+  // the new avatar fail to decode — the card then fell back to initials.
+  const bytes = await new File(manipulated.uri).arrayBuffer();
+
+  const path = `${user.id}/avatar.jpg`;
+  const { error } = await supabase.storage.from('avatars').upload(path, bytes, {
     upsert: true,
-    contentType: blob.type || 'image/jpeg',
+    contentType: 'image/jpeg',
   });
   if (error) throw error;
+
   const { data } = supabase.storage.from('avatars').getPublicUrl(path);
-  return data.publicUrl;
+  // The path is stable (re-uploads overwrite it), so stamp the URL: without
+  // this every client keeps showing its cached copy of the previous photo.
+  return `${data.publicUrl}?v=${Date.now()}`;
 }

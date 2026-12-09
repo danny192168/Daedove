@@ -38,7 +38,20 @@ function AppNavigator() {
 
   return (
     <NavigationThemeProvider value={navTheme}>
-      <Stack screenOptions={{ headerShown: false, animation: 'fade' }} />
+      <Stack screenOptions={{ headerShown: false, animation: 'fade' }}>
+        {/* Pushed over the tabs so opening/closing the editor never swaps
+            navigators (no blank frame). Deliberately unanimated: the editor is
+            a utility, not a place you travel to. */}
+        <Stack.Screen
+          name="profile"
+          options={{
+            animation: 'none',
+            // The editor guards its own dismissals (unsaved changes), so the
+            // iOS swipe gesture must not pop it behind that prompt's back.
+            gestureEnabled: false,
+          }}
+        />
+      </Stack>
     </NavigationThemeProvider>
   );
 }

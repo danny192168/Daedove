@@ -10,6 +10,7 @@ import { Icon, type IconName } from '@/ui/Icon';
 import { Avatar } from '@/ui/Avatar';
 import { Button } from '@/ui/Button';
 import { Pressable } from '@/ui/Pressable';
+import { SkeletonPulse } from '@/ui/Skeleton';
 import { useTheme, useThemeStore, type Mode } from '@/design/theme';
 import { TABBAR_FLOAT } from '@/design/tokens';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -229,26 +230,48 @@ export default function Settings() {
 
         {/* Profile — flat, hairline-bounded, no card */}
         <View style={{ paddingVertical: 16 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-            <Avatar
-              seed={profile?.avatar_seed ?? 'seed'}
-              url={profile?.avatar_url}
-              name={profile?.display_name}
-              size={64}
-            />
-            <View style={{ flex: 1 }}>
-              <Text variant="heading" numberOfLines={1}>{profile?.display_name ?? tr('settings.profileFallbackName')}</Text>
-              <Text variant="caption" color={t.colors.textSecondary} mono numberOfLines={1} style={{ marginTop: 2 }}>
-                @{profile?.handle ?? '—'}
-              </Text>
-            </View>
+          <View style={{ alignItems: 'center', position: 'relative', marginBottom: 10 }}>
+            {profile ? (
+              <Avatar
+                seed={profile.avatar_seed}
+                url={profile.avatar_url}
+                name={profile.display_name}
+                size={88}
+              />
+            ) : (
+              // Identity not fetched yet: the disc itself is the bone, so the
+              // avatar does not pop from initials to a photo.
+              <SkeletonPulse width={88} height={88} radius={44} />
+            )}
           </View>
-          {profile?.bio ? (
-            <Text variant="caption" color={t.colors.textSecondary} style={{ marginTop: 12 }}>
+          {profile ? (
+            <Text variant="heading" numberOfLines={1} style={{ textAlign: 'center' }}>
+              {profile.display_name}
+            </Text>
+          ) : (
+            <View style={{ alignItems: 'center' }}>
+              <SkeletonPulse width={148} height={20} radius={6} />
+            </View>
+          )}
+          {profile ? (
+            <Text variant="caption" color={t.colors.textSecondary} mono numberOfLines={1} style={{ marginTop: 2, textAlign: 'center' }}>
+              @{profile.handle}
+            </Text>
+          ) : (
+            <View style={{ alignItems: 'center', marginTop: 6 }}>
+              <SkeletonPulse width={92} height={12} radius={6} />
+            </View>
+          )}
+          {!profile ? (
+            <View style={{ alignItems: 'center', marginTop: 12 }}>
+              <SkeletonPulse width={196} height={12} radius={6} />
+            </View>
+          ) : profile.bio ? (
+            <Text variant="caption" color={t.colors.textSecondary} style={{ marginTop: 12, textAlign: 'center' }}>
               {profile.bio}
             </Text>
           ) : (
-            <Text variant="caption" color={t.colors.textTertiary} style={{ marginTop: 12 }}>
+            <Text variant="caption" color={t.colors.textTertiary} style={{ marginTop: 12, textAlign: 'center' }}>
               {tr('settings.noBio')}
             </Text>
           )}
@@ -258,7 +281,7 @@ export default function Settings() {
               variant="ghost"
               icon="edit"
               full
-              onPress={() => router.push('/(auth)/onboarding')}
+              onPress={() => router.push('/profile')}
             />
           </View>
         </View>

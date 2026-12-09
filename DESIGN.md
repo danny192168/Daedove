@@ -261,6 +261,10 @@ Loading & caching:
 - Skeletons only. `SkeletonChatList` for the conversation list, `SkeletonList`
   for a thread. A centered `ActivityIndicator` as a screen-level loader is a
   bug, not a fallback.
+- Bones are per element, never a stand-in screen: the label, shell and spacing
+  of the real element stay put and only the missing content is a `SkeletonPulse`
+  (`.loading` on `Field`, a bone disc where an avatar will be, a bone where a
+  name or handle will be). Nothing re-flows when the data lands.
 - The thread waits for the auth user id before rendering, so a message never
   paints on the left and then jumps right once `sender_id` is known.
 - React Query owns conversations and messages (`staleTime` 5 min, `gcTime`
@@ -329,6 +333,25 @@ Settings controls:
   without borrowing the vermilion accent.
 - `SectionHeading` carries no built-in bottom gap; pass `bottom={12}` so the
   label is not glued to the control beneath it.
+
+Profile editor (`src/features/profile/ProfileEditor.tsx`, used by both
+onboarding and the `/profile` route behind "Edit profile"):
+- The primary action is pinned to the bottom edge (hairline top, safe-area
+  padding) so "Save profile" is always under the thumb; the body scrolls
+  under it if a small screen or the keyboard needs the room.
+- Compact header, 96px avatar, 36px pill actions, 12 gap between fields, 60
+  high bio. The back arrow is the only dismiss — there is no second ghost
+  "Cancel" under the primary button, and first-run onboarding has no back at
+  all.
+- Actions are visibly pills (`hairline` edge, `surface` fill, 999 radius), so
+  "Use default" reads as a control rather than a footnote. No custom dove
+  glyph below 20px — it turns to mush at button sizes.
+- Leaving with unsaved edits asks first (Discard / Save changes / Cancel).
+  The header arrow, Android hardware back and (disabled) iOS swipe all funnel
+  through the same guard.
+- A picked photo is shown from its local file the moment it is chosen, then
+  swapped for the uploaded URL; the stored URL carries `?v=<timestamp>` because
+  re-uploads overwrite the same storage path.
 
 ---
 

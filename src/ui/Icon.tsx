@@ -11,6 +11,7 @@ import Check from 'lucide-react-native/icons/check';
 import CheckCheck from 'lucide-react-native/icons/check-check';
 import ChevronRight from 'lucide-react-native/icons/chevron-right';
 import ChevronDown from 'lucide-react-native/icons/chevron-down';
+import ChevronLeft from 'lucide-react-native/icons/chevron-left';
 import CircleCheck from 'lucide-react-native/icons/circle-check';
 import Compass from 'lucide-react-native/icons/compass';
 import Dices from 'lucide-react-native/icons/dices';
@@ -98,6 +99,7 @@ const ICONS = {
   gif: GifGlyph,
   chevronRight: ChevronRight,
   chevronDown: ChevronDown,
+  chevronLeft: ChevronLeft,
   check: CircleCheck,
   tick: Check,
   ticks: CheckCheck,
