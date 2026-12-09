@@ -56,6 +56,19 @@ npx expo lint
 npx tsc --noEmit
 ```
 
+## Database migrations
+
+`scripts/migrate.mjs` applies a SQL file through the Postgres pooler. It reads
+the database password from the environment and refuses to run without it —
+never commit the password, this repository is public:
+
+```bash
+DB_PASS=... node scripts/migrate.mjs supabase/migrations/0006_next.sql
+```
+
+Find the password in Supabase → Project Settings → Database. Prefer
+`DATABASE_URL` if you have a full connection string.
+
 ## Supabase Edge Functions
 
 Deploy the server-side functions as needed:
