@@ -79,8 +79,25 @@ Android release builds use EAS:
 npx eas-cli build -p android --profile release-apk
 ```
 
-The current public release is tagged `v1.0.0` and includes a signed Android APK. See `RELEASE_NOTES.md` for release details.
+The current public release is `v2.1.1` and includes a signed Android APK. See the
+GitHub releases page for notes and the APK.
+
+### Over-the-air updates
+
+Builds from `v2.1.1` onward ship `expo-updates` and point at the `production`
+channel (`runtimeVersion` policy: `appVersion`). JavaScript, styling and asset
+changes can go out without a new APK:
+
+```bash
+npx eas-cli update --channel production --environment production --message "..."
+```
+
+The update only reaches builds whose app version matches the `runtimeVersion` it
+was published with, so any change to native code or dependencies still needs a
+new build — and a version bump. Devices pick an update up in the background and
+apply it on the next launch (close and reopen twice).
 
 ## Project status
 
-This release is Android-only. iOS, Google Play distribution, and over-the-air updates are not included in this version.
+This release is Android-only. iOS and Google Play distribution are not included
+in this version.
