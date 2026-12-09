@@ -97,6 +97,36 @@ was published with, so any change to native code or dependencies still needs a
 new build — and a version bump. Devices pick an update up in the background and
 apply it on the next launch (close and reopen twice).
 
+## Demo data and screenshots
+
+The website lives in `web/`, and its app visuals come from two scripts so the
+marketing page never drifts from what the app actually does.
+
+**A populated chat list.** `scripts/seed-demo.mjs` creates seven people
+(`@minji`, `@theo`, …) with bilingual conversations, a reply and a reaction,
+attached to the most recently signed-in account. Their emails end in
+`@daedove.invalid` and they are not discoverable, so they never show up in
+search.
+
+```bash
+DB_PASS=... node scripts/seed-demo.mjs            # seed
+DB_PASS=... node scripts/seed-demo.mjs --for you@example.com
+DB_PASS=... node scripts/seed-demo.mjs --unseed   # remove conversations + accounts
+```
+
+Pass `DATABASE_URL` instead of `DB_PASS` if you prefer a full connection string.
+
+**Real screenshots.** The landing page draws each screen in CSS
+(`web/src/components/screens.tsx`); when captures exist they replace the
+drawing. Drop `chats.png`, `thread.png`, `people.png`, `profile.png` and
+`settings.png` into `web/screenshots/`, then:
+
+```bash
+cd web
+node scripts/screenshots.mjs           # pad to 1080 × 2400, write WebP, flip shots.json
+node scripts/screenshots.mjs --reset   # back to the drawn screens
+```
+
 ## Project status
 
 This release is Android-only. iOS and Google Play distribution are not included

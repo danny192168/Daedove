@@ -1,3 +1,38 @@
+# Daedove v2.1.1
+
+Pigeon post, quietly — now with a profile editor worth the name, photos that upload for real, and updates that arrive on their own.
+
+## Android install
+
+1. Download `Daedove-v2.1.1.apk` from this release.
+2. Open it on your Android phone. If Android asks, allow installs from your browser or file manager.
+3. Sign in with Google. An earlier install keeps its account and messages.
+
+This is a signed production APK. It does not need Expo Go or a development server.
+
+## Checksum
+
+```text
+SHA-256: b25671f15e8966487bf1f03f53fd5bedb0cef1701bf9558f64447a48c14d068c
+Size:    108,689,377 bytes (104 MB)
+```
+
+## What's new
+
+- **Profile editor, rebuilt.** One screen: avatar, handle, display name, bio. Save stays pinned above the gesture bar, and leaving with unsaved edits asks first.
+- **Photo uploads.** A picked photo now uploads and replaces the old avatar everywhere. Failures leave the previous picture in place.
+- **Updates in the background.** Since 2.1.1 the app checks EAS Update on launch and applies JavaScript fixes quietly. No new APK for copy, layout or logic changes; native changes still need a build.
+- **Grouped settings.** Appearance and language are segmented controls, the rest is grouped rows with room to tap.
+- **A website.** The landing page now shows the actual screens, and [the download page](https://daedove.citcs.site/download) carries the version, size and this checksum.
+
+## Known limitations
+
+- Android only. No Play Store listing and no iOS build yet.
+- Update checks need a network connection at launch; the app works offline afterwards.
+- GIF search is proxied through Supabase, so it needs a signed-in session.
+
+---
+
 # Daedove v1.0.0
 
 Pigeon post, quietly. A small, calm place for the people you actually want to hear from.

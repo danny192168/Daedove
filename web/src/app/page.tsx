@@ -1,15 +1,28 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { Dove } from "@/components/dove";
 import { Icon } from "@/components/icon";
+import { Phone } from "@/components/phone";
+import {
+  ChatsScreen,
+  PeopleScreen,
+  ProfileScreen,
+  ScreenSlot,
+  SettingsScreen,
+  ThreadScreen,
+} from "@/components/screens";
+import { RELEASE, formatBytes } from "@/lib/release";
+import { ThemeToggle } from "@/components/theme-toggle";
 
-const RELEASE = {
-  version: "2.0.0",
-  apk: "https://github.com/danny192168/Daedove/releases/latest/download/Daedove-v2.0.0.apk",
-  page: "https://github.com/danny192168/Daedove/releases/latest",
-  repo: "https://github.com/danny192168/Daedove",
-};
+const SIZE = formatBytes(RELEASE.bytes);
+const META_EN = ["Android " + RELEASE.minAndroid + " and up", SIZE, "Signed APK"]
+  .filter(Boolean)
+  .join(". ");
+const META_KO = ["안드로이드 " + RELEASE.minAndroid + " 이상", SIZE, "서명된 APK"]
+  .filter(Boolean)
+  .join(". ");
 
 const copy = {
   en: {
@@ -17,8 +30,9 @@ const copy = {
       headline: "A quiet messenger.",
       sub: "For the people you actually talk to. One conversation at a time, in English and Korean. No feed, no ads, no algorithm deciding what you see.",
       cta: "Download for Android",
-      link: "See what it does",
-      meta: "Android 8.0 and up. 12 MB. Signed APK.",
+      ctaShort: "Download",
+      link: "See the app",
+      meta: META_EN,
     },
     features: {
       headline: "Everything a conversation needs.",
@@ -49,24 +63,42 @@ const copy = {
       ],
     },
     app: {
-      headline: "Built for close circles.",
-      sub: "Send a photo or a video. React, reply, search the thread. Read it in whichever language you think in. The app follows your device into dark mode and never asks you to build a profile you did not want.",
-      bullets: [
-        "One-to-one only. No groups, no channels.",
-        "Korean and English in the same conversation.",
-        "No analytics or crash reporting.",
+      headline: "Five screens. Nothing else.",
+      sub: "A chat list, a thread, people, your profile, settings. There is no feed to fill, so every screen has room to breathe.",
+      screens: [
+        {
+          tag: "Thread",
+          title: "One conversation",
+          body: "Text, photos, replies and reactions, in whichever language the other person thinks in.",
+        },
+        {
+          tag: "People",
+          title: "Find who you know",
+          body: "Search a name or a handle. No directory, no suggestions, no one discovering you by accident.",
+        },
+        {
+          tag: "Profile",
+          title: "Yours to change",
+          body: "A handle, a name, a face. Save sits under your thumb, and leaving with edits asks first.",
+        },
+        {
+          tag: "Settings",
+          title: "Quiet defaults",
+          body: "Follows your device's light or dark mode, in English or Korean. No notification theatre.",
+        },
       ],
+      note: "Flip the theme — the screens follow.",
     },
     download: {
-      headline: "Android first.",
-      sub: "Daedove ships as a signed APK from the release page. No app store account, no installer bundling anything you did not ask for.",
-      cta: `Download Daedove-v${RELEASE.version}.apk`,
-      link: "Checksum and release notes",
-      note: "Allow installs from your browser when Android asks. Compare the SHA-256 on the release page with the file you downloaded before you open it.",
+      headline: "Android, signed directly.",
+      sub: "One signed APK from the release page. No store account, nothing bundled that you did not ask for. From this version on, the app also updates itself in the background.",
+      cta: "Get Daedove for Android",
+      link: `Version ${RELEASE.version} · checksum · release notes`,
+      note: "If Android asks, allow installs from your browser. Compare the SHA-256 before you open the file.",
     },
     footer: {
       source: "Source",
-      releases: "Releases",
+      releases: "All downloads",
       issue: "Report a problem",
       meta: `Version ${RELEASE.version}. Built with Expo and Supabase.`,
     },
@@ -86,8 +118,9 @@ const copy = {
       headline: "조용한 메신저.",
       sub: "진짜 대화하는 사람들을 위해. 한 번에 한 대화만, 한국어와 영어로. 피드도, 광고도, 무엇을 볼지 정하는 알고리즘도 없습니다.",
       cta: "안드로이드용 다운로드",
-      link: "기능 보기",
-      meta: "Android 8.0 이상. 12 MB. 서명된 APK.",
+      ctaShort: "다운로드",
+      link: "앱 보기",
+      meta: META_KO,
     },
     features: {
       headline: "대화에 필요한 모든 것.",
@@ -118,24 +151,42 @@ const copy = {
       ],
     },
     app: {
-      headline: "가까운 사람들을 위해 만들었습니다.",
-      sub: "사진이나 동영상을 보내세요. 답장하고, 반응하고, 스레드를 검색하세요. 생각하는 언어로 읽으세요. 앱은 기기를 따라 다크 모드로 바뀌고, 원치 않는 프로필을 만들라고 하지 않습니다.",
-      bullets: [
-        "일대일만. 그룹도, 채널도 없습니다.",
-        "한 대화 안에서 한국어와 영어를 함께 씁니다.",
-        "분석 도구나 크래시 리포팅이 없습니다.",
+      headline: "다섯 개의 화면. 그게 전부입니다.",
+      sub: "대화 목록, 스레드, 사람, 프로필, 설정. 채울 피드가 없으니 모든 화면에 여유가 있습니다.",
+      screens: [
+        {
+          tag: "스레드",
+          title: "하나의 대화",
+          body: "문자, 사진, 답장, 반응을 상대가 생각하는 언어 그대로.",
+        },
+        {
+          tag: "사람",
+          title: "아는 사람 찾기",
+          body: "이름이나 핸들로 검색합니다. 디렉터리도, 추천도, 우연한 발견도 없습니다.",
+        },
+        {
+          tag: "프로필",
+          title: "바꿀 수 있는 것",
+          body: "핸들, 이름, 얼굴. 저장은 늘 엄지 아래에 있고, 편집을 두고 나가면 먼저 묻습니다.",
+        },
+        {
+          tag: "설정",
+          title: "조용한 기본값",
+          body: "기기의 라이트/다크 모드를 따르고, 영어와 한국어를 지원합니다. 알림 과시는 없습니다.",
+        },
       ],
+      note: "테마를 바꿔 보세요 — 화면도 따라갑니다.",
     },
     download: {
-      headline: "안드로이드 먼저.",
-      sub: "다이브는 릴리스 페이지에서 서명된 APK로 배포됩니다. 앱 스토어 계정도, 원치 않는 것을 끼워 넣는 설치 프로그램도 없습니다.",
-      cta: `Daedove-v${RELEASE.version}.apk 다운로드`,
-      link: "체크섬과 릴리스 노트",
-      note: "안드로이드가 브라우저 설치 허용을 묻으면 허용하세요. 릴리스 페이지의 SHA-256과 다운로드한 파일을 비교한 뒤 여세요.",
+      headline: "안드로이드, 직접 서명해서.",
+      sub: "릴리스 페이지에서 서명된 APK 하나. 앱 스토어 계정도, 원치 않는 것을 끼워 넣는 설치 프로그램도 없습니다. 이 버전부터는 앱이 백그라운드에서 스스로 업데이트됩니다.",
+      cta: "안드로이드용 다에도브 받기",
+      link: `버전 ${RELEASE.version} · 체크섬 · 릴리스 노트`,
+      note: "안드로이드가 브라우저 설치 허용을 묻으면 허용하세요. 열기 전에 SHA-256을 비교하세요.",
     },
     footer: {
       source: "소스",
-      releases: "릴리스",
+      releases: "모든 다운로드",
       issue: "문제 신고",
       meta: `버전 ${RELEASE.version}. Expo와 Supabase로 만들었습니다.`,
     },
@@ -156,6 +207,10 @@ export default function Home() {
   const [lang, setLang] = useState<"en" | "ko">("en");
   const t = copy[lang];
 
+  useEffect(() => {
+    document.documentElement.lang = lang;
+  }, [lang]);
+
   return (
     <>
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded focus:bg-surface focus:px-3 focus:py-2">
@@ -165,7 +220,7 @@ export default function Home() {
       <main id="main">
         <Hero t={t.hero} />
         <WhatItDoes t={t.features} />
-        <ProductView t={t.app} />
+        <AppSheet t={t.app} />
         <Download t={t.download} />
       </main>
       <Footer t={t.footer} />
@@ -184,7 +239,7 @@ function Header({ lang, setLang, t }: { lang: "en" | "ko"; setLang: (l: "en" | "
         <nav className="hidden items-center gap-8 text-sm text-muted md:flex">
           <a href="#features" className="hover:text-ink">{t.nav.features}</a>
           <a href="#app" className="hover:text-ink">{t.nav.app}</a>
-          <a href="#download" className="hover:text-ink">{t.nav.download}</a>
+          <Link href="/download" className="hover:text-ink">{t.nav.download}</Link>
         </nav>
         <div className="flex items-center gap-3">
           <button
@@ -194,76 +249,18 @@ function Header({ lang, setLang, t }: { lang: "en" | "ko"; setLang: (l: "en" | "
             aria-label={lang === "en" ? "한국어로 보기" : "View in English"}
           >
             <Icon name="translate" size={16} className="text-muted" />
-            <span className="uppercase tracking-tighter">
+            <span className="hidden uppercase tracking-tighter sm:inline">
               {lang === "en" ? "EN ↔ KO" : "KO ↔ EN"}
             </span>
           </button>
-          <ThemeToggle t={t.theme} />
-          <a href={RELEASE.apk} className="btn btn-primary btn-small">
-            {t.hero.cta}
-          </a>
+          <ThemeToggle labels={{ light: t.theme.light, dark: t.theme.dark }} />
+          <Link href="/download" className="btn btn-primary btn-small" aria-label={t.hero.cta}>
+            <span className="sm:hidden">{t.hero.ctaShort}</span>
+            <span className="hidden sm:inline">{t.hero.cta}</span>
+          </Link>
         </div>
       </div>
     </header>
-  );
-}
-
-function ThemeToggle({ t }: { t: typeof copy.en.theme }) {
-  const [mode, setMode] = useState<"light" | "dark">("light");
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    const stored = document.documentElement.dataset.theme as "light" | "dark" | undefined;
-    const system = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-    const initial = stored ?? system;
-    document.documentElement.dataset.theme = initial;
-    const frame = requestAnimationFrame(() => {
-      setMode(initial);
-      setMounted(true);
-    });
-    return () => cancelAnimationFrame(frame);
-  }, []);
-
-  function toggle() {
-    const next = mode === "dark" ? "light" : "dark";
-    document.documentElement.dataset.theme = next;
-    setMode(next);
-    try {
-      localStorage.setItem("daedove-theme", next);
-    } catch {
-      /* private browsing — the toggle still works for this page view */
-    }
-  }
-
-  if (!mounted) {
-    return (
-      <button
-        type="button"
-        disabled
-        className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-line bg-surface"
-        aria-hidden="true"
-      >
-        <span className="sr-only">{t.light}</span>
-        <Icon name="themeDark" size={18} />
-      </button>
-    );
-  }
-
-  return (
-    <button
-      type="button"
-      onClick={toggle}
-      aria-label={mode === "dark" ? t.light : t.dark}
-      data-theme={mode}
-      className="btn btn-small theme-toggle w-10 h-10 items-center justify-center rounded-md border border-line bg-surface text-ink transition-all duration-300 ease-out hover:border-accent hover:shadow-[0_0_0_2px_var(--tint)]"
-    >
-      <span className={`theme-toggle-icon sun ${mode === "dark" ? "hidden" : "block"}`}>
-        <Icon name="themeLight" size={18} />
-      </span>
-      <span className={`theme-toggle-icon moon ${mode === "light" ? "hidden" : "block"}`}>
-        <Icon name="themeDark" size={18} />
-      </span>
-    </button>
   );
 }
 
@@ -272,22 +269,33 @@ function Hero({ t }: { t: typeof copy.en.hero }) {
     <section id="top" className="border-b border-line">
       <div className="container hero-grid">
         <div>
-          <h1 className="enter max-w-[13ch] text-[clamp(48px,7.4vw,82px)]">
+          <h1 className="display enter max-w-[13ch] text-[clamp(46px,6.6vw,76px)]">
             {t.headline}
           </h1>
           <p className="lede enter enter-1 mt-8 max-w-[44ch]">
             {t.sub}
           </p>
           <div className="enter enter-2 mt-10 flex flex-wrap items-center gap-x-7 gap-y-4">
-            <a href={RELEASE.apk} className="btn btn-primary">
+            <Link href="/download" className="btn btn-primary">
               {t.cta}
               <Icon name="download" size={17} />
-            </a>
-            <a href="#features" className="text-link">{t.link}</a>
+            </Link>
+            <a href="#app" className="text-link">{t.link}</a>
           </div>
           <p className="fine enter enter-3 mt-7">
             {t.meta}
           </p>
+        </div>
+
+        <div className="hero-art enter enter-2">
+          <Phone
+            width={320}
+            label="Daedove chats screen: six conversations, four unread messages from Minji and Theo."
+          >
+            <ScreenSlot kind="chats">
+              <ChatsScreen />
+            </ScreenSlot>
+          </Phone>
         </div>
       </div>
     </section>
@@ -321,7 +329,7 @@ function WhatItDoes({ t }: { t: typeof copy.en.features }) {
                       <span>{translated ? item.demo.translated : item.demo.original}</span>
                       <button
                         type="button"
-                        onClick={() => setTranslated((t) => !t)}
+                        onClick={() => setTranslated((v) => !v)}
                         aria-pressed={translated}
                         className="text-link text-[13px]"
                       >
@@ -341,75 +349,69 @@ function WhatItDoes({ t }: { t: typeof copy.en.features }) {
   );
 }
 
-function ProductView({ t }: { t: typeof copy.en.app }) {
+const SHEET_SCREENS = [
+  {
+    kind: "thread" as const,
+    label: "A bilingual conversation with a photo, a quoted reply and a reaction.",
+    render: <ThreadScreen />,
+  },
+  {
+    kind: "people" as const,
+    label: "People search with two matches and a list of six friends.",
+    render: <PeopleScreen />,
+  },
+  {
+    kind: "profile" as const,
+    label: "Profile editor with handle, display name and bio, save pinned to the bottom.",
+    render: <ProfileScreen />,
+  },
+  {
+    kind: "settings" as const,
+    label: "Settings with appearance and language segmented controls.",
+    render: <SettingsScreen />,
+  },
+];
+
+function AppSheet({ t }: { t: typeof copy.en.app }) {
   return (
     <section id="app" className="border-b border-line">
-      <div className="container grid items-center gap-16 py-24 lg:grid-cols-2 lg:gap-24 lg:py-32">
-        <div>
-          <h2 className="display max-w-[13ch] text-[clamp(30px,3.6vw,40px)]">
-            {t.headline}
-          </h2>
-          <p className="lede mt-6 max-w-[42ch]">
-            {t.sub}
+      <div className="container-wide py-24 lg:py-32">
+        <div className="grid items-end gap-8 lg:grid-cols-[0.9fr_1.3fr] lg:gap-24">
+          <div>
+            <h2 className="display max-w-[14ch] text-[clamp(30px,3.6vw,40px)]">
+              {t.headline}
+            </h2>
+            <p className="lede mt-6 max-w-[38ch]">
+              {t.sub}
+            </p>
+          </div>
+          <p className="fine lg:justify-self-end lg:text-right">
+            {t.note}
           </p>
-          <ul className="mt-8 space-y-3 text-[15px] text-muted">
-            {t.bullets.map((b) => (
-              <li key={b}>{b}</li>
-            ))}
-          </ul>
         </div>
-        <div className="flex justify-center lg:justify-end">
-          <ChatFrame />
+
+        <div className="sheet mt-14">
+          {SHEET_SCREENS.map((screen, i) => {
+            const item = t.screens[i];
+            return (
+              <div key={screen.kind} className="sheet-col">
+                <div className="sheet-head">
+                  <span>{String(i + 1).padStart(2, "0")}</span>
+                  <b>{item.tag}</b>
+                </div>
+                <Phone width={300} label={screen.label} tone={screen.kind === "thread" ? "dark" : "light"}>
+                  <ScreenSlot kind={screen.kind}>{screen.render}</ScreenSlot>
+                </Phone>
+                <p className="sheet-cap">
+                  <b>{item.title}</b>
+                  {item.body}
+                </p>
+              </div>
+            );
+          })}
         </div>
       </div>
     </section>
-  );
-}
-
-function ChatFrame() {
-  const messages = [
-    { mine: false, body: "Did you see the note I sent this morning?", time: "2:50" },
-    { mine: true, body: "Yeah, just read it. Thanks for flagging.", time: "2:53" },
-    { mine: false, body: "No rush — reply whenever you can.", time: "2:54" },
-  ];
-
-  return (
-    <figure className="chat-frame w-[280px] overflow-hidden rounded-lg border border-line bg-canvas sm:w-[300px]">
-      <div className="flex items-center justify-between border-b border-line px-5 py-4">
-        <div className="flex items-center gap-3">
-          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-surface text-ink">
-            <Dove size={16} fill={0.9} beak={false} />
-          </span>
-          <span className="text-[13px] font-medium leading-tight">
-            Daniel
-            <span className="block text-[11px] font-normal text-muted">online</span>
-          </span>
-        </div>
-        <Icon name="info" size={16} className="text-muted" />
-      </div>
-      <figcaption className="sr-only">A Daedove one-to-one conversation with three messages</figcaption>
-      <div className="flex flex-col gap-3 px-4 py-5">
-        {messages.map((m) => (
-          <div key={m.body} className={`flex ${m.mine ? "justify-end" : "justify-start"}`}>
-            <div className={`max-w-[80%] rounded-lg px-3 py-2 text-[13px] leading-snug ${
-              m.mine
-                ? "rounded-br-sm bg-accent text-on-accent"
-                : "rounded-bl-sm bg-surface text-ink"
-            }`}>
-              {m.body}
-              <span className={`mt-1 block text-[10px] ${
-                m.mine ? "text-on-accent/90" : "text-muted"
-              }`}>{m.time}</span>
-            </div>
-          </div>
-        ))}
-      </div>
-      <div className="flex h-11 items-center gap-2 border-t border-line px-4 text-[13px] text-muted">
-        <Icon name="plus" size={17} />
-        <span className="flex-1">Message…</span>
-        <Icon name="arrowRight" size={16} className="text-accent" />
-      </div>
-    </figure>
   );
 }
 
@@ -417,17 +419,23 @@ function Download({ t }: { t: typeof copy.en.download }) {
   return (
     <section id="download" className="border-b border-line">
       <div className="container py-24 lg:py-32">
-        <div className="bg-surface border border-line p-8 lg:p-12">
-          <h2 className="display text-[clamp(30px,3.6vw,40px)]">{t.headline}</h2>
-          <p className="lede mt-6 max-w-[48ch]">{t.sub}</p>
-          <div className="mt-10 flex flex-wrap items-center gap-x-7 gap-y-4">
-            <a href={RELEASE.apk} className="btn btn-primary">
-              {t.cta}
-              <Icon name="download" size={17} />
-            </a>
-            <a href={RELEASE.page} className="text-link">{t.link}</a>
+        <div className="border border-line bg-surface p-8 lg:p-12">
+          <div className="grid gap-10 lg:grid-cols-[1.15fr_0.85fr] lg:items-end">
+            <div>
+              <h2 className="display text-[clamp(30px,3.6vw,40px)]">{t.headline}</h2>
+              <p className="lede mt-6 max-w-[48ch]">{t.sub}</p>
+              <p className="fine mt-8 max-w-[52ch]">{t.note}</p>
+            </div>
+            <div className="flex flex-col items-start gap-4 lg:items-end">
+              <Link href="/download" className="btn btn-primary">
+                {t.cta}
+                <Icon name="download" size={17} />
+              </Link>
+              <Link href="/download" className="text-link text-[13px]">
+                {t.link}
+              </Link>
+            </div>
           </div>
-          <p className="fine mt-8 max-w-[52ch]">{t.note}</p>
         </div>
       </div>
     </section>
@@ -443,10 +451,10 @@ function Footer({ t }: { t: typeof copy.en.footer }) {
       </div>
       <nav className="flex flex-wrap gap-x-7 gap-y-2 text-sm text-muted">
         <a href={RELEASE.repo} className="hover:text-ink">{t.source}</a>
-        <a href={RELEASE.page} className="hover:text-ink">{t.releases}</a>
-        <a href={`${RELEASE.repo}/issues`} className="hover:text-ink">{t.issue}</a>
+        <Link href="/download" className="hover:text-ink">{t.releases}</Link>
+        <a href={RELEASE.issues} className="hover:text-ink">{t.issue}</a>
       </nav>
-      <p className="text-xs text-muted">{t.meta}</p>
+      <p className="fine">{t.meta}</p>
     </footer>
   );
 }

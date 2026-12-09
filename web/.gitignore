@@ -39,3 +39,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# phone captures for the landing page (web/scripts/screenshots.mjs reads them)
+screenshots/
