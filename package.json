@@ -9,6 +9,7 @@
     "web": "expo start --web",
     "prepare": "node scripts/setup-hooks.mjs",
     "check:secrets": "node scripts/check-secrets.mjs",
+    "audit:db": "node scripts/audit-db.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "expo lint"
   },
