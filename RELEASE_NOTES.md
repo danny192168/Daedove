@@ -13,8 +13,8 @@ This is a signed production APK. It does not need Expo Go or a development serve
 ## Checksum
 
 ```text
-SHA-256: PLACEHOLDER
-Size:    PLACEHOLDER
+SHA-256: 1a5d79f768460166bb35acea9b44e3a50ab145613a47c08215e717913662ab0c
+Size:    108,689,981 bytes (104 MB)
 ```
 
 ## What's new

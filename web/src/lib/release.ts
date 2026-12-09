@@ -14,8 +14,8 @@ export const RELEASE = {
   repo: "https://github.com/danny192168/Daedove",
   issues: "https://github.com/danny192168/Daedove/issues",
   minAndroid: "8.0",
-  bytes: null as number | null,
-  sha256: null as string | null,
+  bytes: 108689981 as number | null,
+  sha256: "1a5d79f768460166bb35acea9b44e3a50ab145613a47c08215e717913662ab0c" as string | null,
   /** What changed, newest first — three lines is enough for a download page. */
   highlights: [
     "Settings, redesigned: a profile card up top and clear eyebrow sections for what follows.",
