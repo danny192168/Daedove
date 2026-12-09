@@ -86,6 +86,11 @@ it lands. Three gates guard that:
 Run it by hand with `npm run check:secrets`. Real values belong in `.env.local`
 (gitignored) or the platform's secret store — never in a file git tracks.
 
+`npm run audit:db` is the read-only counterpart: it lists roles, recent
+sign-ups, event triggers, replication slots, live sessions and tables without
+RLS, so an unfamiliar entry stands out. Run it after rotating the database
+password.
+
 ## Supabase Edge Functions
 
 Deploy the server-side functions as needed:
