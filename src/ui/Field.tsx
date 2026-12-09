@@ -18,6 +18,11 @@ type Props = TextInputProps & {
    * layout moves when the content arrives.
    */
   loading?: boolean;
+  /**
+   * `caption` is the quiet 13px label used in search fields. `eyebrow` is the
+   * 11px mono uppercase label the profile form uses — metadata, not prose.
+   */
+  labelVariant?: 'caption' | 'eyebrow';
 };
 
 export function Field({
@@ -27,6 +32,7 @@ export function Field({
   helper,
   trailing,
   loading = false,
+  labelVariant = 'caption',
   style,
   onFocus,
   onBlur,
@@ -57,9 +63,19 @@ export function Field({
   return (
     <View>
       {label ? (
-        <Text variant="caption" color={t.colors.textSecondary} style={{ marginBottom: 6 }}>
-          {label}
-        </Text>
+        labelVariant === 'eyebrow' ? (
+          <Text
+            variant="micro"
+            color={t.colors.textTertiary}
+            style={{ marginBottom: 6, textTransform: 'uppercase', letterSpacing: 0.9 }}
+          >
+            {label}
+          </Text>
+        ) : (
+          <Text variant="caption" color={t.colors.textSecondary} style={{ marginBottom: 6 }}>
+            {label}
+          </Text>
+        )
       ) : null}
       {loading ? (
         <View style={[box, multiline && { paddingTop: 14, paddingBottom: 14 }]}>

@@ -328,10 +328,18 @@ Navigation chrome:
   background otherwise flashes through the gap while a tab scene slides.
 
 Settings controls:
-- Segmented tracks use `surfaceSunk` + hairline. The selected option is an ink
-  thumb (`text` fill, `bg` label/icon, weight 600) — the selection is obvious
-  without borrowing the vermilion accent.
-- `SectionHeading` carries no built-in bottom gap; pass `bottom={12}` so the
+- The identity block is one flat card: a 52px avatar, the name, a mono handle
+  and a 32px "Edit profile" pill, all on `surface` radius 10. No centred hero
+  avatar above the rows — settings reads as a page, not a profile page.
+- Section labels are eyebrows: `SectionHeading variant="eyebrow"` — 11px
+  uppercase mono, tertiary, no rule. The 17px rule style stays for lists.
+- A group is one hairline column: a rule above it, a hairline under each row,
+  running the full measure. Icons 18px `textSecondary`, labels 15px.
+- Segmented tracks use `surfaceSunk`, radius 10, 4 padding. The thumb is a
+  `text` fill at radius 6, 32 high, 13px label at 600/500 — the selected option
+  is obvious without borrowing the vermilion accent, and the control carries no
+  icons (text alone is quieter and fits three options).
+- `SectionHeading` carries no built-in bottom gap; pass `bottom={8}` so the
   label is not glued to the control beneath it.
 
 Profile editor (`src/features/profile/ProfileEditor.tsx`, used by both
@@ -339,8 +347,10 @@ onboarding and the `/profile` route behind "Edit profile"):
 - The primary action is pinned to the bottom edge (hairline top, safe-area
   padding) so "Save profile" is always under the thumb; the body scrolls
   under it if a small screen or the keyboard needs the room.
-- Compact header, 96px avatar, 36px pill actions, 12 gap between fields, 60
-  high bio. The back arrow is the only dismiss — there is no second ghost
+- Compact header with a 32px `surface` back disc, then an 80px avatar and
+  32px pill actions (`Pill`, `src/ui/Pill.tsx`). Field labels are the same mono
+  eyebrow as settings (`Field labelVariant="eyebrow"`); 12 gap between fields,
+  60 high bio. The back arrow is the only dismiss — there is no second ghost
   "Cancel" under the primary button, and first-run onboarding has no back at
   all.
 - Actions are visibly pills (`hairline` edge, `surface` fill, 999 radius), so
