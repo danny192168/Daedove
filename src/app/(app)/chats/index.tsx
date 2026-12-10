@@ -762,17 +762,29 @@ function ChatView({
     }
   }, [text, isSending, uploading, myName]);
 
-  // Android hardware back: navigate to previous screen instead of closing the app.
+  /**
+   * Leave the thread.
+   *
+   * A conversation is the chats tab with an `id` param, not a separate stack
+   * entry, so there is usually no history to pop. Popping when we can keeps the
+   * caller's tab underneath; otherwise the route is replaced with the bare
+   * list, which clears the param.
+   */
+  const closeThread = useCallback(() => {
+    if (canGoBack) router.back();
+    else router.replace('/(app)/chats');
+  }, [canGoBack]);
+
+  // Android hardware back: close the conversation, never the app. This handler
+  // is registered by the child, so it runs before the tab-level one and always
+  // consumes the press while a thread is open.
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (canGoBack) {
-        router.back();
-        return true;
-      }
-      return false;
+      closeThread();
+      return true;
     });
     return () => subscription.remove();
-  }, [canGoBack]);
+  }, [closeThread]);
 
   /** Refetch reactions for one message and fold them into the cached map. */
   const refreshReactionsFor = useCallback(async (messageId: string) => {
@@ -1303,10 +1315,7 @@ function ChatView({
           icon="arrowLeft"
           label={tr('chats.backToChatsA11y')}
           size={22}
-          onPress={() => {
-            if (canGoBack) router.back();
-            else router.replace('/(app)/chats');
-          }}
+          onPress={closeThread}
         />
         <Avatar
           seed={otherSeed}

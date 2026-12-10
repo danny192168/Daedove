@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
-import { Tabs, router } from 'expo-router';
+import { BackHandler } from 'react-native';
+import { Tabs, router, usePathname } from 'expo-router';
 import { TabCapsule } from '@/ui/TabCapsule';
 import { useTheme } from '@/design/theme';
 import { useLanguage } from '@/i18n/language';
@@ -42,6 +43,20 @@ export default function AppLayout() {
     const retry = setTimeout(() => void registerPushToken(), 4000);
     return () => clearTimeout(retry);
   }, []);
+
+  // Android hardware back walks the app instead of closing it. A conversation
+  // consumes the press itself (its handler is registered by the child, so it
+  // runs after this one), and any other tab returns to chats. Only the chats
+  // list — the app's home — lets Android exit.
+  const pathname = usePathname();
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (pathname.startsWith('/chats')) return false;
+      router.navigate('/(app)/chats');
+      return true;
+    });
+    return () => sub.remove();
+  }, [pathname]);
 
   return (
     <Tabs

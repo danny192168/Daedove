@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { View, ActivityIndicator } from 'react-native';
+import { View, ScrollView, ActivityIndicator } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { Screen } from '@/ui/Screen';
@@ -195,8 +195,16 @@ export default function People() {
   const searchingActive = q.trim().length >= 2;
   const showEmpty = !loading && !searchingActive && contacts.length === 0 && incoming.length === 0;
 
+  // Friends are split by presence so the people you can talk to right now sit
+  // above the rest instead of being scattered through one alphabetical list.
+  const onlineContacts = contacts.filter((p) => online.has(p.id));
+  const offlineContacts = contacts.filter((p) => !online.has(p.id));
+  // Both lists scroll, and the floating tab capsule sits over the bottom of the
+  // screen — without this the last row is unreachable.
+  const bottomPad = TABBAR_FLOAT + insets.bottom + 24;
+
   return (
-    <Screen padded={false} style={{ paddingBottom: TABBAR_FLOAT + insets.bottom }}>
+    <Screen padded={false}>
       <View style={{ paddingHorizontal: 20, paddingBottom: 12 }}>
         <ScreenHeader
           title={tr('people.title')}
@@ -225,7 +233,12 @@ export default function People() {
       {loading ? (
         <SkeletonPeopleList count={8} />
       ) : searchingActive ? (
-        <View style={{ flex: 1, paddingTop: 8 }}>
+        <ScrollView
+          style={{ flex: 1 }}
+          contentContainerStyle={{ paddingTop: 8, paddingBottom: bottomPad }}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
           {results.length === 0 && !searching ? (
             <EmptyState
               title={tr('people.noOneFound')}
@@ -283,9 +296,14 @@ export default function People() {
               })}
             </>
           )}
-        </View>
+        </ScrollView>
       ) : (
-        <View style={{ flex: 1, paddingTop: 4 }}>
+        <ScrollView
+          style={{ flex: 1 }}
+          contentContainerStyle={{ paddingTop: 4, paddingBottom: bottomPad }}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
           {incoming.length ? (
             <View style={{ marginBottom: 14 }}>
               <View style={{ paddingHorizontal: 20 }}>
@@ -337,12 +355,15 @@ export default function People() {
             </View>
           ) : null}
 
-          {contacts.length ? (
-            <View style={{ flex: 1 }}>
+          {onlineContacts.length ? (
+            <View>
               <View style={{ paddingHorizontal: 20 }}>
-                <SectionHeading title={tr('people.yourPeople', { count: contacts.length })} top={incoming.length ? 8 : 4} />
+                <SectionHeading
+                  title={tr('people.onlineNow', { count: onlineContacts.length })}
+                  top={incoming.length ? 8 : 4}
+                />
               </View>
-              {contacts.map((p) => (
+              {onlineContacts.map((p) => (
                 <ListRow
                   key={p.id}
                   rule={false}
@@ -352,7 +373,7 @@ export default function People() {
                       url={p.avatar_url}
                       name={p.display_name}
                       size={46}
-                      presence={online.has(p.id) ? 'online' : null}
+                      presence="online"
                       ringColor={t.colors.bg}
                     />
                   }
@@ -364,18 +385,53 @@ export default function People() {
                 />
               ))}
             </View>
-          ) : showEmpty ? (
-            <EmptyState
-              title={tr('people.noOneHere')}
-              caption={tr('people.noOneHereCaption')}
-            />
-          ) : (
-            <EmptyState
-              title={tr('people.searchToConnect')}
-              caption={tr('people.searchToConnectCaption')}
-            />
-          )}
-        </View>
+          ) : null}
+
+          {offlineContacts.length ? (
+            <View>
+              <View style={{ paddingHorizontal: 20 }}>
+                <SectionHeading
+                  title={tr('people.yourPeople', { count: offlineContacts.length })}
+                  top={8}
+                />
+              </View>
+              {offlineContacts.map((p) => (
+                <ListRow
+                  key={p.id}
+                  rule={false}
+                  avatar={
+                    <Avatar
+                      seed={p.avatar_seed}
+                      url={p.avatar_url}
+                      name={p.display_name}
+                      size={46}
+                      ringColor={t.colors.bg}
+                    />
+                  }
+                  title={p.display_name}
+                  subtitle={`@${p.handle}`}
+                  preview={p.bio}
+                  onPress={() => openChat(p)}
+                  trailing={<Icon name="chevronRight" size={18} color={t.colors.textTertiary} />}
+                />
+              ))}
+            </View>
+          ) : null}
+
+          {contacts.length === 0 ? (
+            showEmpty ? (
+              <EmptyState
+                title={tr('people.noOneHere')}
+                caption={tr('people.noOneHereCaption')}
+              />
+            ) : (
+              <EmptyState
+                title={tr('people.searchToConnect')}
+                caption={tr('people.searchToConnectCaption')}
+              />
+            )
+          ) : null}
+        </ScrollView>
       )}
     </Screen>
   );
