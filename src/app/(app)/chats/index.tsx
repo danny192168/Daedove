@@ -12,7 +12,10 @@ import {
   RefreshControl,
   StyleSheet,
   BackHandler,
+  Animated,
+  PanResponder,
 } from 'react-native';
+import * as Crypto from 'expo-crypto';
 import { useLocalSearchParams, router, useCanGoBack } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -39,11 +42,12 @@ import {
   listConversations, subscribeToConversations,
   listMessages, sendMessage, markRead, subscribeToMessages,
   searchMessages, listReactions, toggleReaction, subscribeToReactions,
-  subscribeToTyping, getOtherMemberSeq, subscribeToReceipts,
+  subscribeToTyping, getOtherMemberSeq, subscribeToReceipts, deleteMessage, getMessage,
   type Conversation, type Message, type ReactionSummary, type MemberSeq,
 } from '@/lib/chat';
 import { useUnreadStore } from '@/lib/unread';
 import { useOnlineUsers, useIsOnline } from '@/lib/presence';
+import { setActiveConversationId } from '@/lib/notifications';
 import {
   pickMedia, sendPickedMedia, sendGifMessage, mediaUrl, type GifResult, type PickedMedia,
 } from '@/lib/media';
@@ -71,6 +75,78 @@ function withinGroup(a: Message, b: Message) {
     Math.abs(new Date(a.created_at).getTime() - new Date(b.created_at).getTime()) < 5 * 60_000;
 }
 
+/**
+ * Insert or replace one message while keeping the thread in `seq` order.
+ *
+ * Used for three paths that used to race each other: the optimistic bubble,
+ * its realtime INSERT, and the mutation's own response. All three carry the
+ * same client-generated id now, so this collapses them into one row instead
+ * of briefly showing two.
+ */
+function mergeMessage(list: Message[], m: Message): Message[] {
+  const without = list.filter((x) => x.id !== m.id);
+  if (!m.seq || m.seq <= 0) return [...without, m];
+  const idx = without.findIndex((x) => x.seq > m.seq);
+  if (idx === -1) return [...without, m];
+  return [...without.slice(0, idx), m, ...without.slice(idx)];
+}
+
+const REPLY_SWIPE = 64;
+
+/**
+ * Swipe a bubble to the right to reply, the way native chat apps do. The
+ * gesture only claims horizontal drags so vertical scrolling and long-press
+ * keep working.
+ */
+function SwipeToReply({
+  onReply,
+  children,
+}: {
+  onReply: () => void;
+  children: React.ReactNode;
+}) {
+  // Kept in state rather than a ref so the animated value is created once and
+  // never read through `.current` during render.
+  const [translateX] = useState(() => new Animated.Value(0));
+
+  const responder = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponder: (_e, g) =>
+          g.dx > 12 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
+        onPanResponderMove: (_e, g) => {
+          translateX.setValue(Math.max(0, Math.min(REPLY_SWIPE, g.dx)));
+        },
+        onPanResponderRelease: (_e, g) => {
+          const triggered = g.dx >= REPLY_SWIPE * 0.75;
+          Animated.timing(translateX, {
+            toValue: 0,
+            duration: 140,
+            useNativeDriver: true,
+          }).start();
+          if (triggered) onReply();
+        },
+        onPanResponderTerminate: () => {
+          Animated.timing(translateX, {
+            toValue: 0,
+            duration: 140,
+            useNativeDriver: true,
+          }).start();
+        },
+      }),
+    [onReply, translateX],
+  );
+
+  return (
+    <Animated.View
+      {...responder.panHandlers}
+      style={{ transform: [{ translateX }] }}
+    >
+      {children}
+    </Animated.View>
+  );
+}
+
 function UnreadPill({ count }: { count: number }) {
   const t = useTheme();
   return (
@@ -93,6 +169,7 @@ function UnreadPill({ count }: { count: number }) {
 }
 
 const EMPTY_CONVERSATIONS: Conversation[] = [];
+const EMPTY_REACTIONS: Record<string, ReactionSummary[]> = {};
 
 export default function Chats() {
   const params = useLocalSearchParams<{ id?: string; name?: string; seed?: string; url?: string }>();
@@ -128,6 +205,9 @@ function ChatsList() {
     staleTime: 5 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
     placeholderData: (previous) => previous,
+    // Coming back from a thread must show the cleared (or new) row without a
+    // pull-to-refresh; the cached list paints first and refreshes underneath.
+    refetchOnMount: 'always',
   });
 
   const convs = conversations.data ?? EMPTY_CONVERSATIONS;
@@ -334,10 +414,42 @@ function ChatView({
   const messages = useMemo(() => query.data ?? [], [query.data]);
   const loading = (query.isLoading && !query.data) || !me;
 
+  /** Older history loaded by scrolling up; false once the thread start is reached. */
+  const [hasOlder, setHasOlder] = useState(true);
+  const [loadingOlder, setLoadingOlder] = useState(false);
+
+  /**
+   * Reactions live in the query cache rather than local state, so they are
+   * written to disk and paint with the thread on the next open instead of
+   * fading in a second later.
+   */
+  const reactionsQuery = useQuery<Record<string, ReactionSummary[]>, Error>({
+    queryKey: ['reactions', convId],
+    queryFn: () => listReactions(convId, messages.slice(-150).map((m) => m.id)),
+    enabled: messages.length > 0,
+    staleTime: 5 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
+  });
+  const reactions = reactionsQuery.data ?? EMPTY_REACTIONS;
+
+  useEffect(() => {
+    void hydrateQuery<Record<string, ReactionSummary[]>>(queryClient, ['reactions', convId]);
+  }, [convId, queryClient]);
+
+  useEffect(() => {
+    persistQuery(['reactions', convId], reactionsQuery.data);
+  }, [convId, reactionsQuery.data]);
+
   // Show the saved thread immediately on cold start, then reconcile.
   useEffect(() => {
     void hydrateQuery<Message[]>(queryClient, ['messages', convId]);
   }, [convId, queryClient]);
+
+  // A push about the thread you are reading should not interrupt you.
+  useEffect(() => {
+    setActiveConversationId(convId);
+    return () => setActiveConversationId(null);
+  }, [convId]);
 
   useEffect(() => {
     if (!query.data) return;
@@ -347,37 +459,41 @@ function ChatView({
     );
   }, [convId, query.data]);
 
-  const optimisticIdRef = useRef(0);
-  const sendMutation = useMutation<Message, Error, { body: string; replyToId: string | null }, { previous: Message[] | undefined; optimisticId: string }>({
-    mutationFn: ({ body, replyToId }) =>
-      sendMessage(convId, body, replyToId),
-    onMutate: async ({ body, replyToId }) => {
+  const sendMutation = useMutation<Message, Error, { body: string; replyToId: string | null; id: string; createdAt: string }, { previous: Message[] | undefined }>({
+    mutationFn: ({ body, replyToId, id, createdAt }) =>
+      sendMessage(convId, body, replyToId, id, createdAt),
+    onMutate: async ({ body, replyToId, id, createdAt }) => {
       await queryClient.cancelQueries({ queryKey: ['messages', convId] });
       const previous = queryClient.getQueryData<Message[]>(['messages', convId]);
       const optimisticMsg: Message = {
-        id: 'optimistic_' + String(optimisticIdRef.current++),
+        id,
         conversation_id: convId,
         sender_id: me!,
         seq: -1,
         kind: 'text',
         body,
         reply_to_id: replyToId ?? null,
-        created_at: new Date().toISOString(),
-        client_created_at: new Date().toISOString(),
+        created_at: createdAt,
+        client_created_at: createdAt,
         metadata: {},
       } as unknown as Message;
       queryClient.setQueryData<Message[]>(['messages', convId], (old: Message[] | undefined) =>
-        old ? [...old, optimisticMsg] : [optimisticMsg],
+        old ? mergeMessage(old, optimisticMsg) : [optimisticMsg],
       );
-      return { previous, optimisticId: optimisticMsg.id };
+      return { previous };
     },
-    onError: (_err: Error, _variables: { body: string; replyToId: string | null }, context: { previous: Message[] | undefined; optimisticId: string } | undefined) => {
+    onSuccess: (saved) => {
+      // Same id as the bubble already on screen: swap in the server row so the
+      // timestamp and seq are real, without a refetch that would drop pages of
+      // history the user has scrolled back to.
+      queryClient.setQueryData<Message[]>(['messages', convId], (old: Message[] | undefined) =>
+        old ? mergeMessage(old, saved) : [saved],
+      );
+    },
+    onError: (_err: Error, _variables: { body: string; replyToId: string | null; id: string; createdAt: string }, context: { previous: Message[] | undefined } | undefined) => {
       if (context?.previous) {
         queryClient.setQueryData<Message[]>(['messages', convId], context.previous);
       }
-    },
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ['messages', convId] });
     },
   });
 
@@ -403,7 +519,6 @@ function ChatView({
 
   const [replyTo, setReplyTo] = useState<Message | null>(null);
   const [actionsFor, setActionsFor] = useState<Message | null>(null);
-  const [reactions, setReactions] = useState<Record<string, ReactionSummary[]>>({});
   const [translations, setTranslations] = useState<Record<string, string>>({});
   const [translatingId, setTranslatingId] = useState<string | null>(null);
   const [typingUsers, setTypingUsers] = useState<Map<string, { name: string }>>(
@@ -424,13 +539,18 @@ function ChatView({
 
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [galleryIndex, setGalleryIndex] = useState(0);
-  const galleryItems = useMemo<{ url: string; kind: string; duration: number | null }[]>(() => {
-    const items: { url: string; kind: string; duration: number | null }[] = [];
+  const galleryItems = useMemo<{ url: string; kind: string; poster: string | null; duration: number | null }[]>(() => {
+    const items: { url: string; kind: string; poster: string | null; duration: number | null }[] = [];
     for (const m of messages) {
       if (m.kind !== 'image' && m.kind !== 'video' && m.kind !== 'gif') continue;
       const url = mediaUrl(m);
       if (!url) continue;
-      items.push({ url, kind: m.kind, duration: m.metadata?.duration ?? null });
+      items.push({
+        url,
+        kind: m.kind,
+        poster: m.kind === 'video' ? (m.metadata?.thumbnail_url ?? null) : null,
+        duration: m.metadata?.duration ?? null,
+      });
     }
     return items;
   }, [messages]);
@@ -542,19 +662,51 @@ function ChatView({
   useEffect(() => {
     if (messages.length) {
       const last = messages[messages.length - 1];
-      markRead(convId, last.seq).catch(() => {});
+      markRead(convId, last.seq)
+        .then(() => {
+          // Clear the row's badge in the cached list before it remounts, so
+          // coming back from a thread never shows a stale unread highlight.
+          queryClient.setQueryData<Conversation[]>(['conversations', me], (old) =>
+            old?.map((c) => (c.id === convId ? { ...c, unread: 0 } : c)),
+          );
+        })
+        .catch(() => {});
     }
-  }, [messages, convId]);
+  }, [messages, convId, me, queryClient]);
 
   useEffect(() => {
-    const unsub = subscribeToMessages(convId, (m) => {
-      queryClient.setQueryData<Message[]>(['messages', convId], (old: Message[] | undefined) => {
-        if (!old) return [m];
-        if (old.some((x) => x.id === m.id)) return old;
-        return [...old, m];
-      });
-      markRead(convId, m.seq).catch(() => {});
-      setTimeout(() => listRef.current?.scrollToOffset({ offset: 0, animated: true }), 50);
+    const unsub = subscribeToMessages(convId, {
+      onInsert: (m) => {
+        queryClient.setQueryData<Message[]>(['messages', convId], (old: Message[] | undefined) =>
+          old ? mergeMessage(old, m) : [m],
+        );
+        markRead(convId, m.seq).catch(() => {});
+        setTimeout(() => listRef.current?.scrollToOffset({ offset: 0, animated: true }), 50);
+      },
+      onUpdate: (m) => {
+        // Unsend arrives as an UPDATE with `deleted_at` set. Drop the row for
+        // everyone; the same happens to edits once those ship.
+        if (m.deleted_at) {
+          queryClient.setQueryData<Message[]>(['messages', convId], (old: Message[] | undefined) =>
+            old ? old.filter((x) => x.id !== m.id) : old,
+          );
+          queryClient.setQueryData<Record<string, ReactionSummary[]>>(['reactions', convId], (old) => {
+            if (!old?.[m.id]) return old;
+            const next = { ...old };
+            delete next[m.id];
+            return next;
+          });
+        } else {
+          queryClient.setQueryData<Message[]>(['messages', convId], (old: Message[] | undefined) =>
+            old ? mergeMessage(old, m) : [m],
+          );
+        }
+      },
+      onDelete: (id) => {
+        queryClient.setQueryData<Message[]>(['messages', convId], (old: Message[] | undefined) =>
+          old ? old.filter((x) => x.id !== id) : old,
+        );
+      },
     });
     return () => unsub();
   }, [convId, queryClient]);
@@ -622,17 +774,31 @@ function ChatView({
     return () => subscription.remove();
   }, [canGoBack]);
 
-  const loadReactions = useCallback(async () => {
+  /** Refetch reactions for one message and fold them into the cached map. */
+  const refreshReactionsFor = useCallback(async (messageId: string) => {
     try {
-      setReactions(await listReactions(convId));
-    } catch {}
-  }, [convId]);
+      const fresh = await listReactions(convId, [messageId]);
+      queryClient.setQueryData<Record<string, ReactionSummary[]>>(['reactions', convId], (prev) => {
+        const next = { ...(prev ?? {}) };
+        if (fresh[messageId]?.length) next[messageId] = fresh[messageId];
+        else delete next[messageId];
+        return next;
+      });
+    } catch {
+      // Keep whatever is on screen; the next event or open will reconcile.
+    }
+  }, [convId, queryClient]);
 
   useEffect(() => {
-    void Promise.resolve().then(() => loadReactions());
-    const unsub = subscribeToReactions(convId, () => { void loadReactions(); });
+    const unsub = subscribeToReactions(convId, (messageId) => {
+      if (messageId) {
+        void refreshReactionsFor(messageId);
+      } else {
+        void queryClient.invalidateQueries({ queryKey: ['reactions', convId] });
+      }
+    });
     return () => unsub();
-  }, [convId, loadReactions]);
+  }, [convId, queryClient, refreshReactionsFor]);
 
   useEffect(() => {
     if (!searchOpen) return;
@@ -659,8 +825,10 @@ function ChatView({
     if (!body || isSending) return;
     setText('');
     setReplyTo(null);
+    const id = Crypto.randomUUID();
+    const createdAt = new Date().toISOString();
     try {
-      await sendMutation.mutateAsync({ body, replyToId: replyTo?.id ?? null });
+      await sendMutation.mutateAsync({ body, replyToId: replyTo?.id ?? null, id, createdAt });
     } catch (e) {
       console.warn('[CHAT] sendMessage failed:', e);
       setText(body);
@@ -669,7 +837,7 @@ function ChatView({
 
   function appendMessage(m: Message) {
     queryClient.setQueryData<Message[]>(['messages', convId], (old: Message[] | undefined) =>
-      old ? (old.some((x: Message) => x.id === m.id) ? old : [...old, m]) : [m],
+      old ? mergeMessage(old, m) : [m],
     );
     setTimeout(() => listRef.current?.scrollToOffset({ offset: 0, animated: true }), 50);
   }
@@ -748,20 +916,21 @@ function ChatView({
   async function handleReact(m: Message, emoji: string) {
     setActionsFor(null);
     const hadMine = reactions[m.id]?.some((r) => r.emoji === emoji && r.mine) ?? false;
-    setReactions((prev) => {
-      const byEmoji = new Map((prev[m.id] ?? []).map((r) => [r.emoji, { ...r }]));
-      const current = byEmoji.get(emoji) ?? { emoji, count: 0, mine: false };
-      current.count = Math.max(0, current.count + (hadMine ? -1 : 1));
-      current.mine = !hadMine;
-      if (current.count === 0) byEmoji.delete(emoji);
-      else byEmoji.set(emoji, current);
-      return { ...prev, [m.id]: Array.from(byEmoji.values()) };
+    queryClient.setQueryData<Record<string, ReactionSummary[]>>(['reactions', convId], (prev) => {
+      const current = prev ?? {};
+      const byEmoji = new Map((current[m.id] ?? []).map((r) => [r.emoji, { ...r }]));
+      const entry = byEmoji.get(emoji) ?? { emoji, count: 0, mine: false };
+      entry.count = Math.max(0, entry.count + (hadMine ? -1 : 1));
+      entry.mine = !hadMine;
+      if (entry.count === 0) byEmoji.delete(emoji);
+      else byEmoji.set(emoji, entry);
+      return { ...current, [m.id]: Array.from(byEmoji.values()) };
     });
     try {
       await toggleReaction(m.id, emoji);
-      await loadReactions();
+      await refreshReactionsFor(m.id);
     } catch {
-      await loadReactions();
+      await refreshReactionsFor(m.id);
       Alert.alert(tr('chats.couldNotSaveReaction'), tr('common.tryAgain'));
     }
   }
@@ -771,6 +940,74 @@ function ChatView({
     setReplyTo(m);
     setTimeout(() => inputRef.current?.focus(), 50);
   }
+
+  /** Unsend: soft-delete for everyone, then drop the bubble immediately. */
+  function handleUnsend(m: Message) {
+    setActionsFor(null);
+    if (replyTo?.id === m.id) setReplyTo(null);
+    Alert.alert(tr('chats.unsendConfirmTitle'), tr('chats.unsendConfirmBody'), [
+      { text: tr('common.cancel'), style: 'cancel' },
+      {
+        text: tr('shared.unsend'),
+        style: 'destructive',
+        onPress: () => {
+          queryClient.setQueryData<Message[]>(['messages', convId], (old: Message[] | undefined) =>
+            old ? old.filter((x) => x.id !== m.id) : old,
+          );
+          deleteMessage(m.id)
+            .then(() => {
+              void queryClient.invalidateQueries({ queryKey: ['conversations', me] });
+            })
+            .catch(() => {
+              queryClient.setQueryData<Message[]>(['messages', convId], (old: Message[] | undefined) =>
+                old ? mergeMessage(old, m) : [m],
+              );
+              Alert.alert(tr('chats.unsendFailed'), tr('common.tryAgain'));
+            });
+        },
+      },
+    ]);
+  }
+
+  /** Tapping a quoted chip jumps to the original, fetching it if it scrolled out. */
+  async function jumpToOriginal(id: string) {
+    const loaded = messages.find((x) => x.id === id);
+    if (loaded) {
+      jumpToMessage(loaded);
+      return;
+    }
+    try {
+      const fetched = await getMessage(id);
+      if (fetched) jumpToMessage(fetched);
+      else Alert.alert(tr('chats.originalMessageUnavailable'));
+    } catch {
+      Alert.alert(tr('chats.originalMessageUnavailable'));
+    }
+  }
+
+  /** Pull one page of older messages when the user scrolls up near the top. */
+  const loadOlder = useCallback(async () => {
+    if (loadingOlder || !hasOlder) return;
+    const current = queryClient.getQueryData<Message[]>(['messages', convId]) ?? [];
+    const oldest = current.find((m) => m.seq > 0);
+    if (!oldest) return;
+    setLoadingOlder(true);
+    try {
+      const page = await listMessages(convId, 50, oldest.seq);
+      if (page.length < 50) setHasOlder(false);
+      if (page.length) {
+        queryClient.setQueryData<Message[]>(['messages', convId], (old: Message[] | undefined) => {
+          if (!old) return page;
+          const known = new Set(old.map((m) => m.id));
+          return [...page.filter((m) => !known.has(m.id)), ...old];
+        });
+      }
+    } catch {
+      // Keep `hasOlder` as-is so the next scroll retries.
+    } finally {
+      setLoadingOlder(false);
+    }
+  }, [convId, hasOlder, loadingOlder, queryClient]);
 
   async function handleTranslate(m: Message) {
     if (!m.body?.trim()) return;
@@ -880,7 +1117,8 @@ function ChatView({
         ) : null}
         <View style={{ maxWidth: '78%', marginLeft: isMine ? 0 : 8, marginBottom: reactionList.length ? 12 : 0 }}>
           {/* Bubble and reactions share one wrapper so the pills can straddle
-              the bubble's bottom edge. */}
+              the bubble's bottom edge. Swiping right replies to this message. */}
+          <SwipeToReply onReply={() => handleReply(m)}>
           <View>
           <Pressable
             onLongPress={() => setActionsFor(m)}
@@ -897,7 +1135,11 @@ function ChatView({
             }}
           >
             {quoted ? (
-              <View
+              <Pressable
+                onPress={() => void jumpToOriginal(quoted.id)}
+                onLongPress={() => setActionsFor(m)}
+                accessibilityRole="button"
+                accessibilityLabel={tr('chats.jumpToOriginalA11y')}
                 style={{
                   // A tinted chip, not a one-sided bar — the sender label
                   // carries the attribution, the tint carries the grouping.
@@ -921,13 +1163,14 @@ function ChatView({
                 >
                   {previewFor(quoted)}
                 </Text>
-              </View>
+              </Pressable>
             ) : null}
 
             {hasMedia ? (
               <MediaBubble
                 message={m}
                 onMediaPress={() => openGallery(m.id)}
+                onLongPress={() => setActionsFor(m)}
               />
             ) : (
               <View style={{ paddingHorizontal: 12, paddingTop: 8, paddingBottom: reactionList.length ? 20 : 6 }}>
@@ -1035,6 +1278,7 @@ function ChatView({
             </View>
           ) : null}
           </View>
+          </SwipeToReply>
         </View>
       </View>
     );
@@ -1244,6 +1488,15 @@ function ChatView({
               keyboardDismissMode="interactive"
               initialNumToRender={30}
               onScroll={onScroll}
+              onEndReached={() => void loadOlder()}
+              onEndReachedThreshold={0.4}
+              ListFooterComponent={
+                loadingOlder ? (
+                  <View style={{ paddingVertical: 14, alignItems: 'center' }}>
+                    <ActivityIndicator size="small" color={t.colors.textTertiary} />
+                  </View>
+                ) : undefined
+              }
               onScrollToIndexFailed={(info) => {
                 listRef.current?.scrollToOffset({
                   offset: info.averageItemLength * info.index,
@@ -1555,6 +1808,8 @@ function ChatView({
         onTranslate={() => { if (actionsFor) void handleTranslate(actionsFor); }}
         canTranslate={!!actionsFor?.body?.trim()}
         translating={!!actionsFor && translatingId === actionsFor.id}
+        canUnsend={!!actionsFor && actionsFor.sender_id === me}
+        onUnsend={() => { if (actionsFor) handleUnsend(actionsFor); }}
         preview={actionsFor ? previewFor(actionsFor) : null}
       />
     </View>

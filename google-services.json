@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "475821029935",
+    "project_id": "project-daedove",
+    "storage_bucket": "project-daedove.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:475821029935:android:3d625d30ae6add27dba4da",
+        "android_client_info": {
+          "package_name": "com.daedove.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDFtdfOiSGsls2LRUpvYF2ydw771BMSFkY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

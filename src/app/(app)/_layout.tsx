@@ -6,6 +6,7 @@ import { useLanguage } from '@/i18n/language';
 import { supabase } from '@/lib/supabase';
 import { setCachedUserId } from '@/lib/session';
 import { startPresence } from '@/lib/presence';
+import { registerPushToken } from '@/lib/notifications';
 import { useUnreadStore } from '@/lib/unread';
 
 const TABS: { name: string; labelKey: 'common.chats' | 'common.people' | 'common.settings' }[] = [
@@ -33,6 +34,14 @@ export default function AppLayout() {
 
   // Presence: publish ourselves while the app is foregrounded, if opted in.
   useEffect(() => startPresence(), []);
+
+  // Push: ask once, then keep this device's Expo token in `push_tokens`.
+  // The retry timer covers a cold start where the session is still restoring.
+  useEffect(() => {
+    void registerPushToken();
+    const retry = setTimeout(() => void registerPushToken(), 4000);
+    return () => clearTimeout(retry);
+  }, []);
 
   return (
     <Tabs

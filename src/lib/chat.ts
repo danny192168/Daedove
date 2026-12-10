@@ -125,34 +125,68 @@ export async function listConversations(me: string): Promise<Conversation[]> {
   return results;
 }
 
-export async function listMessages(convId: string, limit = 50): Promise<Message[]> {
-  const { data, error } = await supabase
+export async function listMessages(convId: string, limit = 50, beforeSeq?: number): Promise<Message[]> {
+  let q = supabase
     .from('messages')
     .select('*')
     .eq('conversation_id', convId)
     .is('deleted_at', null)
     .order('seq', { ascending: false })
     .limit(limit);
+  if (beforeSeq != null) q = q.lt('seq', beforeSeq);
+  const { data, error } = await q;
   if (error) throw error;
   return ((data ?? []) as Message[]).reverse();
 }
 
-export async function sendMessage(convId: string, body: string, replyToId?: string | null): Promise<Message> {
+/** Fetch one message (used to resolve replies that scrolled out of the window). */
+export async function getMessage(id: string): Promise<Message | null> {
+  const { data, error } = await supabase
+    .from('messages')
+    .select('*')
+    .eq('id', id)
+    .is('deleted_at', null)
+    .maybeSingle();
+  if (error) throw error;
+  return (data as Message | null) ?? null;
+}
+
+export async function sendMessage(
+  convId: string,
+  body: string,
+  replyToId?: string | null,
+  id?: string,
+  clientCreatedAt?: string,
+): Promise<Message> {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error('errors.notSignedIn');
+  // The id is generated on the client so the optimistic bubble and the row
+  // the server returns share one identity — the realtime INSERT then replaces
+  // the bubble instead of drawing a second copy beside it.
   const { data, error } = await supabase
     .from('messages')
     .insert({
+      ...(id ? { id } : {}),
       conversation_id: convId,
       sender_id: user.id,
       kind: 'text',
       body,
       reply_to_id: replyToId ?? null,
+      ...(clientCreatedAt ? { client_created_at: clientCreatedAt } : {}),
     })
     .select()
     .single();
   if (error) throw error;
   return data as Message;
+}
+
+/** Unsend: soft-delete for everyone. RLS only lets senders update their own rows. */
+export async function deleteMessage(id: string): Promise<void> {
+  const { error } = await supabase
+    .from('messages')
+    .update({ deleted_at: new Date().toISOString(), deleted_for_all: true })
+    .eq('id', id);
+  if (error) throw error;
 }
 
 export async function markRead(convId: string, seq: number): Promise<void> {
@@ -173,11 +207,25 @@ function uniqueTopic(base: string) {
   return `${base}:${channelSeq}`;
 }
 
-export function subscribeToMessages(convId: string, onInsert: (m: Message) => void) {
+export type MessageSubscriptionHandlers = {
+  onInsert: (m: Message) => void;
+  /** Edits and unsends arrive as UPDATE rows; `deleted_at` marks unsent. */
+  onUpdate?: (m: Message) => void;
+  onDelete?: (id: string) => void;
+};
+
+export function subscribeToMessages(convId: string, handlers: MessageSubscriptionHandlers) {
   const channel = supabase
     .channel(uniqueTopic(`msgs:${convId}`))
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `conversation_id=eq.${convId}` }, (payload) => {
-      onInsert(payload.new as Message);
+      handlers.onInsert(payload.new as Message);
+    })
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'messages', filter: `conversation_id=eq.${convId}` }, (payload) => {
+      handlers.onUpdate?.(payload.new as Message);
+    })
+    .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'messages', filter: `conversation_id=eq.${convId}` }, (payload) => {
+      const old = payload.old as { id?: string } | null;
+      if (old?.id) handlers.onDelete?.(old.id);
     })
     .subscribe();
   return () => { supabase.removeChannel(channel); };
@@ -254,13 +302,18 @@ export async function searchMessages(convId: string, query: string, limit = 30):
 
 export type ReactionSummary = { emoji: string; count: number; mine: boolean };
 
-export async function listReactions(convId: string): Promise<Record<string, ReactionSummary[]>> {
-  const { data: msgs, error: mErr } = await supabase
-    .from('messages')
-    .select('id')
-    .eq('conversation_id', convId);
-  if (mErr) throw mErr;
-  const ids = (msgs ?? []).map((m) => m.id);
+export async function listReactions(convId: string, messageIds?: string[]): Promise<Record<string, ReactionSummary[]>> {
+  let ids: string[];
+  if (messageIds) {
+    ids = messageIds;
+  } else {
+    const { data: msgs, error: mErr } = await supabase
+      .from('messages')
+      .select('id')
+      .eq('conversation_id', convId);
+    if (mErr) throw mErr;
+    ids = (msgs ?? []).map((m) => m.id);
+  }
   if (!ids.length) return {};
 
   const { data: { user } } = await supabase.auth.getUser();
@@ -313,13 +366,18 @@ export async function toggleReaction(messageId: string, emoji: string): Promise<
   }
 }
 
-export function subscribeToReactions(convId: string, onChange: () => void) {
+export function subscribeToReactions(convId: string, onChange: (messageId: string | null) => void) {
   const channel = supabase
     .channel(uniqueTopic(`reactions:${convId}`))
     .on(
       'postgres_changes',
       { event: '*', schema: 'public', table: 'message_reactions' },
-      () => onChange()
+      (payload) => {
+        // Refreshing one message keeps the request tiny and avoids clobbering
+        // reactions for rows that are not in the current window.
+        const row = (payload.new ?? payload.old) as { message_id?: string } | null;
+        onChange(typeof row?.message_id === 'string' ? row.message_id : null);
+      }
     )
     .subscribe();
   return () => { supabase.removeChannel(channel); };

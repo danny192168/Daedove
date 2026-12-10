@@ -1,5 +1,12 @@
 import React, { useCallback, useRef, useState } from 'react';
-import { Modal, StyleSheet, View } from 'react-native';
+import {
+  ActivityIndicator,
+  FlatList,
+  Modal,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { Image } from 'expo-image';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useEventListener } from 'expo';
@@ -48,15 +55,19 @@ function formatDuration(seconds?: number | null) {
 export function MediaBubble({
   message,
   onMediaPress,
+  onLongPress,
 }: {
   message: Message;
   /** Opens the media gallery for this bubble's message (index resolved by id). */
   onMediaPress?: () => void;
+  /** Same actions sheet as a text bubble, so media can be reacted to/replied. */
+  onLongPress?: () => void;
 }) {
   const t = useTheme();
   const { t: tr } = useLanguage();
   const [viewerOpen, setViewerOpen] = useState(false);
   const [imageFailed, setImageFailed] = useState(false);
+  const [posterLoaded, setPosterLoaded] = useState(false);
 
   const url = mediaUrl(message);
   if (!url) return null;
@@ -67,6 +78,7 @@ export function MediaBubble({
   const duration = formatDuration(message.metadata?.duration);
   const poster: string | null = isVideo ? (message.metadata?.thumbnail_url ?? null) : url;
   const badge = isGif ? tr('shared.gifBadge') : duration;
+  const posterPending = !!poster && !posterLoaded && !imageFailed;
 
   return (
     <View>
@@ -75,6 +87,8 @@ export function MediaBubble({
           if (onMediaPress) onMediaPress();
           else setViewerOpen(true);
         }}
+        onLongPress={onLongPress}
+        delayLongPress={280}
         accessibilityRole="button"
         accessibilityLabel={
           isVideo
@@ -113,6 +127,7 @@ export function MediaBubble({
               style={{ width, height }}
               contentFit="cover"
               transition={120}
+              onLoad={() => setPosterLoaded(true)}
               onError={() => setImageFailed(true)}
             />
           )
@@ -130,8 +145,28 @@ export function MediaBubble({
           </View>
         )}
 
+        {/* Poster still downloading — a quiet spinner instead of an empty hole. */}
+        {posterPending ? (
+          <View
+            pointerEvents="none"
+            style={{
+              position: 'absolute',
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: 'rgba(19,16,13,0.24)',
+            }}
+          >
+            <ActivityIndicator size="small" color="#FFFFFF" />
+          </View>
+        ) : null}
+
         {isVideo ? (
           <View
+            pointerEvents="none"
             style={{
               position: 'absolute',
               top: 0,
@@ -191,6 +226,7 @@ export function MediaBubble({
           isVideo ? (
             <FullscreenVideo
               url={url}
+              poster={poster}
               fallbackDuration={message.metadata?.duration ?? null}
               onClose={() => setViewerOpen(false)}
             />
@@ -231,6 +267,7 @@ function CloseButton({ onPress, label }: { onPress: () => void; label: string })
 function FullscreenImage({ url, onClose, showClose = true }: { url: string; onClose: () => void; showClose?: boolean }) {
   const { t: tr } = useLanguage();
   const [imageFailed, setImageFailed] = useState(false);
+  const [loaded, setLoaded] = useState(false);
   return (
     <View style={{ flex: 1, backgroundColor: '#000000' }}>
       {imageFailed ? (
@@ -238,8 +275,23 @@ function FullscreenImage({ url, onClose, showClose = true }: { url: string; onCl
           <Icon name="images" size={48} color="rgba(255,255,255,0.35)" />
         </View>
       ) : (
-        <Image source={url} style={StyleSheet.absoluteFill} contentFit="contain" transition={120} onError={() => setImageFailed(true)} />
+        <Image
+          source={url}
+          style={StyleSheet.absoluteFill}
+          contentFit="contain"
+          transition={120}
+          onLoad={() => setLoaded(true)}
+          onError={() => setImageFailed(true)}
+        />
       )}
+      {!loaded && !imageFailed ? (
+        <View
+          pointerEvents="none"
+          style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}
+        >
+          <ActivityIndicator size="large" color="#FFFFFF" accessibilityLabel={tr('shared.photoLoading')} />
+        </View>
+      ) : null}
       {showClose ? <CloseButton onPress={onClose} label={tr('shared.closeViewerA11y')} /> : null}
     </View>
   );
@@ -296,11 +348,13 @@ function SkipButton({
 
 function FullscreenVideo({
   url,
+  poster,
   fallbackDuration,
   onClose,
   showClose = true,
 }: {
   url: string;
+  poster?: string | null;
   fallbackDuration: number | null;
   onClose: () => void;
   showClose?: boolean;
@@ -321,6 +375,9 @@ function FullscreenVideo({
   /** Non-null while the finger is on the progress bar. */
   const [scrub, setScrub] = useState<number | null>(null);
   const [trackWidth, setTrackWidth] = useState(0);
+  /** Player status drives the spinner/error overlays. */
+  const [status, setStatus] = useState(player.status);
+  const [playbackError, setPlaybackError] = useState<string | null>(null);
   /** While true, ignore incoming timeUpdate events so the scrubber doesn't
    *  fight the finger and the bar doesn't glitch back and forth. */
   const isScrubbing = useRef(false);
@@ -334,8 +391,14 @@ function FullscreenVideo({
   useEventListener(player, 'playingChange', ({ isPlaying }) => {
     setPlaying(isPlaying);
   });
-  useEventListener(player, 'statusChange', ({ status }) => {
-    if (status === 'readyToPlay') setMediaDuration(player.duration);
+  useEventListener(player, 'statusChange', ({ status: next, error }) => {
+    setStatus(next);
+    if (next === 'error') {
+      setPlaybackError(error?.message ?? 'playback');
+    } else if (next === 'readyToPlay') {
+      setPlaybackError(null);
+      setMediaDuration(player.duration);
+    }
   });
   useEventListener(player, 'playToEnd', () => {
     // `currentTime` is read-only from the compiler's point of view, so rewind
@@ -345,6 +408,19 @@ function FullscreenVideo({
     setPosition(0);
     setPlaying(false);
   });
+
+  const loading = status === 'idle' || status === 'loading';
+
+  const retry = useCallback(async () => {
+    setPlaybackError(null);
+    setPosition(0);
+    try {
+      await player.replaceAsync(url);
+      player.play();
+    } catch (e: any) {
+      setPlaybackError(e?.message ?? 'playback');
+    }
+  }, [player, url]);
 
   const duration = mediaDuration > 0 ? mediaDuration : (fallbackDuration ?? 0);
   const shown = scrub ?? position;
@@ -402,6 +478,14 @@ function FullscreenVideo({
 
   return (
     <View style={{ flex: 1, backgroundColor: '#000000' }}>
+      {poster ? (
+        <Image
+          source={poster}
+          style={StyleSheet.absoluteFill}
+          contentFit="contain"
+          transition={0}
+        />
+      ) : null}
       <VideoView
         player={player}
         style={StyleSheet.absoluteFill}
@@ -425,115 +509,166 @@ function FullscreenVideo({
       />
 
       {showClose ? <CloseButton onPress={onClose} label={tr('shared.closeViewerA11y')} /> : null}
-      <View
-        pointerEvents="box-none"
-        style={{
-          position: 'absolute',
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: 30,
-        }}
-      >
-        <SkipButton
-          direction="back"
-          onPress={() => skip('back')}
-          label={tr('shared.skipBackA11y', { seconds: SKIP_SECONDS })}
-        />
 
-        <Pressable
-          onPress={toggle}
-          accessibilityRole="button"
-          accessibilityLabel={playing ? tr('shared.pauseVideoA11y') : tr('shared.playVideoA11y', { duration: clock(duration) })}
+      {/* Slow or broken network: say so instead of showing a black rectangle. */}
+      {loading && !playbackError ? (
+        <View
+          pointerEvents="none"
+          style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', gap: 10 }}
+        >
+          <ActivityIndicator size="large" color="#FFFFFF" />
+          <Text variant="micro" color="rgba(255,255,255,0.86)" mono>
+            {tr('shared.videoLoading')}
+          </Text>
+        </View>
+      ) : null}
+
+      {playbackError ? (
+        <View
+          style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', gap: 12, paddingHorizontal: 32, backgroundColor: 'rgba(0,0,0,0.55)' }}
+        >
+          <Icon name="film" size={40} color="rgba(255,255,255,0.6)" />
+          <Text variant="body" color="#FFFFFF" style={{ textAlign: 'center' }}>
+            {tr('shared.videoFailed')}
+          </Text>
+          <Pressable
+            onPress={retry}
+            accessibilityRole="button"
+            accessibilityLabel={tr('shared.retry')}
+            style={{
+              marginTop: 4,
+              paddingHorizontal: 18,
+              paddingVertical: 9,
+              borderRadius: 999,
+              backgroundColor: 'rgba(255,255,255,0.18)',
+            }}
+          >
+            <Text variant="caption" color="#FFFFFF">{tr('shared.retry')}</Text>
+          </Pressable>
+        </View>
+      ) : null}
+
+      {!loading && !playbackError ? (
+        <View
+          pointerEvents="box-none"
           style={{
-            width: 76,
-            height: 76,
-            borderRadius: 38,
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            flexDirection: 'row',
             alignItems: 'center',
             justifyContent: 'center',
-            backgroundColor: 'rgba(255,255,255,0.20)',
+            gap: 30,
           }}
         >
-          <Icon name={playing ? 'pause' : 'play'} size={36} color="#FFFFFF" />
-        </Pressable>
+          <SkipButton
+            direction="back"
+            onPress={() => skip('back')}
+            label={tr('shared.skipBackA11y', { seconds: SKIP_SECONDS })}
+          />
 
-        <SkipButton
-          direction="forward"
-          onPress={() => skip('forward')}
-          label={tr('shared.skipForwardA11y', { seconds: SKIP_SECONDS })}
-        />
-      </View>
+          <Pressable
+            onPress={toggle}
+            accessibilityRole="button"
+            accessibilityLabel={playing ? tr('shared.pauseVideoA11y') : tr('shared.playVideoA11y', { duration: clock(duration) })}
+            style={{
+              width: 76,
+              height: 76,
+              borderRadius: 38,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: 'rgba(255,255,255,0.20)',
+            }}
+          >
+            <Icon name={playing ? 'pause' : 'play'} size={36} color="#FFFFFF" />
+          </Pressable>
 
-      <View
-        style={{
-          position: 'absolute',
-          left: 18,
-          right: 18,
-          bottom: insets.bottom + 16,
-        }}
-      >
+          <SkipButton
+            direction="forward"
+            onPress={() => skip('forward')}
+            label={tr('shared.skipForwardA11y', { seconds: SKIP_SECONDS })}
+          />
+        </View>
+      ) : null}
+
+      {!playbackError ? (
         <View
-          onLayout={(e) => setTrackWidth(e.nativeEvent.layout.width)}
-          {...scrubHandlers}
-          accessibilityRole="adjustable"
-          accessibilityLabel={tr('shared.seekA11y')}
-          accessibilityValue={{
-            min: 0,
-            max: Math.max(1, Math.round(duration)),
-            now: Math.round(shown),
+          style={{
+            position: 'absolute',
+            left: 18,
+            right: 18,
+            bottom: insets.bottom + 16,
           }}
-          style={{ height: 32, justifyContent: 'center' }}
         >
           <View
-            style={{
-              height: 4,
-              borderRadius: 999,
-              backgroundColor: 'rgba(255,255,255,0.30)',
-              overflow: 'hidden',
+            onLayout={(e) => setTrackWidth(e.nativeEvent.layout.width)}
+            {...scrubHandlers}
+            accessibilityRole="adjustable"
+            accessibilityLabel={tr('shared.seekA11y')}
+            accessibilityValue={{
+              min: 0,
+              max: Math.max(1, Math.round(duration)),
+              now: Math.round(shown),
             }}
+            style={{ height: 32, justifyContent: 'center' }}
           >
             <View
               style={{
-                width: `${progress * 100}%`,
                 height: 4,
                 borderRadius: 999,
+                backgroundColor: 'rgba(255,255,255,0.30)',
+                overflow: 'hidden',
+              }}
+            >
+              <View
+                style={{
+                  width: `${progress * 100}%`,
+                  height: 4,
+                  borderRadius: 999,
+                  backgroundColor: '#FFFFFF',
+                }}
+              />
+            </View>
+            <View
+              pointerEvents="none"
+              style={{
+                position: 'absolute',
+                left: Math.min(Math.max(0, trackWidth - 12), Math.max(0, knobX - 6)),
+                width: 12,
+                height: 12,
+                borderRadius: 6,
                 backgroundColor: '#FFFFFF',
               }}
             />
           </View>
-          <View
-            pointerEvents="none"
-            style={{
-              position: 'absolute',
-              left: Math.min(Math.max(0, trackWidth - 12), Math.max(0, knobX - 6)),
-              width: 12,
-              height: 12,
-              borderRadius: 6,
-              backgroundColor: '#FFFFFF',
-            }}
-          />
-        </View>
 
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 2 }}>
-          <Text variant="micro" color="rgba(255,255,255,0.86)" mono>
-            {clock(shown)}
-          </Text>
-          <Text variant="micro" color="rgba(255,255,255,0.86)" mono>
-            {clock(duration)}
-          </Text>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 2 }}>
+            <Text variant="micro" color="rgba(255,255,255,0.86)" mono>
+              {clock(shown)}
+            </Text>
+            <Text variant="micro" color="rgba(255,255,255,0.86)" mono>
+              {clock(duration)}
+            </Text>
+          </View>
         </View>
-      </View>
+      ) : null}
     </View>
   );
 }
 
+export type GalleryItem = {
+  url: string;
+  kind: string;
+  poster?: string | null;
+  duration?: number | null;
+};
+
 /**
- * Telegram-style media gallery: page through every image/video in a thread.
- * Shows the current item with prev/next arrows, a counter, and a close disc.
+ * Telegram-style media gallery: swipe through every image/video in a thread.
+ * The current item plays inline; neighbours wait off-screen. A counter and a
+ * close disc sit over the content; there are no arrow buttons to aim at.
  */
 export function MediaGallery({
   items,
@@ -541,16 +676,19 @@ export function MediaGallery({
   onClose,
   onChange,
 }: {
-  items: { url: string; kind: string; duration?: number | null }[];
+  items: GalleryItem[];
   index: number;
   onClose: () => void;
   onChange: (i: number) => void;
 }) {
   const { t: tr } = useLanguage();
-  const current = items[index];
-  if (!current) return null;
+  const { width } = useWindowDimensions();
+  const listRef = useRef<FlatList<GalleryItem>>(null);
 
-  const isVideo = current.kind === 'video';
+  if (!items.length) return null;
+  // The parent owns the index; scrolling reports back through `onChange`, so
+  // there is no local copy to fall out of sync (and no effect to reconcile it).
+  const active = Math.min(Math.max(index, 0), items.length - 1);
 
   return (
     <Modal
@@ -563,76 +701,73 @@ export function MediaGallery({
       onRequestClose={onClose}
     >
       <View style={{ flex: 1, backgroundColor: '#000000' }}>
-        {isVideo ? (
-          <FullscreenVideo
-            url={current.url}
-            fallbackDuration={current.duration ?? null}
-            onClose={onClose}
-            showClose={false}
-          />
-        ) : (
-          <FullscreenImage url={current.url} onClose={onClose} showClose={false} />
-        )}
+        <FlatList
+          ref={listRef}
+          data={items}
+          horizontal
+          pagingEnabled
+          showsHorizontalScrollIndicator={false}
+          initialScrollIndex={active}
+          getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
+          keyExtractor={(item, i) => `${item.url}-${i}`}
+          onMomentumScrollEnd={(e) => {
+            const next = Math.round(e.nativeEvent.contentOffset.x / Math.max(1, width));
+            if (items[next] && next !== active) onChange(next);
+          }}
+          renderItem={({ item, index: i }) => (
+            <View style={{ width, flex: 1 }}>
+              {item.kind === 'video' ? (
+                i === active ? (
+                  <FullscreenVideo
+                    url={item.url}
+                    poster={item.poster ?? null}
+                    fallbackDuration={item.duration ?? null}
+                    onClose={onClose}
+                    showClose={false}
+                  />
+                ) : (
+                  <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+                    {item.poster ? (
+                      <Image source={item.poster} style={StyleSheet.absoluteFill} contentFit="contain" />
+                    ) : (
+                      <Icon name="film" size={48} color="rgba(255,255,255,0.35)" />
+                    )}
+                  </View>
+                )
+              ) : (
+                <FullscreenImage url={item.url} onClose={onClose} showClose={false} />
+              )}
+            </View>
+          )}
+        />
 
         <CloseButton onPress={onClose} label={tr('shared.closeViewerA11y')} />
 
-        <View
-          pointerEvents="box-none"
-          style={{
-            position: 'absolute',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            paddingHorizontal: 14,
-            paddingTop: 12,
-          }}
-        >
-          {index > 0 ? (
-            <Pressable
-              onPress={() => onChange(index - 1)}
-              accessibilityRole="button"
-              accessibilityLabel={tr('shared.previousMediaA11y')}
+        {items.length > 1 ? (
+          <View
+            pointerEvents="none"
+            style={{
+              position: 'absolute',
+              left: 0,
+              right: 0,
+              bottom: 34,
+              alignItems: 'center',
+            }}
+          >
+            <View
               style={{
-                width: 44,
-                height: 44,
-                borderRadius: 22,
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: 'rgba(255,255,255,0.16)',
+                paddingHorizontal: 10,
+                paddingVertical: 4,
+                borderRadius: 999,
+                backgroundColor: 'rgba(19,16,13,0.55)',
               }}
             >
-              <Icon name="chevronLeft" size={24} color="#FFFFFF" />
-            </Pressable>
-          ) : null}
-
-          <View style={{ alignItems: 'center' }}>
-            <Text variant="micro" color="rgba(255,255,255,0.9)" mono>
-              {index + 1} / {items.length}
-            </Text>
+              <Text variant="micro" color="rgba(255,255,255,0.9)" mono>
+                {active + 1} / {items.length}
+              </Text>
+            </View>
           </View>
-
-          {index < items.length - 1 ? (
-            <Pressable
-              onPress={() => onChange(index + 1)}
-              accessibilityRole="button"
-              accessibilityLabel={tr('shared.nextMediaA11y')}
-              style={{
-                width: 44,
-                height: 44,
-                borderRadius: 22,
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: 'rgba(255,255,255,0.16)',
-              }}
-            >
-              <Icon name="chevronRight" size={24} color="#FFFFFF" />
-            </Pressable>
-          ) : null}
-        </View>
+        ) : null}
       </View>
     </Modal>
   );

@@ -2,7 +2,7 @@
   "expo": {
     "name": "Daedove",
     "slug": "daedove",
-    "version": "2.1.2",
+    "version": "2.2.0",
     "orientation": "portrait",
     "scheme": "daedove",
     "userInterfaceStyle": "automatic",
@@ -32,14 +32,23 @@
           ]
         }
       ],
-      "expo-status-bar"
+      "expo-status-bar",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#C63624",
+          "defaultChannel": "messages"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true
     },
     "android": {
       "package": "com.daedove.app",
-      "versionCode": 5,
+      "versionCode": 6,
+      "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "backgroundColor": "#F4F0E6",
         "foregroundImage": "./assets/android-icon-foreground.png",

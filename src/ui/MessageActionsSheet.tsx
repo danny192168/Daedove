@@ -7,7 +7,12 @@ import { useLanguage } from '@/i18n/language';
 import { Pressable as UiPressable } from './Pressable';
 import { Text } from './Text';
 
-const REACTIONS = ['❤️', '👍', '😂', '😮', '😢', '🙏'];
+/**
+ * Ten reactions in two rows of five. Six felt like a wall — this covers the
+ * usual range (love, approve, funny, surprise, sad, thanks, fire, clap, adore,
+ * hundred) without turning the sheet into an emoji picker.
+ */
+const REACTIONS = ['❤️', '👍', '😂', '😮', '😢', '🙏', '🔥', '👏', '😍', '💯'];
 
 type Props = {
   visible: boolean;
@@ -17,6 +22,9 @@ type Props = {
   onTranslate?: () => void;
   canTranslate?: boolean;
   translating?: boolean;
+  /** Only the sender may unsend; the row is hidden for everyone else. */
+  canUnsend?: boolean;
+  onUnsend?: () => void;
   preview?: string | null;
 };
 
@@ -73,6 +81,8 @@ export function MessageActionsSheet({
   onTranslate,
   canTranslate = false,
   translating = false,
+  canUnsend = false,
+  onUnsend,
   preview,
 }: Props) {
   const t = useTheme();
@@ -118,7 +128,10 @@ export function MessageActionsSheet({
           <View
             style={{
               flexDirection: 'row',
-              justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              rowGap: 8,
+              columnGap: 8,
+              justifyContent: 'center',
               paddingHorizontal: 16,
               paddingBottom: 14,
             }}
@@ -144,6 +157,9 @@ export function MessageActionsSheet({
           </View>
 
           <SheetRow icon="reply" label={tr('shared.reply')} onPress={onReply} />
+          {canUnsend ? (
+            <SheetRow icon="trash" label={tr('shared.unsend')} onPress={onUnsend ?? (() => {})} />
+          ) : null}
           {canTranslate ? (
             <SheetRow
               icon="translate"

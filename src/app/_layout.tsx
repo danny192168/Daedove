@@ -7,6 +7,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { ThemeProvider, useTheme } from '@/design/theme';
 import { LanguageProvider } from '@/i18n/language';
+import { observeNotificationResponses } from '@/lib/notifications';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -21,6 +22,9 @@ const queryClient = new QueryClient();
  */
 function AppNavigator() {
   const t = useTheme();
+  // Taps on a push notification open the conversation they carry — including
+  // the tap that cold-started the app.
+  useEffect(() => observeNotificationResponses(), []);
   const navTheme = useMemo(() => {
     const base = t.mode === 'dark' ? DarkTheme : DefaultTheme;
     return {

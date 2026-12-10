@@ -27,7 +27,9 @@ const listeners = new Set<Listener>();
 let channel: ReturnType<typeof supabase.channel> | null = null;
 let meId: string | null = null;
 let tracking = false;
-let appActive = AppState.currentState === 'active';
+// `unknown` is the state on cold start before the platform reports; treat it
+// as active so presence is not silently off until the first app-state change.
+let appActive = AppState.currentState === 'active' || AppState.currentState === 'unknown';
 let subscribePromise: Promise<void> | null = null;
 
 function emit() {
@@ -85,11 +87,21 @@ async function ensureChannel(): Promise<void> {
     if (!meId) return;
     const ch = supabase.channel(CHANNEL, { config: { presence: { key: meId } } });
     subscribePromise = new Promise<void>((resolve) => {
-      ch.on('presence', { event: 'sync' }, () => {
-        setOnlineFromState(ch.presenceState() as Record<string, unknown>);
-      }).subscribe((status) => {
-        if (status === 'SUBSCRIBED') resolve();
-      });
+      // Re-read the full presence state on every event: `sync` can arrive
+      // slightly late, while join/leave let the dots flip the moment someone
+      // backgrounds or opens the app.
+      const resync = () => setOnlineFromState(ch.presenceState() as Record<string, unknown>);
+      ch.on('presence', { event: 'sync' }, resync)
+        .on('presence', { event: 'join' }, resync)
+        .on('presence', { event: 'leave' }, resync)
+        .subscribe((status) => {
+          if (status === 'SUBSCRIBED') {
+            resolve();
+            // After a reconnect the server forgets our track; restore it so
+            // we do not look offline until the next foreground toggle.
+            if (tracking) void ch.track({ user_id: meId, at: new Date().toISOString() });
+          }
+        });
     });
     channel = ch;
   }
@@ -136,11 +148,27 @@ export async function syncPresence(): Promise<void> {
  */
 export function startPresence(): () => void {
   void syncPresence();
+
+  // Cold start: the stored session may still be restoring when the tabs mount,
+  // which leaves `meId` empty and presence untracked until the app is
+  // backgrounded and reopened. Retry once and re-run on every auth event.
+  const retry = setTimeout(() => void syncPresence(), 2500);
+  const { data: authSub } = supabase.auth.onAuthStateChange((_event, session) => {
+    if (session?.user) {
+      meId = session.user.id;
+      // Defer: calling Supabase methods synchronously inside this callback
+      // can deadlock the auth client.
+      setTimeout(() => void syncPresence(), 0);
+    }
+  });
+
   const sub = AppState.addEventListener('change', (state) => {
     appActive = state === 'active';
     void syncPresence();
   });
   return () => {
+    clearTimeout(retry);
+    authSub.subscription.unsubscribe();
     sub.remove();
     if (channel) {
       const ch = channel;
@@ -150,9 +178,11 @@ export function startPresence(): () => void {
       tracking = false;
       onlineIds = new Set();
       emit();
-      void ch.untrack().finally(() => {
-        void supabase.removeChannel(ch);
-      });
+      void Promise.resolve(ch.untrack())
+        .catch(() => {})
+        .finally(() => {
+          void supabase.removeChannel(ch);
+        });
     }
   };
 }

@@ -39,6 +39,7 @@ import Search from 'lucide-react-native/icons/search';
 import Send from 'lucide-react-native/icons/send';
 import Settings from 'lucide-react-native/icons/settings';
 import SquarePen from 'lucide-react-native/icons/square-pen';
+import Trash2 from 'lucide-react-native/icons/trash-2';
 import Sun from 'lucide-react-native/icons/sun';
 import SunMoon from 'lucide-react-native/icons/sun-moon';
 import Users from 'lucide-react-native/icons/users';
@@ -123,6 +124,7 @@ const ICONS = {
   info: Info,
   heart: Heart,
   edit: SquarePen,
+  trash: Trash2,
   pencil: Pencil,
   idCard: IdCard,
   atSign: AtSign,

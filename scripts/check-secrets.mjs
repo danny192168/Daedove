@@ -59,6 +59,15 @@ const ALLOW = [
   /^\.{3,}$/,
 ];
 
+/**
+ * Firebase's Android client config is not a secret — it is bundled into every
+ * APK and carries only public identifiers (project number, package name, and
+ * a client API key). The key still matches the generic Google shape, so the
+ * rule is skipped for that one filename. The *service account* key is a real
+ * secret and is still caught by the private-key rule.
+ */
+const PUBLIC_CLIENT_CONFIG = /(^|\/)google-services\.json$/;
+
 function listFiles() {
   const args = staged
     ? ["diff", "--cached", "--name-only", "--diff-filter=ACMR", "-z"]
@@ -98,6 +107,7 @@ for (const file of listFiles()) {
 
   text.split(/\r?\n/).forEach((line, i) => {
     for (const rule of RULES) {
+      if (rule.name === "Google API key" && PUBLIC_CLIENT_CONFIG.test(file)) continue;
       const match = line.match(rule.re);
       if (!match) continue;
       const value = match[1] ?? match[0];

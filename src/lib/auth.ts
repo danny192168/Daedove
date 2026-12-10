@@ -101,5 +101,13 @@ export async function signInWithGoogle() {
 
 export async function signOut() {
   setCachedUserId(null);
+  // Remove this device's push token while the session is still valid, so a
+  // signed-out phone does not keep buzzing for the old account.
+  try {
+    const { unregisterPushToken } = await import('./notifications');
+    await unregisterPushToken();
+  } catch {
+    // Best effort.
+  }
   await supabase.auth.signOut();
 }

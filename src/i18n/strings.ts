@@ -168,6 +168,8 @@ export const en = {
   'shared.closeMessageActionsA11y': 'Close message actions',
   'shared.reactWithA11y': 'React with {emoji}',
   'shared.reply': 'Reply',
+  'shared.unsend': 'Unsend',
+  'shared.retry': 'Try again',
   'shared.translate': 'Translate',
   'shared.translated': 'Translated',
   'shared.cancel': 'Cancel',
@@ -191,6 +193,9 @@ export const en = {
   'shared.video': 'Video',
   'shared.videoWithDuration': 'Video · {duration}',
   'shared.photo': 'Photo',
+  'shared.videoLoading': 'Loading video…',
+  'shared.videoFailed': 'Video could not play.',
+  'shared.photoLoading': 'Loading photo…',
   'shared.avatarA11y': "{name}'s avatar",
   'shared.avatarFallbackA11y': 'Avatar',
 
@@ -209,6 +214,11 @@ export const en = {
   'chats.typing': '{name} is typing…',
   'chats.typingMultiple': '{count} people are typing…',
   'chats.scrollToBottomA11y': 'Scroll to bottom',
+  'chats.unsendConfirmTitle': 'Unsend message?',
+  'chats.unsendConfirmBody': 'It disappears for everyone in this chat.',
+  'chats.unsendFailed': 'Could not unsend the message',
+  'chats.originalMessageUnavailable': 'Original message unavailable',
+  'chats.jumpToOriginalA11y': 'Go to the original message',
 } as const;
 
 export type TranslationKey = keyof typeof en;
@@ -383,6 +393,8 @@ export const ko: Record<TranslationKey, string> = {
   'shared.closeMessageActionsA11y': '메시지 작업 닫기',
   'shared.reactWithA11y': '{emoji}로 반응',
   'shared.reply': '답장',
+  'shared.unsend': '전송 취소',
+  'shared.retry': '다시 시도',
   'shared.translate': '번역',
   'shared.translated': '번역됨',
   'shared.cancel': '취소',
@@ -406,6 +418,9 @@ export const ko: Record<TranslationKey, string> = {
   'shared.video': '동영상',
   'shared.videoWithDuration': '동영상 · {duration}',
   'shared.photo': '사진',
+  'shared.videoLoading': '동영상 불러오는 중…',
+  'shared.videoFailed': '동영상을 재생하지 못했습니다.',
+  'shared.photoLoading': '사진 불러오는 중…',
   'shared.avatarA11y': "{name}의 아바타",
   'shared.avatarFallbackA11y': '아바타',
 
@@ -424,4 +439,9 @@ export const ko: Record<TranslationKey, string> = {
   'chats.typing': '{name}님이 입력 중입니다',
   'chats.typingMultiple': '{count}명이 입력 중입니다',
   'chats.scrollToBottomA11y': '맨 아래로 스크롤',
+  'chats.unsendConfirmTitle': '메시지를 삭제할까요?',
+  'chats.unsendConfirmBody': '이 대화의 모든 사람에게서 사라집니다.',
+  'chats.unsendFailed': '메시지를 삭제하지 못했습니다',
+  'chats.originalMessageUnavailable': '원본 메시지를 불러올 수 없습니다',
+  'chats.jumpToOriginalA11y': '원본 메시지로 이동',
 } as const;

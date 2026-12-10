@@ -70,6 +70,29 @@ The password is in Supabase → Project Settings → Database. Put it in
 `.env.local` once (`DB_PASS=...`) and the scripts find it; `DATABASE_URL`
 works too if you have a full connection string.
 
+## Push notifications
+
+Delivery is database-side and needs no edge function:
+
+1. Apply `supabase/migrations/0007_push_notifications.sql`. It enables
+   `pg_net` and creates a trigger on `messages` that posts to Expo's push
+   service for every member of the conversation except the sender.
+2. Upload FCM credentials to the EAS project once — Android cannot obtain an
+   Expo push token without them:
+
+   ```bash
+   npx eas-cli@latest credentials --platform android
+   ```
+
+   Choose the project, then "Google Service Account" and paste the FCM v1
+   service account JSON (Firebase → Project settings → Service accounts).
+   iOS uses the APNs key from the same menu.
+3. Build a development/production app (`npx expo run:android` or
+   `eas build`). Expo Go cannot receive remote push on SDK 53+.
+
+The app registers its Expo token into `push_tokens` on launch
+(`src/lib/notifications.ts`) and removes it on sign-out.
+
 ## Keeping credentials out of git
 
 The repository is public, so a password in a tracked file is public the moment
