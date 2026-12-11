@@ -6,21 +6,21 @@
  * rather than printing a stale number from the previous build.
  */
 export const RELEASE = {
-  version: "2.1.2",
-  released: "2026-12-09",
+  version: "2.2.1",
+  released: "2026-12-12",
   /** GitHub's `latest` alias, so the link never rots between releases. */
-  apk: "https://github.com/danny192168/Daedove/releases/latest/download/Daedove-v2.1.2.apk",
+  apk: "https://github.com/danny192168/Daedove/releases/latest/download/Daedove-v2.2.1.apk",
   page: "https://github.com/danny192168/Daedove/releases/latest",
   repo: "https://github.com/danny192168/Daedove",
   issues: "https://github.com/danny192168/Daedove/issues",
   minAndroid: "8.0",
-  bytes: 108689981 as number | null,
-  sha256: "1a5d79f768460166bb35acea9b44e3a50ab145613a47c08215e717913662ab0c" as string | null,
+  bytes: 109304364 as number | null,
+  sha256: "456a569e34d3ed81aade88336ecc41f393240b101282b923a149e195ba5ef4f7" as string | null,
   /** What changed, newest first — three lines is enough for a download page. */
   highlights: [
-    "Settings, redesigned: a profile card up top and clear eyebrow sections for what follows.",
-    "Profile editing gets the same treatment — calmer fields, clearer focus, same one-screen flow.",
-    "The app still updates itself in the background; this build just carries the new shell.",
+    "Hardware back closes the conversation and returns to Chats instead of leaving the app.",
+    "Reactions open with the four emojis you actually use, plus a full palette behind one tap.",
+    "Swipe a message right to reply, with a glyph that appears as the bubble moves.",
   ],
 };
 
