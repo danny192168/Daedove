@@ -317,23 +317,30 @@ export async function listReactions(convId: string, messageIds?: string[]): Prom
   if (!ids.length) return {};
 
   const { data: { user } } = await supabase.auth.getUser();
-  const { data, error } = await supabase
-    .from('message_reactions')
-    .select('message_id,user_id,emoji')
-    .in('message_id', ids);
-  if (error) throw error;
 
+  // PostgREST puts `in.(...)` in the query string, so asking for every message
+  // in a long thread at once overflows the URL and the request fails outright.
+  // Batches keep each request small; reactions on old threads still resolve.
+  const BATCH = 100;
   const grouped: Record<string, Record<string, ReactionSummary>> = {};
-  for (const r of data ?? []) {
-    if (!grouped[r.message_id]) grouped[r.message_id] = {};
-    const current = grouped[r.message_id][r.emoji] ?? {
-      emoji: r.emoji,
-      count: 0,
-      mine: false,
-    };
-    current.count += 1;
-    if (r.user_id === user?.id) current.mine = true;
-    grouped[r.message_id][r.emoji] = current;
+  for (let i = 0; i < ids.length; i += BATCH) {
+    const { data, error } = await supabase
+      .from('message_reactions')
+      .select('message_id,user_id,emoji')
+      .in('message_id', ids.slice(i, i + BATCH));
+    if (error) throw error;
+
+    for (const r of data ?? []) {
+      if (!grouped[r.message_id]) grouped[r.message_id] = {};
+      const current = grouped[r.message_id][r.emoji] ?? {
+        emoji: r.emoji,
+        count: 0,
+        mine: false,
+      };
+      current.count += 1;
+      if (r.user_id === user?.id) current.mine = true;
+      grouped[r.message_id][r.emoji] = current;
+    }
   }
   return Object.fromEntries(
     Object.entries(grouped).map(([id, byEmoji]) => [id, Object.values(byEmoji)])
