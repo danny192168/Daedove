@@ -12,11 +12,20 @@ import {
   RefreshControl,
   StyleSheet,
   BackHandler,
-  Animated,
-  PanResponder,
 } from 'react-native';
+import Animated, {
+  Extrapolation,
+  interpolate,
+  runOnJS,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+} from 'react-native-reanimated';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import * as Crypto from 'expo-crypto';
-import { useLocalSearchParams, router, useCanGoBack } from 'expo-router';
+import * as Clipboard from 'expo-clipboard';
+import * as Haptics from 'expo-haptics';
+import { useLocalSearchParams, router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
@@ -54,6 +63,8 @@ import {
 import { translateMessage } from '@/lib/translate';
 import { hydrateQuery, persistQuery } from '@/lib/queryPersist';
 import { getCachedUserId, setCachedUserId } from '@/lib/session';
+import { rememberReaction } from '@/lib/reactionRecents';
+import { useChatThread, chatOpenToken, chatThreadKey } from '@/lib/chatThread';
 
 function formatClock(iso: string, language: Language) {
   return new Date(iso).toLocaleTimeString(language === 'ko' ? 'ko-KR' : 'en-US', { hour: '2-digit', minute: '2-digit' });
@@ -94,9 +105,11 @@ function mergeMessage(list: Message[], m: Message): Message[] {
 const REPLY_SWIPE = 64;
 
 /**
- * Swipe a bubble to the right to reply, the way native chat apps do. The
- * gesture only claims horizontal drags so vertical scrolling and long-press
- * keep working.
+ * Swipe a bubble to the right to reply, the way native chat apps do.
+ *
+ * The gesture is horizontal-only (`failOffsetY` hands vertical drags back to
+ * the list, so scrolling still works) and a reply glyph fades in behind the
+ * bubble as it moves, so the affordance is visible before the user commits.
  */
 function SwipeToReply({
   onReply,
@@ -105,45 +118,71 @@ function SwipeToReply({
   onReply: () => void;
   children: React.ReactNode;
 }) {
-  // Kept in state rather than a ref so the animated value is created once and
-  // never read through `.current` during render.
-  const [translateX] = useState(() => new Animated.Value(0));
+  const t = useTheme();
+  const translateX = useSharedValue(0);
 
-  const responder = useMemo(
+  const fire = useCallback(() => {
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    onReply();
+  }, [onReply]);
+
+  const pan = useMemo(
     () =>
-      PanResponder.create({
-        onMoveShouldSetPanResponder: (_e, g) =>
-          g.dx > 12 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
-        onPanResponderMove: (_e, g) => {
-          translateX.setValue(Math.max(0, Math.min(REPLY_SWIPE, g.dx)));
-        },
-        onPanResponderRelease: (_e, g) => {
-          const triggered = g.dx >= REPLY_SWIPE * 0.75;
-          Animated.timing(translateX, {
-            toValue: 0,
-            duration: 140,
-            useNativeDriver: true,
-          }).start();
-          if (triggered) onReply();
-        },
-        onPanResponderTerminate: () => {
-          Animated.timing(translateX, {
-            toValue: 0,
-            duration: 140,
-            useNativeDriver: true,
-          }).start();
-        },
-      }),
-    [onReply, translateX],
+      Gesture.Pan()
+        // Claim once the finger is clearly travelling sideways; leaving a
+        // vertical margin keeps the FlatList's scroll and long-press intact.
+        .activeOffsetX([-12, 12])
+        .failOffsetY([-18, 18])
+        .onUpdate((e) => {
+          // Shared values are mutable by design; the React Compiler lint rule
+          // treats anything captured by a hook as immutable.
+          // eslint-disable-next-line react-hooks/immutability
+          translateX.value = e.translationX > 0
+            ? Math.min(e.translationX, REPLY_SWIPE * 1.25)
+            : 0;
+        })
+        .onEnd((e) => {
+          if (e.translationX >= REPLY_SWIPE * 0.75) runOnJS(fire)();
+        })
+        .onFinalize(() => {
+          // eslint-disable-next-line react-hooks/immutability
+          translateX.value = withSpring(0, { damping: 20, stiffness: 260 });
+        }),
+    [fire, translateX],
   );
 
+  const contentStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: translateX.value }],
+  }));
+
+  const hintStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(translateX.value, [0, 24], [0, 1], Extrapolation.CLAMP),
+    transform: [
+      { scale: interpolate(translateX.value, [0, REPLY_SWIPE], [0.7, 1], Extrapolation.CLAMP) },
+    ],
+  }));
+
   return (
-    <Animated.View
-      {...responder.panHandlers}
-      style={{ transform: [{ translateX }] }}
-    >
-      {children}
-    </Animated.View>
+    <View>
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          {
+            position: 'absolute',
+            left: 8,
+            top: 0,
+            bottom: 0,
+            justifyContent: 'center',
+          },
+          hintStyle,
+        ]}
+      >
+        <Icon name="reply" size={20} color={t.colors.accent} strokeWidth={1.8} />
+      </Animated.View>
+      <GestureDetector gesture={pan}>
+        <Animated.View style={contentStyle}>{children}</Animated.View>
+      </GestureDetector>
+    </View>
   );
 }
 
@@ -172,14 +211,27 @@ const EMPTY_CONVERSATIONS: Conversation[] = [];
 const EMPTY_REACTIONS: Record<string, ReactionSummary[]> = {};
 
 export default function Chats() {
-  const params = useLocalSearchParams<{ id?: string; name?: string; seed?: string; url?: string }>();
-  if (params.id) {
+  const params = useLocalSearchParams<{ id?: string; name?: string; seed?: string; url?: string; t?: string }>();
+  const dismissedKey = useChatThread((s) => s.dismissedKey);
+  const dismiss = useChatThread((s) => s.dismiss);
+
+  // Closing must never go through navigator history: a conversation is the
+  // chats tab with an `id` param, so a `back()` can pop the tab itself and
+  // leave the user staring at the launcher. Dismissal is a local flag keyed by
+  // the instant the thread was opened, which is also what makes reopening the
+  // same chat — a fresh `t` — work.
+  const openKey = chatThreadKey(params);
+  const threadId = params.id && openKey !== dismissedKey ? params.id : null;
+
+  if (params.id && openKey && threadId) {
     return (
       <ChatView
-        convId={params.id}
+        key={threadId}
+        convId={threadId}
         initialName={params.name}
         initialSeed={params.seed}
         initialUrl={params.url}
+        onClose={() => dismiss(openKey)}
       />
     );
   }
@@ -363,7 +415,7 @@ function ChatsList() {
               onPress={() =>
                 router.push({
                   pathname: '/(app)/chats',
-                  params: { id: c.id, name, seed, url: url ?? '' },
+                  params: { id: c.id, name, seed, url: url ?? '', t: chatOpenToken() },
                 })
               }
             />
@@ -392,11 +444,14 @@ function ChatView({
   initialName,
   initialSeed,
   initialUrl,
+  onClose,
 }: {
   convId: string;
   initialName?: string;
   initialSeed?: string;
   initialUrl?: string;
+  /** Dismisses the thread without touching navigator history. */
+  onClose: () => void;
 }) {
   const t = useTheme();
   const { t: tr, language } = useLanguage();
@@ -515,7 +570,6 @@ function ChatView({
   const [otherSeed, setOtherSeed] = useState(initialSeed || 'seed');
   const [otherUrl, setOtherUrl] = useState<string | null>(initialUrl || null);
   const otherOnline = useIsOnline(otherId);
-  const canGoBack = useCanGoBack();
 
   const [replyTo, setReplyTo] = useState<Message | null>(null);
   const [actionsFor, setActionsFor] = useState<Message | null>(null);
@@ -576,6 +630,8 @@ function ChatView({
 
   const listRef = useRef<FlatList>(null);
   const inputRef = useRef<React.ElementRef<typeof TextInput>>(null);
+  /** Whether the newest message is on screen, for deciding to auto-scroll. */
+  const atBottomRef = useRef(true);
   // Inverted list: newest first in data, newest at the visual bottom.
   const ordered = useMemo(() => [...messages].reverse(), [messages]);
 
@@ -588,6 +644,7 @@ function ChatView({
     // The list is inverted: offset 0 is the newest message at the bottom, and
     // scrolling up increases the offset.
     const y = event.nativeEvent?.contentOffset?.y ?? 0;
+    atBottomRef.current = y < 80;
     setShowScrollToBottom(y > 120);
   };
 
@@ -681,7 +738,12 @@ function ChatView({
           old ? mergeMessage(old, m) : [m],
         );
         markRead(convId, m.seq).catch(() => {});
-        setTimeout(() => listRef.current?.scrollToOffset({ offset: 0, animated: true }), 50);
+        // Reading history should not be yanked back to the newest message by
+        // someone else's reply; only follow the conversation when the user is
+        // already at the bottom (or the message is their own).
+        if (atBottomRef.current || m.sender_id === me) {
+          setTimeout(() => listRef.current?.scrollToOffset({ offset: 0, animated: true }), 50);
+        }
       },
       onUpdate: (m) => {
         // Unsend arrives as an UPDATE with `deleted_at` set. Drop the row for
@@ -709,7 +771,7 @@ function ChatView({
       },
     });
     return () => unsub();
-  }, [convId, queryClient]);
+  }, [convId, queryClient, me]);
 
   // Typing indicator -----------------------------------------------------
   useEffect(() => {
@@ -762,29 +824,31 @@ function ChatView({
     }
   }, [text, isSending, uploading, myName]);
 
-  /**
-   * Leave the thread.
-   *
-   * A conversation is the chats tab with an `id` param, not a separate stack
-   * entry, so there is usually no history to pop. Popping when we can keeps the
-   * caller's tab underneath; otherwise the route is replaced with the bare
-   * list, which clears the param.
-   */
-  const closeThread = useCallback(() => {
-    if (canGoBack) router.back();
-    else router.replace('/(app)/chats');
-  }, [canGoBack]);
+  /** Search is a panel, not a screen: back closes it before it leaves the chat. */
+  const closeSearch = useCallback(() => {
+    setSearchOpen(false);
+    setSearchQuery('');
+    setSearchResults([]);
+  }, []);
 
-  // Android hardware back: close the conversation, never the app. This handler
-  // is registered by the child, so it runs before the tab-level one and always
-  // consumes the press while a thread is open.
+  // Android hardware back is an "undo": it closes the topmost layer, then the
+  // conversation. It always consumes the press — falling through to Android
+  // would finish the activity and drop the user on the launcher.
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      closeThread();
+      if (searchOpen) {
+        closeSearch();
+        return true;
+      }
+      if (replyTo) {
+        setReplyTo(null);
+        return true;
+      }
+      onClose();
       return true;
     });
     return () => subscription.remove();
-  }, [closeThread]);
+  }, [closeSearch, onClose, replyTo, searchOpen]);
 
   /** Refetch reactions for one message and fold them into the cached map. */
   const refreshReactionsFor = useCallback(async (messageId: string) => {
@@ -927,6 +991,7 @@ function ChatView({
 
   async function handleReact(m: Message, emoji: string) {
     setActionsFor(null);
+    rememberReaction(emoji);
     const hadMine = reactions[m.id]?.some((r) => r.emoji === emoji && r.mine) ?? false;
     queryClient.setQueryData<Record<string, ReactionSummary[]>>(['reactions', convId], (prev) => {
       const current = prev ?? {};
@@ -951,6 +1016,19 @@ function ChatView({
     setActionsFor(null);
     setReplyTo(m);
     setTimeout(() => inputRef.current?.focus(), 50);
+  }
+
+  /** Copy the message text, with a success tap so the sheet gives feedback. */
+  async function handleCopy(m: Message) {
+    const body = m.body?.trim();
+    setActionsFor(null);
+    if (!body) return;
+    try {
+      await Clipboard.setStringAsync(body);
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    } catch {
+      Alert.alert(tr('shared.copy'), tr('common.tryAgain'));
+    }
   }
 
   /** Unsend: soft-delete for everyone, then drop the bubble immediately. */
@@ -1036,9 +1114,7 @@ function ChatView({
   }
 
   function jumpToMessage(m: Message) {
-    setSearchOpen(false);
-    setSearchQuery('');
-    setSearchResults([]);
+    closeSearch();
     const combined = messages.some((x) => x.id === m.id)
       ? messages
       : [...messages, m].sort((a, b) => a.seq - b.seq);
@@ -1315,7 +1391,7 @@ function ChatView({
           icon="arrowLeft"
           label={tr('chats.backToChatsA11y')}
           size={22}
-          onPress={closeThread}
+          onPress={onClose}
         />
         <Avatar
           seed={otherSeed}
@@ -1360,11 +1436,7 @@ function ChatView({
               icon="arrowLeft"
               label={tr('chats.closeMessageSearchA11y')}
               size={20}
-              onPress={() => {
-                setSearchOpen(false);
-                setSearchQuery('');
-                setSearchResults([]);
-              }}
+              onPress={closeSearch}
             />
             <View style={{ flex: 1 }}>
               <Field
@@ -1598,12 +1670,17 @@ function ChatView({
                 backgroundColor: t.colors.surfaceSunk,
               }}
             >
-              <View style={{ flex: 1 }}>
+              <Pressable
+                onPress={() => void jumpToOriginal(replyTo.id)}
+                accessibilityRole="button"
+                accessibilityLabel={tr('chats.jumpToOriginalA11y')}
+                style={{ flex: 1 }}
+              >
                 <Text variant="micro" color={t.colors.textSecondary} mono>
                   {tr('chats.replyingTo', { sender: senderLabel(replyTo) })}
                 </Text>
                 <Text variant="caption" color={t.colors.text} numberOfLines={1}>{previewFor(replyTo)}</Text>
-              </View>
+              </Pressable>
               <IconButton icon="close" label={tr('chats.cancelReplyA11y')} size={18} onPress={() => setReplyTo(null)} />
             </View>
           ) : null}
@@ -1814,6 +1891,8 @@ function ChatView({
         onClose={() => setActionsFor(null)}
         onReply={() => { if (actionsFor) handleReply(actionsFor); }}
         onReact={(emoji) => { if (actionsFor) handleReact(actionsFor, emoji); }}
+        onCopy={() => { if (actionsFor) void handleCopy(actionsFor); }}
+        canCopy={!!actionsFor?.body?.trim()}
         onTranslate={() => { if (actionsFor) void handleTranslate(actionsFor); }}
         canTranslate={!!actionsFor?.body?.trim()}
         translating={!!actionsFor && translatingId === actionsFor.id}

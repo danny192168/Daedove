@@ -14,6 +14,7 @@ import ChevronDown from 'lucide-react-native/icons/chevron-down';
 import ChevronLeft from 'lucide-react-native/icons/chevron-left';
 import CircleCheck from 'lucide-react-native/icons/circle-check';
 import Compass from 'lucide-react-native/icons/compass';
+import Copy from 'lucide-react-native/icons/copy';
 import Dices from 'lucide-react-native/icons/dices';
 import Eye from 'lucide-react-native/icons/eye';
 import Film from 'lucide-react-native/icons/film';
@@ -116,6 +117,7 @@ const ICONS = {
   compass: Compass,
   translate: Languages,
   reply: Reply,
+  copy: Copy,
   images: Images,
   camera: Camera,
   notes: NotebookText,

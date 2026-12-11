@@ -2,7 +2,7 @@
   "expo": {
     "name": "Daedove",
     "slug": "daedove",
-    "version": "2.2.0",
+    "version": "2.2.1",
     "orientation": "portrait",
     "scheme": "daedove",
     "userInterfaceStyle": "automatic",
@@ -47,7 +47,7 @@
     },
     "android": {
       "package": "com.daedove.app",
-      "versionCode": 6,
+      "versionCode": 7,
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "backgroundColor": "#F4F0E6",

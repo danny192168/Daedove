@@ -1,6 +1,6 @@
 {
   "name": "daedove",
-  "version": "2.2.0",
+  "version": "2.2.1",
   "main": "index.js",
   "scripts": {
     "start": "expo start",
@@ -24,6 +24,7 @@
     "expo": "~58.1.2",
     "expo-auth-session": "~58.0.20",
     "expo-blur": "~58.0.6",
+    "expo-clipboard": "~58.0.4",
     "expo-constants": "~58.0.13",
     "expo-crypto": "~58.0.3",
     "expo-device": "~58.0.5",

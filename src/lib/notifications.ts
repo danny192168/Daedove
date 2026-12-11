@@ -6,6 +6,7 @@ import { Platform } from 'react-native';
 import { router } from 'expo-router';
 
 import { supabase } from './supabase';
+import { chatOpenToken } from './chatThread';
 
 /**
  * Push notifications.
@@ -137,7 +138,10 @@ export async function unregisterPushToken(): Promise<void> {
 }
 
 function openConversation(convId: string) {
-  router.push({ pathname: '/(app)/chats', params: { id: convId } });
+  router.push({
+    pathname: '/(app)/chats',
+    params: { id: convId, t: chatOpenToken() },
+  });
 }
 
 /**

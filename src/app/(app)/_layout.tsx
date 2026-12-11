@@ -9,6 +9,7 @@ import { setCachedUserId } from '@/lib/session';
 import { startPresence } from '@/lib/presence';
 import { registerPushToken } from '@/lib/notifications';
 import { useUnreadStore } from '@/lib/unread';
+import { useChatThread, chatThreadKey } from '@/lib/chatThread';
 
 const TABS: { name: string; labelKey: 'common.chats' | 'common.people' | 'common.settings' }[] = [
   { name: 'chats', labelKey: 'common.chats' },
@@ -22,6 +23,7 @@ export default function AppLayout() {
   const { t: tr } = useLanguage();
   const t = useTheme();
   const unread = useUnreadStore((s) => s.total);
+  const dismissedKey = useChatThread((s) => s.dismissedKey);
 
   useEffect(() => {
     const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => {
@@ -46,14 +48,18 @@ export default function AppLayout() {
 
   // Android hardware back walks the app instead of closing it. A conversation
   // consumes the press itself (its handler is registered by the child, so it
-  // runs after this one), and any other tab returns to chats. Only the chats
-  // list — the app's home — lets Android exit.
+  // runs after this one), and another tab returns to chats. Only the chats
+  // list — the app's home — lets Android exit, and screens pushed over the tabs
+  // (the profile editor) are left to React Navigation so the stack pops.
   const pathname = usePathname();
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       if (pathname.startsWith('/chats')) return false;
-      router.navigate('/(app)/chats');
-      return true;
+      if (pathname.startsWith('/people') || pathname.startsWith('/settings')) {
+        router.navigate('/(app)/chats');
+        return true;
+      }
+      return false;
     });
     return () => sub.remove();
   }, [pathname]);
@@ -68,9 +74,12 @@ export default function AppLayout() {
         sceneStyle: { backgroundColor: t.colors.bg },
       }}
       tabBar={({ state, navigateToTab }) => {
-        // A conversation owns the whole screen: no capsule under the composer.
         const active = state.routes[state.index];
-        if ((active?.params as any)?.id) return null;
+        // A conversation owns the whole screen: no capsule under the composer.
+        // The key is read from the route, so it disappears in the same frame
+        // the thread paints, before any effect could run.
+        const threadKey = chatThreadKey(active?.params as { id?: string; t?: string } | undefined);
+        if (threadKey && threadKey !== dismissedKey) return null;
 
         const tabs = state.routes
           .map((route) => {

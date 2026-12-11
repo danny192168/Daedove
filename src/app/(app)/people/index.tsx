@@ -25,6 +25,7 @@ import {
   type ProfileHit, type ContactStatus, type IncomingRequest,
 } from '@/lib/contacts';
 import { getOrCreateDirectConversation } from '@/lib/chat';
+import { chatOpenToken } from '@/lib/chatThread';
 
 function ActionButton({
   label,
@@ -183,7 +184,7 @@ export default function People() {
       const cid = await getOrCreateDirectConversation(p.id);
       router.push({
         pathname: '/(app)/chats',
-        params: { id: cid, name: p.display_name, seed: p.avatar_seed, url: p.avatar_url ?? '' },
+        params: { id: cid, name: p.display_name, seed: p.avatar_seed, url: p.avatar_url ?? '', t: chatOpenToken() },
       });
     } catch {
       // ignore — user can retry

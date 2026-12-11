@@ -1,24 +1,34 @@
-import React from 'react';
-import { Modal, Pressable, View, StyleSheet } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Modal, Pressable, ScrollView, View, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, type IconName } from './Icon';
 import { useTheme } from '@/design/theme';
 import { useLanguage } from '@/i18n/language';
 import { Pressable as UiPressable } from './Pressable';
 import { Text } from './Text';
+import { loadRecentReactions, quickReactions } from '@/lib/reactionRecents';
 
 /**
- * Ten reactions in two rows of five. Six felt like a wall — this covers the
- * usual range (love, approve, funny, surprise, sad, thanks, fire, clap, adore,
- * hundred) without turning the sheet into an emoji picker.
+ * The full palette, opened from the "more" pill. Ordered by how often a chat
+ * reaction is actually used, not alphabetically: warmth first, then the
+ * workhorse affirmations, then the louder ones.
  */
-const REACTIONS = ['❤️', '👍', '😂', '😮', '😢', '🙏', '🔥', '👏', '😍', '💯'];
+const ALL_REACTIONS = [
+  '❤️', '👍', '😂', '😮', '😢', '🙏', '🔥', '👏',
+  '😍', '💯', '🎉', '😅', '🤔', '😎', '🥰', '😭',
+  '😡', '🤯', '😴', '🤝', '🙌', '👀', '✅', '❌',
+  '⭐', '💡', '🚀', '☕', '🍜', '🎂', '🏆', '💪',
+  '🤞', '😇', '😬', '🫠', '🥲', '😌', '🤗', '🫶',
+];
 
 type Props = {
   visible: boolean;
   onClose: () => void;
   onReply: () => void;
   onReact: (emoji: string) => void;
+  /** Copy is only offered when the message has text to copy. */
+  onCopy?: () => void;
+  canCopy?: boolean;
   onTranslate?: () => void;
   canTranslate?: boolean;
   translating?: boolean;
@@ -27,6 +37,40 @@ type Props = {
   onUnsend?: () => void;
   preview?: string | null;
 };
+
+function EmojiPill({
+  emoji,
+  onPress,
+  size = 44,
+  label,
+}: {
+  emoji: string;
+  onPress: () => void;
+  size?: number;
+  label: string;
+}) {
+  const t = useTheme();
+  return (
+    <UiPressable
+      onPress={onPress}
+      haptic="selection"
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={{
+        width: size,
+        height: size,
+        borderRadius: 999,
+        backgroundColor: t.colors.surfaceSunk,
+        borderWidth: StyleSheet.hairlineWidth,
+        borderColor: t.colors.hairline,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <Text variant="title">{emoji}</Text>
+    </UiPressable>
+  );
+}
 
 function SheetRow({
   icon,
@@ -78,6 +122,8 @@ export function MessageActionsSheet({
   onClose,
   onReply,
   onReact,
+  onCopy,
+  canCopy = false,
   onTranslate,
   canTranslate = false,
   translating = false,
@@ -89,11 +135,51 @@ export function MessageActionsSheet({
   const { t: tr, language } = useLanguage();
   const insets = useSafeAreaInsets();
 
+  const [recents, setRecents] = useState<string[]>([]);
+  const [expanded, setExpanded] = useState(false);
+
+  // Read the recents on open, so a reaction made a second ago is already in
+  // the quick row the next time the sheet appears. Resolved through a promise
+  // so the reset is not a synchronous cascading render; the in-memory cache
+  // makes it a single microtask.
+  useEffect(() => {
+    if (!visible) return;
+    let alive = true;
+    void loadRecentReactions().then((r) => {
+      if (!alive) return;
+      setRecents(r);
+      setExpanded(false);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [visible]);
+
+  const quick = useMemo(() => quickReactions(recents), [recents]);
+
+  const close = useCallback(() => {
+    setExpanded(false);
+    onClose();
+  }, [onClose]);
+
+  const run = useCallback((fn?: () => void) => {
+    setExpanded(false);
+    fn?.();
+  }, []);
+
+  const react = useCallback(
+    (emoji: string) => {
+      setExpanded(false);
+      onReact(emoji);
+    },
+    [onReact],
+  );
+
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={close}>
       <View style={{ flex: 1 }}>
         <Pressable
-          onPress={onClose}
+          onPress={close}
           accessibilityLabel={tr('shared.closeMessageActionsA11y')}
           style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(19,16,13,0.45)' }}
         />
@@ -125,51 +211,93 @@ export function MessageActionsSheet({
             </Text>
           ) : null}
 
+          {/* Four recent/default reactions and one more control, the way
+              Messenger keeps the common choice one tap away. */}
           <View
             style={{
               flexDirection: 'row',
-              flexWrap: 'wrap',
-              rowGap: 8,
-              columnGap: 8,
+              alignItems: 'center',
               justifyContent: 'center',
+              gap: 8,
               paddingHorizontal: 16,
               paddingBottom: 14,
             }}
           >
-            {REACTIONS.map((emoji) => (
-              <UiPressable
+            {quick.map((emoji) => (
+              <EmojiPill
                 key={emoji}
-                onPress={() => onReact(emoji)}
-                haptic="selection"
-                accessibilityRole="button"
-                accessibilityLabel={tr('shared.reactWithA11y', { emoji })}
-                style={{
-                  width: 44, height: 44, borderRadius: 999,
-                  backgroundColor: t.colors.surfaceSunk,
-                  borderWidth: StyleSheet.hairlineWidth,
-                  borderColor: t.colors.hairline,
-                  alignItems: 'center', justifyContent: 'center',
-                }}
-              >
-                <Text variant="title">{emoji}</Text>
-              </UiPressable>
+                emoji={emoji}
+                onPress={() => react(emoji)}
+                label={tr('shared.reactWithA11y', { emoji })}
+              />
             ))}
+            <UiPressable
+              onPress={() => setExpanded((v) => !v)}
+              haptic="selection"
+              accessibilityRole="button"
+              accessibilityLabel={expanded ? tr('shared.closeMessageActionsA11y') : tr('shared.moreReactions')}
+              accessibilityState={{ expanded }}
+              style={{
+                width: 44,
+                height: 44,
+                borderRadius: 999,
+                backgroundColor: t.colors.surfaceSunk,
+                borderWidth: StyleSheet.hairlineWidth,
+                borderColor: t.colors.hairline,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <Icon
+                name={expanded ? 'close' : 'plus'}
+                size={20}
+                color={t.colors.textSecondary}
+              />
+            </UiPressable>
           </View>
 
-          <SheetRow icon="reply" label={tr('shared.reply')} onPress={onReply} />
+          {expanded ? (
+            <ScrollView
+              style={{ maxHeight: 232 }}
+              contentContainerStyle={{
+                flexDirection: 'row',
+                flexWrap: 'wrap',
+                justifyContent: 'center',
+                gap: 8,
+                paddingHorizontal: 16,
+                paddingBottom: 14,
+              }}
+              showsVerticalScrollIndicator={false}
+            >
+              {ALL_REACTIONS.map((emoji) => (
+                <EmojiPill
+                  key={emoji}
+                  emoji={emoji}
+                  size={40}
+                  onPress={() => react(emoji)}
+                  label={tr('shared.reactWithA11y', { emoji })}
+                />
+              ))}
+            </ScrollView>
+          ) : null}
+
+          <SheetRow icon="reply" label={tr('shared.reply')} onPress={() => run(onReply)} />
+          {canCopy ? (
+            <SheetRow icon="copy" label={tr('shared.copy')} onPress={() => run(onCopy)} />
+          ) : null}
           {canUnsend ? (
-            <SheetRow icon="trash" label={tr('shared.unsend')} onPress={onUnsend ?? (() => {})} />
+            <SheetRow icon="trash" label={tr('shared.unsend')} onPress={() => run(onUnsend)} />
           ) : null}
           {canTranslate ? (
             <SheetRow
               icon="translate"
               label={translating ? tr('chats.translating') : tr('shared.translate')}
               detail={language === 'ko' ? tr('settings.korean') : tr('settings.english')}
-              onPress={onTranslate ?? (() => {})}
+              onPress={() => run(onTranslate)}
               disabled={translating}
             />
           ) : null}
-          <SheetRow icon="close" label={tr('shared.cancel')} onPress={onClose} danger />
+          <SheetRow icon="close" label={tr('shared.cancel')} onPress={close} danger />
         </View>
       </View>
     </Modal>
