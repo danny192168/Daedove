@@ -1,3 +1,40 @@
+# Daedove v2.2.1
+
+Back goes back — for real this time — plus reactions that remember your taste and a reply swipe that works with one thumb.
+
+## Android install
+
+1. Download `Daedove-v2.2.1.apk` from this release.
+2. Open it on your Android phone. If Android asks, allow installs from your browser or file manager.
+3. Sign in with Google. An earlier install keeps its account and messages.
+
+Installing over 2.2.0 keeps your account, messages and drafts.
+
+## Checksum
+
+```text
+SHA-256: 456a569e34d3ed81aade88336ecc41f393240b101282b923a149e195ba5ef4f7
+Size:    109,304,364 bytes (104 MB)
+```
+
+## Why the back button ignored you
+
+2.2.0 shipped with predictive back enabled. On Android 14 that hands the back gesture to the system and skips React Native's back bridge entirely, so every handler in the app was unreachable — the activity just closed. This build turns predictive back off (`enableOnBackInvokedCallback="false"`, verified inside the APK), so hardware back now reaches the app again.
+
+Closing a conversation also no longer relies on navigator history. A thread is the Chats tab with an `id`, so a history pop could take the tab — and the app — with it. Closing is now a local state change, which is why it lands on the chat list every time.
+
+## What's new
+
+- **Back, everywhere.** In a thread it closes the search panel, then the reply quote, then the thread. On People or Settings it returns to Chats. On the chat list it leaves the app, which is home. The profile editor pops its own stack instead of being hijacked.
+- **Reactions that remember.** The sheet offers the four emojis you actually use (falling back to ❤️ 👍 😂 😮), with a `+` that opens a forty-emoji palette. Recents survive restarts.
+- **Swipe to reply, properly.** Rebuilt on gesture-handler: a reply glyph fades in behind the bubble as it slides, the swipe commits with a tap of haptics, and vertical scrolling and long-press are untouched.
+- **Copy.** Any text message can be copied from the long-press sheet.
+- **A quieter thread.** New messages only pull you to the bottom if you were already there; reading history is no longer interrupted.
+- **Reactions on long threads.** Reaction lookups are batched, so a conversation with thousands of messages still shows its pills instead of failing the query.
+- **Tap the quote.** The reply preview above the composer jumps to the original message.
+
+---
+
 # Daedove v2.2.0
 
 Delivered — notifications that arrive with the app closed, messages you can take back, and a thread that keeps going when you scroll up.
