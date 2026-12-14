@@ -8,6 +8,9 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { ThemeProvider, useTheme } from '@/design/theme';
 import { LanguageProvider } from '@/i18n/language';
 import { observeNotificationResponses } from '@/lib/notifications';
+// Teaches the browser build what `Alert.alert` means; must load before any
+// screen can raise one.
+import '@/lib/webDialogs';
 
 SplashScreen.preventAutoHideAsync();
 

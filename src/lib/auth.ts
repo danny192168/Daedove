@@ -1,6 +1,7 @@
 import * as WebBrowser from 'expo-web-browser';
 import * as Linking from 'expo-linking';
 import Constants from 'expo-constants';
+import { Platform } from 'react-native';
 import { supabase } from './supabase';
 import { setCachedUserId } from './session';
 
@@ -22,6 +23,16 @@ import { setCachedUserId } from './session';
 // Expo Go over LAN (`exp://192.168.x.x:8081`) can never work. Use
 // `--localhost` with `adb reverse`, or `--tunnel`, which produce a hostname.
 function resolveRedirectUri() {
+  // A browser has no custom scheme to return to, and no popup to inherit: the
+  // whole page navigates to Google and comes back to this same origin. The
+  // route is a real URL, so Supabase only needs it in the redirect allow-list.
+  if (Platform.OS === 'web') {
+    // Static rendering has no `window`; the app is a client-only SPA today, but
+    // an empty origin is a safer answer than a crash at import time.
+    const origin = typeof window === 'undefined' ? '' : window.location.origin;
+    return `${origin}/auth-callback`;
+  }
+
   const isExpoGo = Constants.expoGoConfig != null;
   const hostUri = Constants.expoConfig?.hostUri;
   if (isExpoGo && hostUri) {
@@ -77,6 +88,19 @@ export async function completeAuthRedirect(url: string) {
 }
 
 export async function signInWithGoogle() {
+  // A browser can navigate the whole page and come back signed in: the SDK
+  // reads the code off the URL (`detectSessionInUrl`) and stores the session in
+  // localStorage. A popup that has to hand a code back to the opener is the
+  // mobile shape, and browsers block it often enough not to be worth it.
+  if (Platform.OS === 'web') {
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: redirectUri },
+    });
+    if (error) throw error;
+    return;
+  }
+
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: 'google',
     options: { redirectTo: redirectUri, skipBrowserRedirect: true },

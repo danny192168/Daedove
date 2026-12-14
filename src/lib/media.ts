@@ -2,6 +2,7 @@ import { fetch as expoFetch } from 'expo/fetch';
 import { File } from 'expo-file-system';
 import * as ImagePicker from 'expo-image-picker';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
+import { Platform } from 'react-native';
 import { supabase } from './supabase';
 import { env } from './env';
 import type { Message } from './chat';
@@ -49,8 +50,12 @@ const MAX_IMAGE_EDGE = 1600;
 const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
 
 export async function pickMedia(preferred?: 'image' | 'video'): Promise<PickedMedia | null> {
-  const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-  if (!perm.granted) throw new Error('errors.permissionPhotoLibrary');
+  // In a browser the photo library is a file picker: there is no permission to
+  // request, and the web implementation always reports granted anyway.
+  if (Platform.OS !== 'web') {
+    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!perm.granted) throw new Error('errors.permissionPhotoLibrary');
+  }
 
   const res = await ImagePicker.launchImageLibraryAsync({
     mediaTypes: preferred === 'image' ? ['images'] : preferred === 'video' ? ['videos'] : ['images', 'videos'],
@@ -107,13 +112,17 @@ async function uploadToCloudinary(media: PickedMedia, signal?: AbortSignal): Pro
   const sig = await requestSignature(media.type);
   const cloudName = sig.cloud_name || env.cloudinaryCloudName;
   const body = new FormData();
-  // Expo SDK 58 fetch requires a Blob/File part — the old RN { uri } object is rejected.
-  const file = new File(media.uri);
-  body.append(
-    'file',
-    file,
-    media.fileName || `chat.${media.type === 'image' ? 'jpg' : 'mp4'}`
-  );
+  const fileName = media.fileName || `chat.${media.type === 'image' ? 'jpg' : 'mp4'}`;
+  if (Platform.OS === 'web') {
+    // The browser picker and the canvas compressor both hand back a `blob:`
+    // URL, and expo-file-system has no web build — so read the bytes the
+    // browser already holds instead of wrapping the URL in a File.
+    const blob = await (await fetch(media.uri)).blob();
+    body.append('file', blob, fileName);
+  } else {
+    // Expo SDK 58 fetch requires a Blob/File part — the old RN { uri } object is rejected.
+    body.append('file', new File(media.uri), fileName);
+  }
   body.append('api_key', sig.api_key);
   body.append('timestamp', String(sig.timestamp));
   body.append('public_id', sig.public_id);
@@ -140,7 +149,10 @@ export async function sendPickedMedia(
 
   const tick = (p: number) => { opts?.onProgress?.(p); };
 
-  const prepared = await compressImage(media);
+  // The canvas compressor is best-effort in a browser: if a codec it needs is
+  // missing, sending the original beats failing the send.
+  const prepared =
+    Platform.OS === 'web' ? await compressImage(media).catch(() => media) : await compressImage(media);
   tick(25);
   if (opts?.signal?.aborted) throw new Error('aborted');
 

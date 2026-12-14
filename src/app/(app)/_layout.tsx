@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { BackHandler } from 'react-native';
 import { Tabs, router, usePathname } from 'expo-router';
 import { TabCapsule } from '@/ui/TabCapsule';
+import { TabRail } from '@/ui/TabRail';
 import { useTheme } from '@/design/theme';
 import { useLanguage } from '@/i18n/language';
 import { supabase } from '@/lib/supabase';
@@ -10,6 +11,7 @@ import { startPresence } from '@/lib/presence';
 import { registerPushToken } from '@/lib/notifications';
 import { useUnreadStore } from '@/lib/unread';
 import { useChatThread, chatThreadKey } from '@/lib/chatThread';
+import { RAIL_WIDTH, useWideLayout } from '@/lib/layout';
 
 const TABS: { name: string; labelKey: 'common.chats' | 'common.people' | 'common.settings' }[] = [
   { name: 'chats', labelKey: 'common.chats' },
@@ -22,6 +24,7 @@ const ICON_BY_NAME = { chats: 'chat', people: 'people', settings: 'settings' } a
 export default function AppLayout() {
   const { t: tr } = useLanguage();
   const t = useTheme();
+  const wide = useWideLayout();
   const unread = useUnreadStore((s) => s.total);
   const dismissedKey = useChatThread((s) => s.dismissedKey);
 
@@ -71,15 +74,15 @@ export default function AppLayout() {
         animation: 'shift',
         // Each scene paints its own paper background, so the area revealed
         // mid-slide is never the navigator's default near-white.
-        sceneStyle: { backgroundColor: t.colors.bg },
+        sceneStyle: {
+          backgroundColor: t.colors.bg,
+          // The desktop rail overlays the window edge, so every scene keeps
+          // its content clear of it.
+          paddingLeft: wide ? RAIL_WIDTH : 0,
+        },
       }}
       tabBar={({ state, navigateToTab }) => {
         const active = state.routes[state.index];
-        // A conversation owns the whole screen: no capsule under the composer.
-        // The key is read from the route, so it disappears in the same frame
-        // the thread paints, before any effect could run.
-        const threadKey = chatThreadKey(active?.params as { id?: string; t?: string } | undefined);
-        if (threadKey && threadKey !== dismissedKey) return null;
 
         const tabs = state.routes
           .map((route) => {
@@ -97,16 +100,26 @@ export default function AppLayout() {
           })
           .filter(Boolean) as { key: string; routeKey: string; name: string; label: string; icon: 'chat' | 'people' | 'settings'; badge: number }[];
 
-        return (
-          <TabCapsule
-            tabs={tabs.map(({ name, label, icon, badge }) => ({ key: name, label, icon, badge }))}
-            activeKey={active ? active.name.split('/')[0] : undefined}
-            onSelect={(key) => {
-              const target = tabs.find((x) => x.name === key);
-              if (target) navigateToTab(target.routeKey);
-            }}
-          />
-        );
+        const railTabs = tabs.map(({ name, label, icon, badge }) => ({ key: name, label, icon, badge }));
+        const activeKey = active ? active.name.split('/')[0] : undefined;
+        const select = (key: string) => {
+          const target = tabs.find((x) => x.name === key);
+          if (target) navigateToTab(target.routeKey);
+        };
+
+        // Desktop: the rail is always present, because a thread sits beside the
+        // list rather than replacing it.
+        if (wide) {
+          return <TabRail tabs={railTabs} activeKey={activeKey} onSelect={select} />;
+        }
+
+        // A conversation owns the whole screen: no capsule under the composer.
+        // The key is read from the route, so it disappears in the same frame
+        // the thread paints, before any effect could run.
+        const threadKey = chatThreadKey(active?.params as { id?: string; t?: string } | undefined);
+        if (threadKey && threadKey !== dismissedKey) return null;
+
+        return <TabCapsule tabs={railTabs} activeKey={activeKey} onSelect={select} />;
       }}
     >
       <Tabs.Screen name="chats" />

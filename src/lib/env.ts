@@ -7,6 +7,9 @@ export const env = {
     '',
   // Public cloud name only. API secret lives in Supabase Edge Function secrets.
   cloudinaryCloudName: process.env.EXPO_PUBLIC_CLOUDINARY_CLOUD_NAME ?? 'dxbpb73i3',
+  // Browser push needs the public half of a VAPID pair. Empty means the web
+  // build simply offers no notifications instead of failing to subscribe.
+  vapidPublicKey: process.env.EXPO_PUBLIC_VAPID_PUBLIC_KEY ?? '',
 };
 
 export function assertEnv() {

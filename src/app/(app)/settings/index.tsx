@@ -1,7 +1,8 @@
 import React, { useCallback, useState } from 'react';
-import { View, Switch, Alert, ScrollView, StyleSheet } from 'react-native';
+import { View, Alert, ScrollView, StyleSheet } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import Constants from 'expo-constants';
+import { Switch } from '@/ui/Switch';
 import { Screen } from '@/ui/Screen';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { SectionHeading } from '@/ui/SectionHeading';
@@ -19,6 +20,7 @@ import { useLanguage } from '@/i18n/language';
 import { signOut } from '@/lib/auth';
 import { getMyProfile, updateMyProfile, type Profile } from '@/lib/profile';
 import { setPresenceEnabled } from '@/lib/presence';
+import { disableWebPush, enableWebPush, getWebPushState, type WebPushState } from '@/lib/webPush';
 import { supabase } from '@/lib/supabase';
 
 const MODES: {
@@ -176,6 +178,10 @@ export default function Settings() {
   const [savingDiscoverable, setSavingDiscoverable] = useState(false);
   const [showOnline, setShowOnline] = useState(true);
   const [savingPresence, setSavingPresence] = useState(false);
+  // Browser-only: the phone registers its push token automatically, a browser
+  // has to ask, and only from a tap.
+  const [pushState, setPushState] = useState<WebPushState>('unsupported');
+  const [savingPush, setSavingPush] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -184,6 +190,7 @@ export default function Settings() {
         .getUser()
         .then(({ data }) => setShowOnline(data.user?.user_metadata?.show_online !== false))
         .catch(() => {});
+      getWebPushState().then(setPushState).catch(() => {});
     }, [])
   );
 
@@ -214,6 +221,22 @@ export default function Settings() {
       Alert.alert(tr('settings.couldNotSave'), tr('settings.couldNotSaveBody'));
     } finally {
       setSavingPresence(false);
+    }
+  }
+
+  async function toggleBrowserPush(value: boolean) {
+    if (savingPush) return;
+    setSavingPush(true);
+    try {
+      if (value) await enableWebPush();
+      else await disableWebPush();
+    } catch {
+      Alert.alert(tr('settings.couldNotSave'), tr('settings.couldNotSaveBody'));
+    } finally {
+      // Re-read rather than assume: a blocked or dismissed permission prompt
+      // leaves the subscription exactly where it was.
+      setPushState(await getWebPushState());
+      setSavingPush(false);
     }
   }
 
@@ -329,6 +352,47 @@ export default function Settings() {
         <Text variant="caption" color={t.colors.textTertiary} style={{ marginTop: 8 }}>
           {tr('settings.showOnlineStatusHelper')}
         </Text>
+
+        {/* Browser notifications only exist in a browser: a phone registers its
+            push token by itself, so there is nothing to toggle there. */}
+        {pushState !== 'unsupported' && pushState !== 'unconfigured' ? (
+          <>
+            <SectionHeading
+              variant="eyebrow"
+              title={tr('settings.sectionNotifications')}
+              top={24}
+              bottom={8}
+            />
+            <Group>
+              <Row
+                icon="bell"
+                label={tr('settings.browserNotifications')}
+                last
+                detail={
+                  pushState === 'subscribed'
+                    ? tr('settings.browserNotificationsOn')
+                    : pushState === 'denied'
+                      ? tr('settings.browserNotificationsBlocked')
+                      : tr('settings.browserNotificationsOff')
+                }
+                trailing={
+                  <Switch
+                    value={pushState === 'subscribed'}
+                    onValueChange={toggleBrowserPush}
+                    disabled={pushState === 'denied' || savingPush}
+                    trackColor={{ false: t.colors.hairline, true: t.colors.accent }}
+                    thumbColor={t.colors.surface}
+                    ios_backgroundColor={t.colors.hairline}
+                    accessibilityLabel={tr('settings.browserNotificationsA11y')}
+                  />
+                }
+              />
+            </Group>
+            <Text variant="caption" color={t.colors.textTertiary} style={{ marginTop: 8 }}>
+              {tr('settings.browserNotificationsHelper')}
+            </Text>
+          </>
+        ) : null}
 
         <SectionHeading
           variant="eyebrow"

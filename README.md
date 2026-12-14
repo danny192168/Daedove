@@ -49,6 +49,32 @@ Start the app:
 npx expo start
 ```
 
+### In a desktop browser
+
+The same codebase also runs as a web app. It is not a separate project: Expo
+Web builds these routes with `react-native-web`.
+
+```bash
+npx expo start --web    # http://localhost:8081
+```
+
+What differs on the web:
+
+- **Session storage** is `localStorage` instead of SecureStore
+  (`src/lib/storage.ts`), and Google sign-in is a full-page redirect rather than
+  an in-app browser tab (`src/lib/auth.ts`).
+- **Layout** switches at 1024px wide to a desktop shape: a vertical tab rail and
+  a conversation list beside the thread (`src/lib/layout.ts`, `src/ui/TabRail.tsx`).
+  Below that, the phone layout returns unchanged.
+- **Notifications** are native-only for now; `src/lib/notifications.ts` is a
+  no-op in a browser.
+- **Alerts** use the browser's own dialog, because react-native-web's `Alert` is
+  an empty method (`src/lib/webDialogs.ts`).
+
+Google sign-in needs `http://localhost:8081/auth-callback` in Supabase → Auth →
+URL Configuration → Redirect URLs. A deployed web build needs its own origin
+added there too.
+
 Run checks:
 
 ```bash
@@ -92,6 +118,50 @@ Delivery is database-side and needs no edge function:
 
 The app registers its Expo token into `push_tokens` on launch
 (`src/lib/notifications.ts`) and removes it on sign-out.
+
+## Web push
+
+A browser cannot use Expo's push service. It gets a Web Push subscription
+instead, stored in the same `push_tokens` table with `platform = 'web'`, and the
+payload is encrypted and signed by the `web-push` Edge Function so the VAPID
+private key never leaves the server.
+
+1. Generate a VAPID pair once and keep the private half out of the repository:
+
+   ```bash
+   node scripts/vapid-keys.mjs   # writes ~/.secrets/daedove-vapid.json
+   ```
+
+   Copy the printed public key into `.env.local` as
+   `EXPO_PUBLIC_VAPID_PUBLIC_KEY`.
+
+2. Deploy the sender with the JWT check off — the caller is the database, not a
+   user, and it authenticates with a shared secret:
+
+   ```bash
+   npx supabase functions deploy web-push --no-verify-jwt
+   npx supabase secrets set \
+     VAPID_PUBLIC_KEY=... VAPID_PRIVATE_KEY=... VAPID_SUBJECT=mailto:you@example.com \
+     WEB_PUSH_SECRET=...   # same value as step 4
+   ```
+
+3. Apply `supabase/migrations/0008_web_push.sql`:
+
+   ```bash
+   node scripts/migrate.mjs supabase/migrations/0008_web_push.sql
+   ```
+
+4. Point the trigger at the deployed function:
+
+   ```sql
+   insert into public.push_relay (url, secret)
+   values ('https://<project-ref>.supabase.co/functions/v1/web-push', '<WEB_PUSH_SECRET>');
+   ```
+
+Until step 4 runs the trigger finds no relay row and does nothing, so the
+migration is safe to apply ahead of the function. The toggle lives in Settings →
+Notifications and is visible only in a browser; `public/sw.js` shows the
+notification and opens the conversation when it is clicked.
 
 ## Keeping credentials out of git
 

@@ -12,6 +12,7 @@ import {
   RefreshControl,
   StyleSheet,
   BackHandler,
+  Platform,
 } from 'react-native';
 import Animated, {
   Extrapolation,
@@ -33,7 +34,9 @@ import { Screen } from '@/ui/Screen';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { Text } from '@/ui/Text';
 import { Icon, type IconName } from '@/ui/Icon';
+import { DoveMark } from '@/ui/DoveMark';
 import { familyFor, hasHangul, TABBAR_FLOAT } from '@/design/tokens';
+import { LIST_PANE_WIDTH, THREAD_MAX_WIDTH, useWideLayout } from '@/lib/layout';
 import { Avatar } from '@/ui/Avatar';
 import { IconButton } from '@/ui/IconButton';
 import { Field } from '@/ui/Field';
@@ -212,6 +215,8 @@ const EMPTY_REACTIONS: Record<string, ReactionSummary[]> = {};
 
 export default function Chats() {
   const params = useLocalSearchParams<{ id?: string; name?: string; seed?: string; url?: string; t?: string }>();
+  const t = useTheme();
+  const wide = useWideLayout();
   const dismissedKey = useChatThread((s) => s.dismissedKey);
   const dismiss = useChatThread((s) => s.dismiss);
 
@@ -222,6 +227,40 @@ export default function Chats() {
   // same chat — a fresh `t` — work.
   const openKey = chatThreadKey(params);
   const threadId = params.id && openKey !== dismissedKey ? params.id : null;
+
+  // Desktop keeps the list on screen and puts the thread beside it, so
+  // switching conversations is a click rather than a navigation.
+  if (wide) {
+    return (
+      <View style={{ flex: 1, flexDirection: 'row' }}>
+        <View
+          style={{
+            width: LIST_PANE_WIDTH,
+            borderRightWidth: StyleSheet.hairlineWidth,
+            borderRightColor: t.colors.hairline,
+          }}
+        >
+          <ChatsList pane wide activeId={threadId} />
+        </View>
+        <View style={{ flex: 1, alignItems: 'center', backgroundColor: t.colors.bg }}>
+          {threadId && openKey ? (
+            <View style={{ flex: 1, width: '100%', maxWidth: THREAD_MAX_WIDTH }}>
+              <ChatView
+                key={threadId}
+                convId={threadId}
+                initialName={params.name}
+                initialSeed={params.seed}
+                initialUrl={params.url}
+                onClose={() => dismiss(openKey)}
+              />
+            </View>
+          ) : (
+            <ThreadEmpty />
+          )}
+        </View>
+      </View>
+    );
+  }
 
   if (params.id && openKey && threadId) {
     return (
@@ -238,8 +277,49 @@ export default function Chats() {
   return <ChatsList />;
 }
 
+/**
+ * The right pane before anything is chosen: the app's own mark on paper, one
+ * line of instruction, nothing else. It exists so the second column never
+ * looks like a broken screen on desktop.
+ */
+function ThreadEmpty() {
+  const t = useTheme();
+  const { t: tr } = useLanguage();
+  return (
+    <View
+      style={{
+        flex: 1,
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 16,
+        backgroundColor: t.colors.bg,
+      }}
+    >
+      <DoveMark size={30} />
+      <Text
+        variant="micro"
+        color={t.colors.textTertiary}
+        style={{ letterSpacing: 1.6, textTransform: 'uppercase', textAlign: 'center' }}
+      >
+        {tr('chats.selectConversation')}
+      </Text>
+    </View>
+  );
+}
+
 // ---------- Chats List ----------
-function ChatsList() {
+function ChatsList({
+  pane = false,
+  wide = false,
+  activeId = null,
+}: {
+  /** Rendered in the desktop list column instead of owning the screen. */
+  pane?: boolean;
+  /** Desktop: selecting a row replaces the open thread instead of pushing. */
+  wide?: boolean;
+  /** Conversation currently open in the thread pane, if any. */
+  activeId?: string | null;
+}) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const { t: tr, language } = useLanguage();
@@ -340,7 +420,7 @@ function ChatsList() {
       <FlatList
         data={filtered}
         keyExtractor={(c) => c.id}
-        contentContainerStyle={{ paddingBottom: 24 + TABBAR_FLOAT + insets.bottom }}
+        contentContainerStyle={{ paddingBottom: pane ? 16 : 24 + TABBAR_FLOAT + insets.bottom }}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -388,6 +468,7 @@ function ChatsList() {
           const peerOnline = c.kind === 'direct' && !!c.other?.id && online.has(c.other.id);
           const youPrefix = c.last_sender_id && me && c.last_sender_id === me ? `${tr('chats.you')}: ` : '';
           const unread = c.unread > 0;
+          const selected = wide && c.id === activeId;
           return (
             <ListRow
               avatar={
@@ -397,13 +478,14 @@ function ChatsList() {
                   name={name}
                   size={52}
                   presence={peerOnline ? 'online' : null}
-                  ringColor={t.colors.bg}
+                  ringColor={selected ? t.colors.surfaceSunk : t.colors.bg}
                 />
               }
               title={name}
               meta={formatListTime(c.last_message_at, language)}
               preview={`${youPrefix}${c.last_preview ?? tr('chats.noMessagesYet')}`}
               emphasized={unread}
+              selected={selected}
               rule={false}
               trailing={unread ? <UnreadPill count={c.unread} /> : null}
               accessibilityLabel={
@@ -412,12 +494,14 @@ function ChatsList() {
                   peerOnline ? tr('presence.online') : null,
                 ].filter(Boolean).join(', ')
               }
-              onPress={() =>
-                router.push({
-                  pathname: '/(app)/chats',
-                  params: { id: c.id, name, seed, url: url ?? '', t: chatOpenToken() },
-                })
-              }
+              onPress={() => {
+                // Desktop swaps the thread pane in place; a push would grow the
+                // history and make the back gesture close a conversation the
+                // user simply clicked past.
+                const next = { id: c.id, name, seed, url: url ?? '', t: chatOpenToken() };
+                if (wide) router.setParams(next);
+                else router.push({ pathname: '/(app)/chats', params: next });
+              }}
             />
           );
         }}
@@ -1372,6 +1456,23 @@ function ChatView({
     );
   }
 
+  // Desktop: Escape backs out of whatever is on top — an open sheet, the search
+  // panel, then the thread itself. A phone has the hardware back button instead,
+  // which is why this listener only exists in a browser.
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    function onKey(e: KeyboardEvent) {
+      if (e.key !== 'Escape') return;
+      if (actionsFor) return setActionsFor(null);
+      if (attachOpen) return setAttachOpen(false);
+      if (gifsOpen) return setGifsOpen(false);
+      if (searchOpen) return setSearchOpen(false);
+      onClose();
+    }
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [onClose, actionsFor, attachOpen, gifsOpen, searchOpen]);
+
   const canSend = !!text.trim() && !isSending && !uploading;
 
   return (
@@ -1767,6 +1868,16 @@ function ChatView({
                 placeholderTextColor={t.colors.textTertiary}
                 multiline
                 maxFontSizeMultiplier={1.3}
+                onKeyPress={(e) => {
+                  // Desktop composer: Enter sends, Shift+Enter breaks the line,
+                  // the contract every other chat app on the web uses. Mobile
+                  // keyboards keep their own newline behaviour.
+                  if (Platform.OS !== 'web') return;
+                  const key = e.nativeEvent as unknown as { key?: string; shiftKey?: boolean };
+                  if (key.key !== 'Enter' || key.shiftKey) return;
+                  (e as unknown as { preventDefault?: () => void }).preventDefault?.();
+                  void handleSend();
+                }}
                 style={{
                   flex: 1,
                   minHeight: 44,

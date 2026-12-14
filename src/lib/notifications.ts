@@ -29,26 +29,31 @@ export function setActiveConversationId(id: string | null) {
   activeConversationId = id;
 }
 
-Notifications.setNotificationHandler({
-  handleNotification: async (notification) => {
-    const convId = notification.request.content.data?.conversationId;
-    // Someone already looking at the thread does not need a banner about it.
-    if (activeConversationId && convId === activeConversationId) {
+// Web has no Expo push token and no native notification handler; the web app
+// uses a service worker registered by `webPush.ts` instead. Everything here is
+// therefore native-only and must not be called in a browser.
+if (Platform.OS !== 'web') {
+  Notifications.setNotificationHandler({
+    handleNotification: async (notification) => {
+      const convId = notification.request.content.data?.conversationId;
+      // Someone already looking at the thread does not need a banner about it.
+      if (activeConversationId && convId === activeConversationId) {
+        return {
+          shouldShowBanner: false,
+          shouldShowList: false,
+          shouldPlaySound: false,
+          shouldSetBadge: false,
+        };
+      }
       return {
-        shouldShowBanner: false,
-        shouldShowList: false,
-        shouldPlaySound: false,
+        shouldShowBanner: true,
+        shouldShowList: true,
+        shouldPlaySound: true,
         shouldSetBadge: false,
       };
-    }
-    return {
-      shouldShowBanner: true,
-      shouldShowList: true,
-      shouldPlaySound: true,
-      shouldSetBadge: false,
-    };
-  },
-});
+    },
+  });
+}
 
 let registration: Promise<boolean> | null = null;
 
@@ -69,6 +74,9 @@ async function ensureAndroidChannel() {
  * first permission grant and skips silently on simulators/no permission.
  */
 export function registerPushToken(): Promise<boolean> {
+  // A browser has no Expo push token to register; `webPush.ts` subscribes to
+  // Web Push separately.
+  if (Platform.OS === 'web') return Promise.resolve(false);
   if (registration) return registration;
 
   registration = (async () => {
@@ -123,6 +131,13 @@ export function registerPushToken(): Promise<boolean> {
 
 /** Drop the current device token on sign-out so the account stops buzzing. */
 export async function unregisterPushToken(): Promise<void> {
+  if (Platform.OS === 'web') {
+    // A browser keeps its subscription in the same table, so it has to be
+    // removed the same way — otherwise the next account inherits the buzz.
+    const { disableWebPush } = await import('./webPush');
+    await disableWebPush();
+    return;
+  }
   try {
     const projectId =
       Constants.expoConfig?.extra?.eas?.projectId ?? Constants.easConfig?.projectId;
@@ -149,6 +164,10 @@ function openConversation(convId: string) {
  * and open the conversation they point at. Call once in the root layout.
  */
 export function observeNotificationResponses(): () => void {
+  // Web Push clicks are handled by the service worker (`public/sw.js`), which
+  // navigates the tab to the conversation URL itself.
+  if (Platform.OS === 'web') return () => {};
+
   function redirect(notification: Notifications.Notification) {
     const data = notification.request.content.data ?? {};
     const convId = typeof data.conversationId === 'string' ? data.conversationId : null;

@@ -231,15 +231,64 @@ export function subscribeToMessages(convId: string, handlers: MessageSubscriptio
   return () => { supabase.removeChannel(channel); };
 }
 
-export function subscribeToConversations(onUpdate: () => void) {
+export type ConversationEvent =
+  /** A message was inserted; the list can update that row without a refetch. */
+  | { type: 'message'; message: Message }
+  /** Something the client cannot compute locally (unsend, read markers). */
+  | { type: 'change' };
+
+export function subscribeToConversations(onEvent: (event: ConversationEvent) => void) {
   const channel = supabase
     .channel(uniqueTopic('conv-list'))
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, () => onUpdate())
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'conversations' }, () => onUpdate())
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, (payload) => {
+      // A new message carries everything the list needs — preview, sender,
+      // time — so the row updates the instant it lands instead of waiting for
+      // the (much heavier) conversation refetch. Edits and unsends do not, so
+      // they fall back to the refetch.
+      if (payload.eventType === 'INSERT') {
+        onEvent({ type: 'message', message: payload.new as Message });
+      } else {
+        onEvent({ type: 'change' });
+      }
+    })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'conversations' }, () => {
+      onEvent({ type: 'change' });
+    })
     // Keeps the unread badge honest after markRead moves last_read_seq.
-    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'conversation_members' }, () => onUpdate())
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'conversation_members' }, () => {
+      onEvent({ type: 'change' });
+    })
     .subscribe();
   return () => { supabase.removeChannel(channel); };
+}
+
+/**
+ * Move a conversation to the top of a cached list and refresh its preview from
+ * a message that just arrived.
+ *
+ * This is the whole point of the message event: the row is patched in place, so
+ * the list never sits on a stale preview while the N+1 `listConversations` query
+ * runs. A conversation that is not in the cache is left alone — the refetch will
+ * discover it (a brand-new thread).
+ */
+export function applyMessageToList(
+  list: Conversation[] | undefined,
+  message: Message,
+  opts: { preview: string; unread: boolean }
+): Conversation[] | undefined {
+  if (!list?.length) return list;
+  const current = list.find((c) => c.id === message.conversation_id);
+  if (!current) return list;
+
+  const next: Conversation = {
+    ...current,
+    last_preview: opts.preview,
+    last_message_at: message.created_at ?? current.last_message_at,
+    last_sender_id: message.sender_id,
+    last_seq: message.seq > 0 ? message.seq : current.last_seq,
+    unread: opts.unread ? current.unread + 1 : current.unread,
+  };
+  return [next, ...list.filter((c) => c.id !== current.id)];
 }
 
 // --- Read receipts (direct chats only) -------------------------------------

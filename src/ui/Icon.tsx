@@ -6,6 +6,7 @@ import ArrowDown from 'lucide-react-native/icons/arrow-down';
 import ArrowLeft from 'lucide-react-native/icons/arrow-left';
 import ArrowUp from 'lucide-react-native/icons/arrow-up';
 import AtSign from 'lucide-react-native/icons/at-sign';
+import Bell from 'lucide-react-native/icons/bell';
 import Camera from 'lucide-react-native/icons/camera';
 import Check from 'lucide-react-native/icons/check';
 import CheckCheck from 'lucide-react-native/icons/check-check';
@@ -107,6 +108,7 @@ const ICONS = {
   ticks: CheckCheck,
   dice: Dices,
   eye: Eye,
+  bell: Bell,
   arrowUp: ArrowUp,
   arrowDown: ArrowDown,
   arrowLeft: ArrowLeft,
