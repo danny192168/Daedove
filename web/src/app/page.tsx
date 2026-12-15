@@ -276,8 +276,12 @@ function Hero({ t }: { t: typeof copy.en.hero }) {
             {t.sub}
           </p>
           <div className="enter enter-2 mt-10 flex flex-wrap items-center gap-x-7 gap-y-4">
-            <Link href="/download" className="btn btn-primary">
-              {t.cta}
+            <Link
+              href="/download"
+              className="btn btn-primary"
+              aria-label={t.cta}
+              style={{ padding: "0.9rem 1rem" }}
+            >
               <Icon name="download" size={17} />
             </Link>
             <a
@@ -296,7 +300,7 @@ function Hero({ t }: { t: typeof copy.en.hero }) {
 
         <div className="hero-art enter enter-2">
           <Phone
-            width={320}
+            width="min(360px, 92vw)"
             label="Daedove chats screen: six conversations, four unread messages from Minji and Theo."
           >
             <ScreenSlot kind="chats">
@@ -406,7 +410,7 @@ function AppSheet({ t }: { t: typeof copy.en.app }) {
                   <span>{String(i + 1).padStart(2, "0")}</span>
                   <b>{item.tag}</b>
                 </div>
-                <Phone width={300} label={screen.label} tone={screen.kind === "thread" ? "dark" : "light"}>
+                <Phone width="min(260px, 90vw)" label={screen.label} tone={screen.kind === "thread" ? "dark" : "light"}>
                   <ScreenSlot kind={screen.kind}>{screen.render}</ScreenSlot>
                 </Phone>
                 <p className="sheet-cap">
@@ -434,8 +438,12 @@ function Download({ t }: { t: typeof copy.en.download }) {
               <p className="fine mt-8 max-w-[52ch]">{t.note}</p>
             </div>
             <div className="flex flex-col items-start gap-4 lg:items-end">
-              <Link href="/download" className="btn btn-primary">
-                {t.cta}
+              <Link
+                href="/download"
+                className="btn btn-primary"
+                aria-label={t.cta}
+                style={{ padding: "0.9rem 1rem" }}
+              >
                 <Icon name="download" size={17} />
               </Link>
               <Link href="/download" className="text-link text-[13px]">
