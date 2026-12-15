@@ -177,6 +177,53 @@ migration is safe to apply ahead of the function. The toggle lives in Settings �
 Notifications and is visible only in a browser; `public/sw.js` shows the
 notification and opens the conversation when it is clicked.
 
+## Hosting the web app
+
+The app is an Expo Router **single-page app** (`web.output: "single"`), built to
+`dist/` and hosted on Vercel at <https://web.daedove.citcs.site>. `vercel.json`
+at the repository root supplies everything the project needs:
+
+- `npm run build:web` (`expo export --platform web`) → `dist/`
+- a rewrite of every unmatched path to `/`, so refreshing `/chats` or
+  `/people` loads the app instead of a 404
+- immutable caching for the hashed bundles under `/_expo/static/` and
+  `/assets/`, no-cache for `sw.js`, and `noindex` for the whole site
+- `public/index.html` is the HTML template (Expo reads it when present); it
+  links the manifest and the Apple tags that make the app installable
+
+The marketing site lives in `web/` and is a separate Vercel project. Its Root
+Directory must stay `web/`; this root configuration would otherwise take over
+that build.
+
+One-time setup:
+
+1. Create a Vercel project from this repository with Root Directory `./` and
+   the framework preset "Other" (`vercel.json` overrides build and output).
+2. Add these environment variables for Production and Preview. They are
+   inlined at build time, so changing one needs a redeploy, and `.env.local`
+   is never uploaded:
+
+   ```text
+   EXPO_PUBLIC_SUPABASE_URL
+   EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+   EXPO_PUBLIC_CLOUDINARY_CLOUD_NAME
+   EXPO_PUBLIC_VAPID_PUBLIC_KEY
+   ```
+
+3. Add the domain `web.daedove.citcs.site`. `daedove.citcs.site` is a
+   Vercel-managed DNS zone, so the subdomain record is created there.
+4. In Supabase → Authentication → URL Configuration add
+   `https://web.daedove.citcs.site/**` and keep `http://localhost:8081/**` and
+   `daedove://auth-callback`. Google sign-in needs nothing else — Supabase's
+   own callback stays the OAuth redirect.
+5. For browser notifications, follow [Web push](#web-push) above and subscribe
+   again on the deployed origin. Push subscriptions are scoped to an origin, so
+   the ones created on `localhost:8081` do not carry over.
+
+Preview deployments on `*.vercel.app` cannot finish Google sign-in unless those
+origins are allow-listed too, so test on the real domain. A deployed app is a
+client-rendered SPA and is deliberately not indexable.
+
 ## Keeping credentials out of git
 
 The repository is public, so a password in a tracked file is public the moment

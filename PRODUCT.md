@@ -8,7 +8,7 @@ adaptive
 
 ## Stack
 
-Expo SDK 58 / React Native 0.88 (mobile, Android-first); Next.js 16 (web landing page at daedove.citcs.site, Vercel); Supabase (auth, realtime, storage, Edge Functions); TypeScript.
+Expo SDK 58 / React Native 0.88 (mobile, Android-first); Next.js 16 (web landing page at daedove.citcs.site, Vercel); Expo web client (web.daedove.citcs.site, Vercel); Supabase (auth, realtime, storage, Edge Functions); TypeScript.
 
 ## Users
 

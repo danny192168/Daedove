@@ -61,7 +61,13 @@
     },
     "web": {
       "bundler": "metro",
-      "favicon": "./assets/favicon.png"
+      "output": "single",
+      "favicon": "./assets/favicon.png",
+      "name": "Daedove",
+      "shortName": "Daedove",
+      "description": "A calm, private messenger for close circles.",
+      "themeColor": "#F4F0E6",
+      "lang": "en"
     },
     "extra": {
       "router": {
