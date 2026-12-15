@@ -280,7 +280,14 @@ function Hero({ t }: { t: typeof copy.en.hero }) {
               {t.cta}
               <Icon name="download" size={17} />
             </Link>
-            <a href="#app" className="text-link">{t.link}</a>
+            <a
+              href="https://web.daedove.citcs.site"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-link"
+            >
+              {t.link}
+            </a>
           </div>
           <p className="fine enter enter-3 mt-7">
             {t.meta}
