@@ -26,11 +26,15 @@ if (!DB_PASS && !DATABASE_URL) {
   process.exit(1);
 }
 
-const pooler = (host) =>
-  `postgres://postgres.${ref}:${encodeURIComponent(DB_PASS)}@${host}:5432/postgres`;
+const pooler = (host, port = 5432) =>
+  `postgres://postgres.${ref}:${encodeURIComponent(DB_PASS)}@${host}:${port}/postgres`;
 
+// The transaction pooler (6543) is tried first: some networks silently drop
+// traffic on the session port (5432) while 6543 gets through.
 const candidates = [
   DATABASE_URL,
+  DB_PASS ? pooler(`aws-1-${region}.pooler.supabase.com`, 6543) : null,
+  DB_PASS ? pooler(`aws-0-${region}.pooler.supabase.com`, 6543) : null,
   DB_PASS ? pooler(`aws-1-${region}.pooler.supabase.com`) : null,
   DB_PASS ? pooler(`aws-0-${region}.pooler.supabase.com`) : null,
   DB_PASS ? `postgres://postgres:${encodeURIComponent(DB_PASS)}@db.${ref}.supabase.co:5432/postgres` : null,

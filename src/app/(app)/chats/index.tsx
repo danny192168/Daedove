@@ -51,7 +51,7 @@ import { useTheme } from '@/design/theme';
 import { useLanguage, type Language } from '@/i18n/language';
 import { supabase } from '@/lib/supabase';
 import {
-  listConversations, subscribeToConversations,
+  listConversations, subscribeToConversations, applyMessageToList,
   listMessages, sendMessage, markRead, subscribeToMessages,
   searchMessages, listReactions, toggleReaction, subscribeToReactions,
   subscribeToTyping, getOtherMemberSeq, subscribeToReceipts, deleteMessage, getMessage,
@@ -240,7 +240,7 @@ export default function Chats() {
             borderRightColor: t.colors.hairline,
           }}
         >
-          <ChatsList pane wide activeId={threadId} />
+          <ChatsList pane wide activeId={threadId} openId={threadId} />
         </View>
         <View style={{ flex: 1, alignItems: 'center', backgroundColor: t.colors.bg }}>
           {threadId && openKey ? (
@@ -274,7 +274,7 @@ export default function Chats() {
       />
     );
   }
-  return <ChatsList />;
+  return <ChatsList openId={threadId} />;
 }
 
 /**
@@ -308,10 +308,24 @@ function ThreadEmpty() {
 }
 
 // ---------- Chats List ----------
+
+/**
+ * The one line a conversation row shows for a message. Shared by the list's
+ * live patcher and the thread's own reply header so both always agree.
+ */
+function messagePreview(m: Message, tr: (key: string) => string): string {
+  if (m.body?.trim()) return m.body.trim();
+  if (m.kind === 'image') return tr('chats.photo');
+  if (m.kind === 'video') return tr('chats.video');
+  if (m.kind === 'gif') return m.metadata?.title ?? tr('chats.gif');
+  return tr('chats.message');
+}
+
 function ChatsList({
   pane = false,
   wide = false,
   activeId = null,
+  openId = null,
 }: {
   /** Rendered in the desktop list column instead of owning the screen. */
   pane?: boolean;
@@ -319,6 +333,8 @@ function ChatsList({
   wide?: boolean;
   /** Conversation currently open in the thread pane, if any. */
   activeId?: string | null;
+  /** Conversation whose thread is on screen right now (either layout). */
+  openId?: string | null;
 }) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
@@ -368,12 +384,32 @@ function ChatsList({
 
   useEffect(() => {
     if (!me) return;
-    const unsub = subscribeToConversations(() => {
+    const unsub = subscribeToConversations((event) => {
+      // A new message patches the row in place — preview, sender, time and
+      // ordering all come from the row itself, so the list is correct the
+      // instant it lands instead of after a round-trip. Everything else
+      // (unsend, read markers, new members) still needs a refetch.
+      if (event.type === 'message') {
+        const m = event.message;
+        const cached = queryClient.getQueryData<Conversation[]>(['conversations', me]);
+        // A brand-new thread cannot be patched into a list that has never seen
+        // it, so it falls through to the refetch that discovers it.
+        if (cached?.some((c) => c.id === m.conversation_id)) {
+          queryClient.setQueryData<Conversation[]>(['conversations', me], (prev) =>
+            applyMessageToList(prev, m, {
+              preview: messagePreview(m, tr),
+              // A message in the thread the user is looking at is already read.
+              unread: m.sender_id !== me && m.conversation_id !== openId,
+            })
+          );
+          return;
+        }
+      }
       // Cached rows stay on screen while the refetch swaps in fresh data.
       void queryClient.invalidateQueries({ queryKey: ['conversations', me] });
     });
     return () => unsub();
-  }, [me, queryClient]);
+  }, [me, queryClient, openId, tr]);
 
   const refresh = useCallback(async () => {
     setRefreshing(true);
@@ -781,18 +817,29 @@ function ChatView({
     })();
   }, [convId]);
 
-  // Read receipts: track the other member's read/delivered seq so my own
-  // messages can show sent → delivered → read. Direct chats only.
+  // Read receipts: track the other member's read seq so my own messages can
+  // show sent → read. Direct chats only.
   useEffect(() => {
     if (!me || convKind !== 'direct' || !otherId) return;
     let cancelled = false;
+    // Markers only ever move forward. A late or out-of-order payload must never
+    // take a checkmark away from a message the peer has already read.
+    const merge = (next: MemberSeq) =>
+      setOtherSeq((prev) =>
+        prev && prev.read >= next.read && prev.delivered >= next.delivered
+          ? prev
+          : {
+              read: Math.max(prev?.read ?? 0, next.read),
+              delivered: Math.max(prev?.delivered ?? 0, next.delivered),
+            }
+      );
     getOtherMemberSeq(convId, me)
       .then((s) => {
-        if (!cancelled && s) setOtherSeq(s);
+        if (!cancelled && s) merge(s);
       })
       .catch(() => {});
     const unsub = subscribeToReceipts(convId, ({ userId, read, delivered }) => {
-      if (userId === otherId) setOtherSeq({ read, delivered });
+      if (userId === otherId) merge({ read, delivered });
     });
     return () => {
       cancelled = true;
@@ -1062,11 +1109,7 @@ function ChatView({
   }
 
   function previewFor(m: Message): string {
-    if (m.body?.trim()) return m.body.trim();
-    if (m.kind === 'image') return tr('chats.photo');
-    if (m.kind === 'video') return tr('chats.video');
-    if (m.kind === 'gif') return m.metadata?.title ?? tr('chats.gif');
-    return tr('chats.message');
+    return messagePreview(m, tr);
   }
 
   function senderLabel(m: Message): string {
@@ -1080,11 +1123,23 @@ function ChatView({
     queryClient.setQueryData<Record<string, ReactionSummary[]>>(['reactions', convId], (prev) => {
       const current = prev ?? {};
       const byEmoji = new Map((current[m.id] ?? []).map((r) => [r.emoji, { ...r }]));
-      const entry = byEmoji.get(emoji) ?? { emoji, count: 0, mine: false };
-      entry.count = Math.max(0, entry.count + (hadMine ? -1 : 1));
-      entry.mine = !hadMine;
-      if (entry.count === 0) byEmoji.delete(emoji);
-      else byEmoji.set(emoji, entry);
+
+      // One reaction per person: choosing a new emoji takes the old one back
+      // before the new one is counted, so the counts never briefly show two.
+      for (const [key, entry] of byEmoji) {
+        if (!entry.mine) continue;
+        entry.count = Math.max(0, entry.count - 1);
+        entry.mine = false;
+        if (entry.count === 0) byEmoji.delete(key);
+      }
+
+      if (!hadMine) {
+        const entry = byEmoji.get(emoji) ?? { emoji, count: 0, mine: false };
+        entry.count += 1;
+        entry.mine = true;
+        byEmoji.set(emoji, entry);
+      }
+
       return { ...current, [m.id]: Array.from(byEmoji.values()) };
     });
     try {
@@ -1217,22 +1272,20 @@ function ChatView({
     setTimeout(() => setHighlightId(null), 2000);
   }
 
-  // Read receipts (direct chats only): compare my seq against the peer's
-  // markers. Single tick = sent, double = delivered, double + accent = read.
-  const receiptFor = (m: Message): 'read' | 'delivered' | 'sent' => {
-    if (otherSeq) {
-      if (m.seq <= otherSeq.read) return 'read';
-      if (m.seq <= otherSeq.delivered) return 'delivered';
-    }
+  // Read receipts (direct chats only): one tick once the server has the
+  // message, two once the other person has actually read it. A message still
+  // waiting to be sent shows no tick at all, so the row never walks
+  // two → one → two while it settles.
+  const receiptFor = (m: Message): 'pending' | 'sent' | 'read' => {
+    if (!m.seq || m.seq <= 0) return 'pending';
+    if (otherSeq && m.seq <= otherSeq.read) return 'read';
     return 'sent';
   };
   const showTicks = convKind === 'direct';
   const renderTicks = (m: Message, mode: 'bubble' | 'plain') => {
     const state = receiptFor(m);
-    const label =
-      state === 'read' ? tr('chats.receiptRead')
-      : state === 'delivered' ? tr('chats.receiptDelivered')
-      : tr('chats.receiptSent');
+    if (state === 'pending') return null;
+    const label = state === 'read' ? tr('chats.receiptRead') : tr('chats.receiptSent');
     if (mode === 'bubble') {
       return (
         <View accessibilityLabel={label} style={{ opacity: state === 'sent' ? 0.78 : 1 }}>
@@ -1855,9 +1908,11 @@ function ChatView({
                 borderRadius: 22,
                 backgroundColor: t.colors.surfaceSunk,
                 flexDirection: 'row',
-                alignItems: 'flex-end',
+                alignItems: 'center',
                 paddingLeft: 16,
                 paddingRight: 8,
+                paddingTop: 11,
+                paddingBottom: 11,
               }}
             >
               <TextInput
@@ -1880,11 +1935,15 @@ function ChatView({
                 }}
                 style={{
                   flex: 1,
-                  minHeight: 44,
-                  maxHeight: 120,
-                  paddingTop: 11,
-                  paddingBottom: 11,
+                  // The pill owns the vertical padding, so the field is exactly
+                  // one line tall when empty and grows only as text wraps.
+                  minHeight: 22,
+                  maxHeight: 110,
+                  paddingTop: 0,
+                  paddingBottom: 0,
                   paddingRight: 6,
+                  textAlignVertical: 'center',
+                  includeFontPadding: false,
                   color: t.colors.text,
                   fontSize: 15,
                   lineHeight: 22,

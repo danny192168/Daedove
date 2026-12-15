@@ -2,7 +2,8 @@ import * as Notifications from 'expo-notifications';
 import { AndroidImportance } from 'expo-notifications';
 import * as Device from 'expo-device';
 import Constants from 'expo-constants';
-import { Platform } from 'react-native';
+import { Platform, AppState } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
 
 import { supabase } from './supabase';
@@ -36,8 +37,10 @@ if (Platform.OS !== 'web') {
   Notifications.setNotificationHandler({
     handleNotification: async (notification) => {
       const convId = notification.request.content.data?.conversationId;
-      // Someone already looking at the thread does not need a banner about it.
-      if (activeConversationId && convId === activeConversationId) {
+      // An open app says everything a banner would: the thread is already on
+      // screen, or the chat list has already moved the row to the top. Buzzing
+      // on top of that is noise, so a foregrounded app stays quiet.
+      if (AppState.currentState === 'active' || (activeConversationId && convId === activeConversationId)) {
         return {
           shouldShowBanner: false,
           shouldShowList: false,
@@ -57,15 +60,44 @@ if (Platform.OS !== 'web') {
 
 let registration: Promise<boolean> | null = null;
 
+const CHANNEL_VERSION = '2';
+const CHANNEL_VERSION_KEY = 'daedove.notification-channel';
+
+/**
+ * Android decides a notification's sound from its channel, and a channel's
+ * configuration is frozen the moment it is created — `setNotificationChannelAsync`
+ * only ever updates an existing channel's name and description. The `messages`
+ * channel was created without a sound, so every push since has been silent no
+ * matter what the payload asked for.
+ *
+ * The only way to give an existing channel a sound is to delete it and build it
+ * again. That happens once, gated by a stored version: recreating it on every
+ * launch would override whatever the user chose in system settings, and a new
+ * channel id would silently drop pushes on builds that do not know it yet.
+ */
 async function ensureAndroidChannel() {
   if (Platform.OS !== 'android') return;
-  await Notifications.setNotificationChannelAsync(MESSAGES_CHANNEL, {
+
+  const config: Notifications.NotificationChannelInput = {
     name: 'Messages',
-    description: 'New messages from your conversations',
+    description: 'New messages and connection requests',
     importance: AndroidImportance.HIGH,
     lightColor: '#C63624',
+    sound: 'default',
+    enableVibrate: true,
     vibrationPattern: [0, 250, 250, 250],
-  });
+  };
+
+  const applied = await AsyncStorage.getItem(CHANNEL_VERSION_KEY).catch(() => null);
+  if (applied !== CHANNEL_VERSION) {
+    await Notifications.deleteNotificationChannelAsync(MESSAGES_CHANNEL).catch(() => {});
+  }
+
+  await Notifications.setNotificationChannelAsync(MESSAGES_CHANNEL, config);
+
+  if (applied !== CHANNEL_VERSION) {
+    await AsyncStorage.setItem(CHANNEL_VERSION_KEY, CHANNEL_VERSION).catch(() => {});
+  }
 }
 
 /**
@@ -171,7 +203,12 @@ export function observeNotificationResponses(): () => void {
   function redirect(notification: Notifications.Notification) {
     const data = notification.request.content.data ?? {};
     const convId = typeof data.conversationId === 'string' ? data.conversationId : null;
+    const route = typeof data.route === 'string' ? data.route : null;
     if (convId) openConversation(convId);
+    // Connection requests and acceptances carry `/people` instead of a chat id.
+    // Typed routes cannot enumerate paths that arrive in a payload, hence the
+    // cast.
+    else if (route) router.push(route as never);
     Notifications.clearLastNotificationResponse();
   }
 

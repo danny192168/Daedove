@@ -8,6 +8,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { ThemeProvider, useTheme } from '@/design/theme';
 import { LanguageProvider } from '@/i18n/language';
 import { observeNotificationResponses } from '@/lib/notifications';
+import { installWebFocusRing } from '@/lib/webFocus';
 // Teaches the browser build what `Alert.alert` means; must load before any
 // screen can raise one.
 import '@/lib/webDialogs';
@@ -28,6 +29,9 @@ function AppNavigator() {
   // Taps on a push notification open the conversation they carry — including
   // the tap that cold-started the app.
   useEffect(() => observeNotificationResponses(), []);
+  // Replaces the browser's blue focus ring with the app's own accent, and only
+  // for keyboard focus. No-op on native.
+  useEffect(() => installWebFocusRing(t.colors.accentStrong), [t.colors.accentStrong]);
   const navTheme = useMemo(() => {
     const base = t.mode === 'dark' ? DarkTheme : DefaultTheme;
     return {

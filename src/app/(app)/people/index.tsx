@@ -110,6 +110,23 @@ export default function People() {
     })();
   }, [loadContacts]);
 
+  // Requests and acceptances land live: the screen listens to the `contacts`
+  // table, so a request that arrives while the app is open shows up in the
+  // incoming list the moment it is sent, and a request the other person
+  // accepts moves into Friends without anyone pulling to refresh.
+  useEffect(() => {
+    if (!me) return;
+    const channel = supabase
+      .channel(`people:${me}`)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'contacts' },
+        () => { void loadContacts(); }
+      )
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [me, loadContacts]);
+
   // Debounced search
   useEffect(() => {
     if (!me) return;

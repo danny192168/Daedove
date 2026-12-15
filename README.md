@@ -96,6 +96,20 @@ The password is in Supabase → Project Settings → Database. Put it in
 `.env.local` once (`DB_PASS=...`) and the scripts find it; `DATABASE_URL`
 works too if you have a full connection string.
 
+`0009`–`0012` are behaviour, not setup, and the app already expects them:
+
+- `0009_reaction_unique.sql` — one reaction per person per message (key on
+  `(message_id, user_id)`, after collapsing any duplicates).
+- `0010_contact_notifications.sql` — pushes for a received connection request
+  and for an accepted one, plus `contacts` on the Realtime publication so the
+  People screen updates without a refresh.
+- `0011_message_push_channel.sql` — sets the sound on message pushes.
+  Superseded by `0012`; kept because it has already been applied.
+- `0012_push_channel_stable.sql` — keeps the channel id `messages`. Android
+  channels are immutable, so the app deletes and rebuilds that channel once
+  (versioned in `notifications.ts`) instead of moving to a new id, which would
+  drop pushes on builds that do not know the new id yet.
+
 ## Push notifications
 
 Delivery is database-side and needs no edge function:

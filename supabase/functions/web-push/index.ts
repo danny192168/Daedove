@@ -27,7 +27,13 @@ Deno.serve(async (req) => {
   let body: {
     secret?: string;
     subscriptions?: string[];
-    notification?: { title?: string; body?: string; conversationId?: string; messageId?: string };
+    notification?: {
+      title?: string;
+      body?: string;
+      conversationId?: string;
+      messageId?: string;
+      route?: string;
+    };
   };
   try {
     body = await req.json();
@@ -48,6 +54,7 @@ Deno.serve(async (req) => {
     body: note.body ?? 'New message',
     conversationId: note.conversationId ?? null,
     messageId: note.messageId ?? null,
+    route: note.route ?? null,
   });
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL');

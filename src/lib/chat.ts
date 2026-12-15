@@ -396,30 +396,53 @@ export async function listReactions(convId: string, messageIds?: string[]): Prom
   );
 }
 
+/**
+ * A reaction is a single answer, not a collection: one emoji per person per
+ * message. Tapping the emoji you already chose removes it; tapping a different
+ * one replaces your previous choice instead of adding a second.
+ *
+ * The unique constraint on (message_id, user_id) in 0009 enforces the same rule
+ * server-side, so two devices cannot end up in a state the UI cannot draw.
+ */
 export async function toggleReaction(messageId: string, emoji: string): Promise<void> {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error('errors.notSignedIn');
-  const { data: existing } = await supabase
+
+  const { data: existing, error: readError } = await supabase
     .from('message_reactions')
-    .select('user_id')
+    .select('emoji')
     .eq('message_id', messageId)
-    .eq('emoji', emoji)
     .eq('user_id', user.id)
     .maybeSingle();
+  if (readError) throw readError;
+
+  // Same emoji again → un-react.
+  if (existing?.emoji === emoji) {
+    const { error } = await supabase
+      .from('message_reactions')
+      .delete()
+      .eq('message_id', messageId)
+      .eq('user_id', user.id);
+    if (error) throw error;
+    return;
+  }
+
+  // A different emoji → take the old choice back, then place the new one. Two
+  // statements instead of an upsert so the swap works whether or not the
+  // (message_id, user_id) constraint from 0009 has been applied yet.
   if (existing) {
     const { error } = await supabase
       .from('message_reactions')
       .delete()
       .eq('message_id', messageId)
-      .eq('emoji', emoji)
       .eq('user_id', user.id);
     if (error) throw error;
-  } else {
-    const { error } = await supabase
-      .from('message_reactions')
-      .insert({ message_id: messageId, user_id: user.id, emoji });
-    if (error) throw error;
   }
+
+  const { error } = await supabase
+    .from('message_reactions')
+    .insert({ message_id: messageId, user_id: user.id, emoji });
+  if (error) throw error;
 }
 
 export function subscribeToReactions(convId: string, onChange: (messageId: string | null) => void) {
