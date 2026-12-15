@@ -2,7 +2,7 @@
 
 import { useId } from "react";
 
-import { BEAK, BODY, EYE, FILL, VIEWBOX, WING, placement } from "../../../brand/dove.mjs";
+import { BEAK, BODY, EYE, FILL, VIEWBOX, WING, placement } from "../lib/dove.mjs";
 
 type DoveProps = {
   size?: number;
