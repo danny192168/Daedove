@@ -284,8 +284,8 @@ function Hero({ t }: { t: typeof copy.en.hero }) {
               href="/download"
               className="btn btn-primary"
               aria-label={t.cta}
-              style={{ padding: "0.9rem 1rem" }}
             >
+              <span className="hidden md:inline">{t.cta}</span>
               <Icon name="download" size={17} />
             </Link>
             <a
