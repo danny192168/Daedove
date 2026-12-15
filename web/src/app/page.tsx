@@ -258,8 +258,8 @@ function Header({ lang, setLang, t }: { lang: "en" | "ko"; setLang: (l: "en" | "
             href="/download"
             className="btn btn-primary btn-small"
             aria-label={t.hero.cta}
-            style={{ padding: "0.62rem 1rem" }}
           >
+            <span className="hidden md:inline">{t.hero.ctaShort}</span>
             <Icon name="download" size={16} />
           </Link>
         </div>
@@ -285,10 +285,9 @@ function Hero({ t }: { t: typeof copy.en.hero }) {
               className="btn btn-primary"
               aria-label={t.cta}
             >
-              <span className="hidden md:inline">{t.cta}</span>
+              {t.cta}
               <Icon name="download" size={17} />
-            </Link>
-            <a
+            </Link>            <a
               href="https://web.daedove.citcs.site"
               target="_blank"
               rel="noopener noreferrer"
