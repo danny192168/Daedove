@@ -304,7 +304,7 @@ function Hero({ t }: { t: typeof copy.en.hero }) {
 
         <div className="hero-art enter enter-2">
           <Phone
-            width="min(360px, 92vw)"
+            width={320}
             label="Daedove chats screen: six conversations, four unread messages from Minji and Theo."
           >
             <ScreenSlot kind="chats">
@@ -414,7 +414,7 @@ function AppSheet({ t }: { t: typeof copy.en.app }) {
                   <span>{String(i + 1).padStart(2, "0")}</span>
                   <b>{item.tag}</b>
                 </div>
-                <Phone width="min(260px, 90vw)" label={screen.label} tone={screen.kind === "thread" ? "dark" : "light"}>
+                <Phone width={300} label={screen.label} tone={screen.kind === "thread" ? "dark" : "light"}>
                   <ScreenSlot kind={screen.kind}>{screen.render}</ScreenSlot>
                 </Phone>
                 <p className="sheet-cap">
