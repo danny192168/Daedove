@@ -1,10 +1,10 @@
-import React, { useEffect, useState } from 'react';
-import { View, ActivityIndicator } from 'react-native';
-import { Redirect } from 'expo-router';
-import { supabase } from '@/lib/supabase';
-import { getMyProfile, isProfileComplete } from '@/lib/profile';
-import { useTheme } from '@/design/theme';
-import { DoveMark } from '@/ui/DoveMark';
+import React, { useEffect, useState } from "react";
+import { View, ActivityIndicator } from "react-native";
+import { Redirect } from "expo-router";
+import { supabase } from "@/lib/supabase";
+import { getMyProfile, isProfileComplete } from "@/lib/profile";
+import { useTheme } from "@/design/theme";
+import { DoveMark } from "@/ui/DoveMark";
 
 export default function Index() {
   const t = useTheme();
@@ -46,8 +46,8 @@ export default function Index() {
       <View
         style={{
           flex: 1,
-          alignItems: 'center',
-          justifyContent: 'center',
+          alignItems: "center",
+          justifyContent: "center",
           backgroundColor: t.colors.bg,
         }}
       >
