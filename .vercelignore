@@ -1,7 +1,6 @@
 # `.vercelignore` trims what the Vercel CLI uploads from this machine. Git
 # deployments only ever see tracked files, so this is insurance for the manual
 # path — never a place to hide something the build imports.
-web/
 dist/
 *.apk
 .expo/
