@@ -31,7 +31,7 @@ const copy = {
       sub: "For the people you actually talk to. One conversation at a time, in English and Korean. No feed, no ads, no algorithm deciding what you see.",
       cta: "Download for Android",
       ctaShort: "Download",
-      link: "See the app",
+      link: "Open web app",
       meta: META_EN,
     },
     features: {
@@ -119,7 +119,7 @@ const copy = {
       sub: "진짜 대화하는 사람들을 위해. 한 번에 한 대화만, 한국어와 영어로. 피드도, 광고도, 무엇을 볼지 정하는 알고리즘도 없습니다.",
       cta: "안드로이드용 다운로드",
       ctaShort: "다운로드",
-      link: "앱 보기",
+      link: "웹에서 열기",
       meta: META_KO,
     },
     features: {
