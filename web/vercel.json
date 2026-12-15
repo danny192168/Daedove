@@ -3,7 +3,7 @@
   "framework": null,
   "buildCommand": "npm --prefix web run build",
   "outputDirectory": "web/.next",
-  "installCommand": "npm --prefix web ci",
+  "installCommand": "npm --prefix web install",
   "headers": [
     {
       "source": "/(.*)",
