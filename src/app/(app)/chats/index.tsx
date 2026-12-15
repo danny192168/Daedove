@@ -777,6 +777,19 @@ function ChatView({
     };
   }, []);
 
+  // Web: a <textarea> neither grows with its content nor starts at one line —
+  // without `rows` the browser defaults to two, which is why the empty composer
+  // looked tall no matter what padding it had. `numberOfLines={1}` on the field
+  // sets the starting row; this keeps the height tracking the text after that,
+  // capped at the same 110px the native field uses.
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const el = inputRef.current as unknown as HTMLTextAreaElement | null;
+    if (!el || typeof el.style === 'undefined') return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.min(el.scrollHeight, 110)}px`;
+  }, [text]);
+
   useEffect(() => {
     (async () => {
       const { data: { user } } = await supabase.auth.getUser();
@@ -1922,14 +1935,37 @@ function ChatView({
                 placeholder={tr('chats.messagePlaceholder')}
                 placeholderTextColor={t.colors.textTertiary}
                 multiline
+                // One row to start with on every platform. On the web this is
+                // the equivalent of `rows="1"`; without it a textarea begins
+                // two lines tall.
+                numberOfLines={1}
                 maxFontSizeMultiplier={1.3}
                 onKeyPress={(e) => {
-                  // Desktop composer: Enter sends, Shift+Enter breaks the line,
-                  // the contract every other chat app on the web uses. Mobile
-                  // keyboards keep their own newline behaviour.
+                  // Desktop composer: Enter sends. Shift+Enter breaks the line
+                  // (the browser does that itself) and Option/Alt+Enter breaks
+                  // it too, for the people who reach for the macOS habit — the
+                  // browser does nothing for that one, so it is inserted here.
                   if (Platform.OS !== 'web') return;
-                  const key = e.nativeEvent as unknown as { key?: string; shiftKey?: boolean };
-                  if (key.key !== 'Enter' || key.shiftKey) return;
+                  const key = e.nativeEvent as unknown as { key?: string; shiftKey?: boolean; altKey?: boolean };
+                  if (key.key !== 'Enter') return;
+                  if (key.shiftKey) return;
+                  if (key.altKey) {
+                    (e as unknown as { preventDefault?: () => void }).preventDefault?.();
+                    // Prefer the browser's own editing command: it inserts at the
+                    // caret and fires a real change, so the controlled field and
+                    // its undo history both stay intact.
+                    const inserted = document.execCommand?.('insertLineBreak') ?? false;
+                    if (!inserted) {
+                      const el = inputRef.current as unknown as HTMLTextAreaElement | null;
+                      if (el && typeof el.selectionStart === 'number') {
+                        el.setRangeText('\n', el.selectionStart, el.selectionEnd, 'end');
+                        setText(el.value);
+                      } else {
+                        setText((current) => `${current}\n`);
+                      }
+                    }
+                    return;
+                  }
                   (e as unknown as { preventDefault?: () => void }).preventDefault?.();
                   void handleSend();
                 }}
