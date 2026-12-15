@@ -254,9 +254,13 @@ function Header({ lang, setLang, t }: { lang: "en" | "ko"; setLang: (l: "en" | "
             </span>
           </button>
           <ThemeToggle labels={{ light: t.theme.light, dark: t.theme.dark }} />
-          <Link href="/download" className="btn btn-primary btn-small" aria-label={t.hero.cta}>
-            <span className="sm:hidden">{t.hero.ctaShort}</span>
-            <span className="hidden sm:inline">{t.hero.cta}</span>
+          <Link
+            href="/download"
+            className="btn btn-primary btn-small"
+            aria-label={t.hero.cta}
+            style={{ padding: "0.62rem 1rem" }}
+          >
+            <Icon name="download" size={16} />
           </Link>
         </div>
       </div>
