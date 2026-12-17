@@ -1,5 +1,3 @@
-import { fetch as expoFetch } from 'expo/fetch';
-import { File } from 'expo-file-system';
 import * as ImagePicker from 'expo-image-picker';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { Platform } from 'react-native';
@@ -48,8 +46,12 @@ type CloudinaryResult = {
 
 const MAX_IMAGE_EDGE = 1600;
 const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
+export const MAX_BATCH_MEDIA = 4;
 
-export async function pickMedia(preferred?: 'image' | 'video'): Promise<PickedMedia | null> {
+export async function pickMediaBatch(
+  preferred: 'image' | 'video' | undefined,
+  limit = MAX_BATCH_MEDIA
+): Promise<PickedMedia[]> {
   // In a browser the photo library is a file picker: there is no permission to
   // request, and the web implementation always reports granted anyway.
   if (Platform.OS !== 'web') {
@@ -61,27 +63,36 @@ export async function pickMedia(preferred?: 'image' | 'video'): Promise<PickedMe
     mediaTypes: preferred === 'image' ? ['images'] : preferred === 'video' ? ['videos'] : ['images', 'videos'],
     quality: 0.8,
     videoMaxDuration: 60,
+    allowsMultipleSelection: true,
+    selectionLimit: Math.max(1, limit),
   });
-  if (res.canceled) return null;
-  const asset = res.assets?.[0];
-  if (!asset) return null;
-  if (asset.type !== 'image' && asset.type !== 'video') {
-    throw new Error('errors.unsupportedFileType');
-  }
-  if (asset.type === 'video' && (asset.fileSize ?? 0) > MAX_VIDEO_BYTES) {
-    throw new Error('errors.videoTooLarge');
-  }
+  if (res.canceled) return [];
 
-  return {
-    uri: asset.uri,
-    type: asset.type,
-    mimeType: asset.mimeType,
-    fileName: asset.fileName,
-    fileSize: asset.fileSize,
-    width: asset.width,
-    height: asset.height,
-    duration: asset.duration,
-  };
+  const out: PickedMedia[] = [];
+  for (const asset of (res.assets ?? []).slice(0, limit)) {
+    if (asset.type !== 'image' && asset.type !== 'video') {
+      throw new Error('errors.unsupportedFileType');
+    }
+    if (asset.type === 'video' && (asset.fileSize ?? 0) > MAX_VIDEO_BYTES) {
+      throw new Error('errors.videoTooLarge');
+    }
+    out.push({
+      uri: asset.uri,
+      type: asset.type,
+      mimeType: asset.mimeType,
+      fileName: asset.fileName,
+      fileSize: asset.fileSize,
+      width: asset.width,
+      height: asset.height,
+      duration: asset.duration,
+    });
+  }
+  return out;
+}
+
+export async function pickMedia(preferred?: 'image' | 'video'): Promise<PickedMedia | null> {
+  const [first] = await pickMediaBatch(preferred, 1);
+  return first ?? null;
 }
 
 async function compressImage(media: PickedMedia): Promise<PickedMedia> {
@@ -108,93 +119,203 @@ async function requestSignature(mediaType: 'image' | 'video'): Promise<Signature
   return data as Signature;
 }
 
-async function uploadToCloudinary(media: PickedMedia, signal?: AbortSignal): Promise<CloudinaryResult> {
-  const sig = await requestSignature(media.type);
-  const cloudName = sig.cloud_name || env.cloudinaryCloudName;
-  const body = new FormData();
-  const fileName = media.fileName || `chat.${media.type === 'image' ? 'jpg' : 'mp4'}`;
-  if (Platform.OS === 'web') {
-    // The browser picker and the canvas compressor both hand back a `blob:`
-    // URL, and expo-file-system has no web build — so read the bytes the
-    // browser already holds instead of wrapping the URL in a File.
-    const blob = await (await fetch(media.uri)).blob();
-    body.append('file', blob, fileName);
-  } else {
-    // Expo SDK 58 fetch requires a Blob/File part — the old RN { uri } object is rejected.
-    body.append('file', new File(media.uri), fileName);
-  }
-  body.append('api_key', sig.api_key);
-  body.append('timestamp', String(sig.timestamp));
-  body.append('public_id', sig.public_id);
-  body.append('signature', sig.signature);
+type UploadStage = 'preparing' | 'uploading' | 'sending';
 
-  const res = await expoFetch(
-    `https://api.cloudinary.com/v1_1/${cloudName}/${media.type}/upload`,
-    { method: 'POST', body, signal }
-  );
-  const result = (await res.json()) as CloudinaryResult;
-  if (!res.ok || !result.secure_url) {
-    throw new Error(result.error?.message || `Upload failed (${res.status})`);
-  }
-  return result;
+export type UploadedMedia = {
+  type: 'image' | 'video';
+  metadata: {
+    provider: 'cloudinary';
+    public_id: string;
+    url: string;
+    thumbnail_url: string;
+    width: number;
+    height: number;
+    duration: number | null;
+    bytes: number | null;
+    format: string | null;
+    mime: string | null;
+  };
+};
+
+type UploadOptions = {
+  onStage?: (stage: UploadStage) => void;
+  /** Real byte progress of the network upload, 0–100. */
+  onProgress?: (percent: number) => void;
+  signal?: AbortSignal;
+};
+
+function uploadToCloudinary(
+  media: PickedMedia,
+  sig: Signature,
+  opts: UploadOptions
+): Promise<CloudinaryResult> {
+  return new Promise((resolve, reject) => {
+    const cloudName = sig.cloud_name || env.cloudinaryCloudName;
+    const fileName = media.fileName || `chat.${media.type === 'image' ? 'jpg' : 'mp4'}`;
+    const mime = media.mimeType || (media.type === 'image' ? 'image/jpeg' : 'video/mp4');
+    const xhr = new XMLHttpRequest();
+    let settled = false;
+    let blobPromise: Promise<Blob> | null = null;
+
+    const finish = (fn: () => void) => {
+      if (settled) return;
+      settled = true;
+      opts.signal?.removeEventListener('abort', onAbort);
+      fn();
+    };
+    const onAbort = () => {
+      xhr.abort();
+      finish(() => reject(new Error('aborted')));
+    };
+
+    xhr.open('POST', `https://api.cloudinary.com/v1_1/${cloudName}/${media.type}/upload`);
+    xhr.timeout = 10 * 60 * 1000;
+    if (xhr.upload) {
+      xhr.upload.onprogress = (event) => {
+        if (event.lengthComputable && event.total > 0) {
+          opts.onProgress?.(Math.max(0, Math.min(100, Math.round((event.loaded / event.total) * 100))));
+        }
+      };
+    }
+    xhr.onload = () => {
+      let result = {} as CloudinaryResult;
+      try {
+        result = JSON.parse(xhr.responseText || '{}') as CloudinaryResult;
+      } catch {
+        // handled below as an invalid response
+      }
+      if (xhr.status >= 200 && xhr.status < 300 && result.secure_url) {
+        opts.onProgress?.(100);
+        finish(() => resolve(result));
+      } else {
+        finish(() => reject(new Error(result.error?.message || `Upload failed (${xhr.status})`)));
+      }
+    };
+    xhr.onerror = () => finish(() => reject(new Error('Network request failed')));
+    xhr.ontimeout = () => finish(() => reject(new Error('Upload timed out')));
+    xhr.onabort = () => finish(() => reject(new Error('aborted')));
+
+    if (opts.signal?.aborted) {
+      finish(() => reject(new Error('aborted')));
+      return;
+    }
+    opts.signal?.addEventListener('abort', onAbort, { once: true });
+
+    if (Platform.OS === 'web') {
+      // The browser picker and the canvas compressor both hand back a `blob:`
+      // URL, so send the bytes the browser already holds. XMLHttpRequest is
+      // used instead of fetch because only XHR exposes upload progress.
+      blobPromise = fetch(media.uri).then((r) => r.blob());
+      blobPromise.then((blob) => {
+        if (settled) return;
+        const body = new FormData();
+        body.append('file', blob, fileName);
+        body.append('api_key', sig.api_key);
+        body.append('timestamp', String(sig.timestamp));
+        body.append('public_id', sig.public_id);
+        body.append('signature', sig.signature);
+        xhr.send(body);
+      }).catch((e) => finish(() => reject(e)));
+    } else {
+      const body = new FormData();
+      // React Native's FormData understands this file descriptor and streams
+      // the file without loading a 50 MB video into JS memory.
+      body.append('file', { uri: media.uri, name: fileName, type: mime } as unknown as Blob);
+      body.append('api_key', sig.api_key);
+      body.append('timestamp', String(sig.timestamp));
+      body.append('public_id', sig.public_id);
+      body.append('signature', sig.signature);
+      xhr.send(body);
+    }
+  });
 }
 
-export async function sendPickedMedia(
+/**
+ * Compress (images only) and upload one picked file. Progress values are real
+ * network bytes from XHR; compression is reported as an indeterminate stage.
+ */
+export async function uploadMedia(media: PickedMedia, opts: UploadOptions = {}): Promise<UploadedMedia> {
+  opts.onStage?.('preparing');
+  const prepared =
+    Platform.OS === 'web' ? await compressImage(media).catch(() => media) : await compressImage(media);
+  if (opts.signal?.aborted) throw new Error('aborted');
+
+  opts.onStage?.('uploading');
+  opts.onProgress?.(0);
+  const sig = await requestSignature(prepared.type);
+  if (opts.signal?.aborted) throw new Error('aborted');
+  const uploaded = await uploadToCloudinary(prepared, sig, opts);
+  const cloudName = sig.cloud_name || env.cloudinaryCloudName;
+
+  return {
+    type: prepared.type,
+    metadata: {
+      provider: 'cloudinary',
+      public_id: uploaded.public_id,
+      url: uploaded.secure_url,
+      thumbnail_url:
+        prepared.type === 'video'
+          ? `https://res.cloudinary.com/${cloudName}/video/upload/so_0/${uploaded.public_id}.jpg`
+          : uploaded.secure_url,
+      width: uploaded.width ?? prepared.width,
+      height: uploaded.height ?? prepared.height,
+      duration: uploaded.duration ?? prepared.duration ?? null,
+      bytes: uploaded.bytes ?? prepared.fileSize ?? null,
+      format: uploaded.format ?? null,
+      mime: prepared.mimeType ?? null,
+    },
+  };
+}
+
+/** Insert one media message, or a single album message for 2–4 uploaded items. */
+export async function sendMediaMessage(
   convId: string,
-  media: PickedMedia,
-  opts?: { onProgress?: (p: number) => void; signal?: AbortSignal },
+  items: UploadedMedia[],
+  opts: { body?: string | null; replyToId?: string | null } = {}
 ): Promise<Message> {
+  if (!items.length) throw new Error('errors.unsupportedFileType');
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error('errors.notSignedIn');
 
-  const tick = (p: number) => { opts?.onProgress?.(p); };
-
-  // The canvas compressor is best-effort in a browser: if a codec it needs is
-  // missing, sending the original beats failing the send.
-  const prepared =
-    Platform.OS === 'web' ? await compressImage(media).catch(() => media) : await compressImage(media);
-  tick(25);
-  if (opts?.signal?.aborted) throw new Error('aborted');
-
-  const uploaded = await uploadToCloudinary(prepared, opts?.signal);
-  tick(60);
-  if (opts?.signal?.aborted) throw new Error('aborted');
-  const cloudName = env.cloudinaryCloudName;
-
-  const metadata = {
-    provider: 'cloudinary',
-    public_id: uploaded.public_id,
-    url: uploaded.secure_url,
-    // Cloudinary can render a video poster by requesting a .jpg of the first frame.
-    thumbnail_url:
-      prepared.type === 'video'
-        ? `https://res.cloudinary.com/${cloudName}/video/upload/so_0/${uploaded.public_id}.jpg`
-        : uploaded.secure_url,
-    width: uploaded.width ?? prepared.width,
-    height: uploaded.height ?? prepared.height,
-    duration: uploaded.duration ?? prepared.duration ?? null,
-    bytes: uploaded.bytes ?? prepared.fileSize ?? null,
-    format: uploaded.format ?? null,
-    mime: prepared.mimeType ?? null,
-  };
-
-  tick(90);
-  if (opts?.signal?.aborted) throw new Error('aborted');
+  const row = items.length === 1
+    ? {
+        kind: items[0].type,
+        body: opts.body ?? null,
+        metadata: items[0].metadata,
+      }
+    : {
+        kind: 'album',
+        body: opts.body ?? null,
+        metadata: {
+          items: items.map((item) => ({ ...item.metadata, type: item.type })),
+        },
+      };
 
   const { data, error } = await supabase
     .from('messages')
     .insert({
       conversation_id: convId,
       sender_id: user.id,
-      kind: prepared.type,
-      body: null,
-      metadata,
+      reply_to_id: opts.replyToId ?? null,
+      ...row,
     })
     .select()
     .single();
   if (error) throw error;
-  tick(100);
   return data as Message;
+}
+
+/** Kept for any single-media caller: uploads one file then posts it. */
+export async function sendPickedMedia(
+  convId: string,
+  media: PickedMedia,
+  opts?: { onProgress?: (p: number) => void; signal?: AbortSignal },
+): Promise<Message> {
+  const uploaded = await uploadMedia(media, {
+    signal: opts?.signal,
+    onProgress: opts?.onProgress,
+  });
+  return sendMediaMessage(convId, [uploaded]);
 }
 
 export async function searchGifs(query: string): Promise<GifResult[]> {
@@ -239,4 +360,44 @@ export function mediaUrl(m: Message): string | null {
   const meta = m.metadata ?? {};
   const url = meta.url ?? meta.secure_url;
   return typeof url === 'string' && url ? url : null;
+}
+
+export type MessageMediaItem = {
+  url: string;
+  kind: 'image' | 'video' | 'gif';
+  poster: string | null;
+  duration: number | null;
+};
+
+/**
+ * Every playable/viewable item in a message. Albums return their grid items in
+ * order; a normal image/video/GIF returns one item. Used by both the bubble and
+ * the full-screen gallery so their indices can never disagree.
+ */
+export function messageMediaItems(m: Message): MessageMediaItem[] {
+  if (m.kind === 'album') {
+    const items = Array.isArray(m.metadata?.items) ? m.metadata.items : [];
+    const out: MessageMediaItem[] = [];
+    for (const item of items) {
+      const url = item?.url ?? item?.secure_url;
+      if (typeof url !== 'string' || !url) continue;
+      const isVideo = item?.type === 'video';
+      out.push({
+        url,
+        kind: isVideo ? 'video' : 'image',
+        poster: isVideo ? (item?.thumbnail_url ?? null) : null,
+        duration: item?.duration ?? null,
+      });
+    }
+    return out;
+  }
+  if (m.kind !== 'image' && m.kind !== 'video' && m.kind !== 'gif') return [];
+  const url = mediaUrl(m);
+  if (!url) return [];
+  return [{
+    url,
+    kind: m.kind,
+    poster: m.kind === 'video' ? (m.metadata?.thumbnail_url ?? null) : null,
+    duration: m.metadata?.duration ?? null,
+  }];
 }

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo } from 'react';
+import { View } from 'react-native';
 import { Stack, DefaultTheme, DarkTheme, ThemeProvider as NavigationThemeProvider } from 'expo-router';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
@@ -9,6 +10,7 @@ import { ThemeProvider, useTheme } from '@/design/theme';
 import { LanguageProvider } from '@/i18n/language';
 import { observeNotificationResponses } from '@/lib/notifications';
 import { installWebFocusRing } from '@/lib/webFocus';
+import { UpdateBanner } from '@/ui/UpdateBanner';
 // Teaches the browser build what `Alert.alert` means; must load before any
 // screen can raise one.
 import '@/lib/webDialogs';
@@ -49,20 +51,23 @@ function AppNavigator() {
 
   return (
     <NavigationThemeProvider value={navTheme}>
-      <Stack screenOptions={{ headerShown: false, animation: 'fade' }}>
-        {/* Pushed over the tabs so opening/closing the editor never swaps
-            navigators (no blank frame). Deliberately unanimated: the editor is
-            a utility, not a place you travel to. */}
-        <Stack.Screen
-          name="profile"
-          options={{
-            animation: 'none',
-            // The editor guards its own dismissals (unsaved changes), so the
-            // iOS swipe gesture must not pop it behind that prompt's back.
-            gestureEnabled: false,
-          }}
-        />
-      </Stack>
+      <View style={{ flex: 1 }}>
+        <Stack screenOptions={{ headerShown: false, animation: 'fade' }}>
+          {/* Pushed over the tabs so opening/closing the editor never swaps
+              navigators (no blank frame). Deliberately unanimated: the editor is
+              a utility, not a place you travel to. */}
+          <Stack.Screen
+            name="profile"
+            options={{
+              animation: 'none',
+              // The editor guards its own dismissals (unsaved changes), so the
+              // iOS swipe gesture must not pop it behind that prompt's back.
+              gestureEnabled: false,
+            }}
+          />
+        </Stack>
+        <UpdateBanner />
+      </View>
     </NavigationThemeProvider>
   );
 }

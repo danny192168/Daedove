@@ -29,6 +29,8 @@ type Props = {
   /** Copy is only offered when the message has text to copy. */
   onCopy?: () => void;
   canCopy?: boolean;
+  onSelectText?: () => void;
+  canSelectText?: boolean;
   onTranslate?: () => void;
   canTranslate?: boolean;
   translating?: boolean;
@@ -124,6 +126,8 @@ export function MessageActionsSheet({
   onReact,
   onCopy,
   canCopy = false,
+  onSelectText,
+  canSelectText = false,
   onTranslate,
   canTranslate = false,
   translating = false,
@@ -284,6 +288,9 @@ export function MessageActionsSheet({
           <SheetRow icon="reply" label={tr('shared.reply')} onPress={() => run(onReply)} />
           {canCopy ? (
             <SheetRow icon="copy" label={tr('shared.copy')} onPress={() => run(onCopy)} />
+          ) : null}
+          {canSelectText ? (
+            <SheetRow icon="edit" label={tr('shared.selectText')} onPress={() => run(onSelectText)} />
           ) : null}
           {canUnsend ? (
             <SheetRow icon="trash" label={tr('shared.unsend')} onPress={() => run(onUnsend)} />

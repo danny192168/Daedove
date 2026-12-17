@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   FlatList,
   Modal,
+  Platform,
   StyleSheet,
   useWindowDimensions,
   View,
@@ -16,7 +17,7 @@ import { Text } from './Text';
 import { Pressable } from './Pressable';
 import { useTheme } from '@/design/theme';
 import { useLanguage } from '@/i18n/language';
-import { mediaUrl } from '@/lib/media';
+import { mediaUrl, messageMediaItems, type MessageMediaItem } from '@/lib/media';
 import type { Message } from '@/lib/chat';
 
 const MAX_WIDTH = 260;
@@ -59,7 +60,7 @@ export function MediaBubble({
 }: {
   message: Message;
   /** Opens the media gallery for this bubble's message (index resolved by id). */
-  onMediaPress?: () => void;
+  onMediaPress?: (itemIndex?: number) => void;
   /** Same actions sheet as a text bubble, so media can be reacted to/replied. */
   onLongPress?: () => void;
 }) {
@@ -68,6 +69,16 @@ export function MediaBubble({
   const [viewerOpen, setViewerOpen] = useState(false);
   const [imageFailed, setImageFailed] = useState(false);
   const [posterLoaded, setPosterLoaded] = useState(false);
+
+  if (message.kind === 'album') {
+    return (
+      <AlbumBubble
+        message={message}
+        onMediaPress={onMediaPress}
+        onLongPress={onLongPress}
+      />
+    );
+  }
 
   const url = mediaUrl(message);
   if (!url) return null;
@@ -84,7 +95,7 @@ export function MediaBubble({
     <View>
       <Pressable
         onPress={() => {
-          if (onMediaPress) onMediaPress();
+          if (onMediaPress) onMediaPress(0);
           else setViewerOpen(true);
         }}
         onLongPress={onLongPress}
@@ -239,6 +250,170 @@ export function MediaBubble({
   );
 }
 
+/** A tight mosaic for 2–4 photos/videos; each tile opens the gallery at its own index. */
+function AlbumBubble({
+  message,
+  onMediaPress,
+  onLongPress,
+}: {
+  message: Message;
+  onMediaPress?: (itemIndex?: number) => void;
+  onLongPress?: () => void;
+}) {
+  const t = useTheme();
+  const { t: tr } = useLanguage();
+  const items = messageMediaItems(message).slice(0, 4);
+  if (!items.length) return null;
+
+  const W = MAX_WIDTH;
+  const G = 2;
+  const count = items.length;
+  const half = (W - G) / 2;
+
+  let tiles: { item: MessageMediaItem; index: number; width: number; height: number }[] = [];
+  let rows: number[][] = [];
+  let height = 0;
+
+  if (count === 2) {
+    height = 170;
+    tiles = [
+      { item: items[0], index: 0, width: half, height },
+      { item: items[1], index: 1, width: half, height },
+    ];
+    rows = [[0, 1]];
+  } else if (count === 3) {
+    height = 180;
+    const big = 160;
+    const small = W - G - big;
+    tiles = [
+      { item: items[0], index: 0, width: big, height },
+      { item: items[1], index: 1, width: small, height: (height - G) / 2 },
+      { item: items[2], index: 2, width: small, height: (height - G) / 2 },
+    ];
+    rows = [[0], [1, 2]];
+  } else {
+    const tileH = 104;
+    height = tileH * 2 + G;
+    tiles = items.map((item, index) => ({
+      item,
+      index,
+      width: half,
+      height: tileH,
+    }));
+    rows = [[0, 1], [2, 3]];
+  }
+
+  if (count === 3) {
+    return (
+      <Pressable
+        onLongPress={onLongPress}
+        delayLongPress={280}
+        accessibilityLabel={tr('chats.messageActionsA11y')}
+        style={{ width: W, height, flexDirection: 'row', gap: G, borderRadius: 10, overflow: 'hidden', backgroundColor: t.colors.surfaceSunk }}
+      >
+        <AlbumTile tile={tiles[0]} onPress={() => onMediaPress?.(0)} onLongPress={onLongPress} />
+        <View style={{ width: tiles[1].width, gap: G }}>
+          <AlbumTile tile={tiles[1]} onPress={() => onMediaPress?.(1)} onLongPress={onLongPress} />
+          <AlbumTile tile={tiles[2]} onPress={() => onMediaPress?.(2)} onLongPress={onLongPress} />
+        </View>
+      </Pressable>
+    );
+  }
+
+  return (
+    <Pressable
+      onLongPress={onLongPress}
+      delayLongPress={280}
+      accessibilityLabel={tr('chats.messageActionsA11y')}
+      style={{ width: W, height, gap: G, borderRadius: 10, overflow: 'hidden', backgroundColor: t.colors.surfaceSunk }}
+    >
+      {rows.map((row, ri) => (
+        <View key={ri} style={{ flexDirection: 'row', gap: G, flex: count === 4 || count === 2 ? 1 : undefined, height: count === 4 || count === 2 ? undefined : tiles[row[0]].height }}>
+          {row.map((ti) => (
+            <AlbumTile
+              key={ti}
+              tile={tiles[ti]}
+              onPress={() => onMediaPress?.(ti)}
+              onLongPress={onLongPress}
+            />
+          ))}
+        </View>
+      ))}
+    </Pressable>
+  );
+}
+
+function AlbumTile({
+  tile,
+  onPress,
+  onLongPress,
+}: {
+  tile: { item: MessageMediaItem; index: number; width: number; height: number };
+  onPress: () => void;
+  onLongPress?: () => void;
+}) {
+  const t = useTheme();
+  const { t: tr } = useLanguage();
+  const [failed, setFailed] = useState(false);
+  const { item, width, height } = tile;
+  const isVideo = item.kind === 'video';
+  const src = isVideo ? (item.poster ?? item.url) : item.url;
+  const duration = formatDuration(item.duration);
+
+  return (
+    <Pressable
+      onPress={onPress}
+      onLongPress={onLongPress}
+      delayLongPress={280}
+      accessibilityRole="button"
+      accessibilityLabel={isVideo ? (duration ? tr('shared.playVideoA11y', { duration }) : tr('shared.video')) : tr('shared.photo')}
+      style={{ width, height, backgroundColor: t.colors.surfaceSunk }}
+    >
+      {failed ? (
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+          <Icon name={isVideo ? 'film' : 'images'} size={26} color="rgba(255,255,255,0.45)" />
+        </View>
+      ) : (
+        <Image
+          source={src}
+          style={{ width: '100%', height: '100%' }}
+          contentFit="cover"
+          transition={100}
+          onError={() => setFailed(true)}
+        />
+      )}
+      {isVideo ? (
+        <>
+          <View
+            pointerEvents="none"
+            style={{
+              position: 'absolute',
+              left: 0, right: 0, top: 0, bottom: 0,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <View
+              style={{
+                width: 34, height: 34, borderRadius: 17,
+                alignItems: 'center', justifyContent: 'center',
+                backgroundColor: 'rgba(19,16,13,0.60)',
+              }}
+            >
+              <Icon name="play" size={18} color="#FFFFFF" />
+            </View>
+          </View>
+          {duration ? (
+            <View pointerEvents="none" style={{ position: 'absolute', left: 6, bottom: 6, borderRadius: 4, paddingHorizontal: 5, paddingVertical: 2, backgroundColor: 'rgba(19,16,13,0.78)' }}>
+              <Text variant="micro" color="#FFFFFF" mono>{duration}</Text>
+            </View>
+          ) : null}
+        </>
+      ) : null}
+    </Pressable>
+  );
+}
+
 function CloseButton({ onPress, label }: { onPress: () => void; label: string }) {
   const insets = useSafeAreaInsets();
   return (
@@ -277,7 +452,7 @@ function FullscreenImage({ url, onClose, showClose = true }: { url: string; onCl
       ) : (
         <Image
           source={url}
-          style={StyleSheet.absoluteFill}
+          style={{ width: '100%', height: '100%' }}
           contentFit="contain"
           transition={120}
           onLoad={() => setLoaded(true)}
@@ -410,6 +585,12 @@ function FullscreenVideo({
   });
 
   const loading = status === 'idle' || status === 'loading';
+  // The native video surface paints black before its first frame, and browsers
+  // may refuse autoplay. Keep the poster above it until there is actually a
+  // moving picture (or a ready native frame) to show.
+  const posterVisible = !!poster && status !== 'error' && (
+    loading || (Platform.OS === 'web' && !playing && position === 0)
+  );
 
   const retry = useCallback(async () => {
     setPlaybackError(null);
@@ -495,6 +676,16 @@ function FullscreenVideo({
         // above the video on Android; a SurfaceView would cover them.
         surfaceType="textureView"
       />
+
+      {posterVisible ? (
+        <Image
+          source={poster!}
+          style={StyleSheet.absoluteFill}
+          contentFit="contain"
+          transition={0}
+          pointerEvents="none"
+        />
+      ) : null}
 
       {/* Tap anywhere to toggle, unless a control above claims the touch. */}
       <Pressable
@@ -682,7 +873,7 @@ export function MediaGallery({
   onChange: (i: number) => void;
 }) {
   const { t: tr } = useLanguage();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const listRef = useRef<FlatList<GalleryItem>>(null);
 
   if (!items.length) return null;
@@ -715,7 +906,7 @@ export function MediaGallery({
             if (items[next] && next !== active) onChange(next);
           }}
           renderItem={({ item, index: i }) => (
-            <View style={{ width, flex: 1 }}>
+            <View style={{ width, height }}>
               {item.kind === 'video' ? (
                 i === active ? (
                   <FullscreenVideo

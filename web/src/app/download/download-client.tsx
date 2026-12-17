@@ -124,7 +124,7 @@ export function DownloadClient() {
       <header className="sticky top-0 z-40 border-b border-line bg-canvas">
         <div className="container flex h-16 items-center justify-between">
           <Link href="/" className="flex items-center gap-2.5 text-ink">
-            <Dove size={26} fill={0.72} title="Daedove" />
+            <Dove size={26} title="Daedove" />
             <span className="display text-[19px] leading-none">Daedove</span>
           </Link>
           <nav className="hidden items-center gap-8 text-sm text-muted md:flex">
@@ -274,7 +274,7 @@ export function DownloadClient() {
 
       <footer className="container flex flex-col gap-6 border-t border-line py-10 md:flex-row md:items-center md:justify-between">
         <div className="flex items-center gap-2.5">
-          <Dove size={24} fill={0.72} />
+          <Dove size={24} />
           <span className="display text-[17px] leading-none">Daedove</span>
         </div>
         <nav className="flex flex-wrap gap-x-7 gap-y-2 text-sm text-muted">

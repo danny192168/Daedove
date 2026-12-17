@@ -5,7 +5,7 @@ import { Button } from './Button';
 import { DoveMark } from './DoveMark';
 import { useTheme } from '@/design/theme';
 
-/** The dove on a tinted ground — empty states and first-run screens. */
+/** The full-colour seal on a sunk ground — empty states and first-run screens. */
 export function DoveBadge({ size = 40 }: { size?: number }) {
   const t = useTheme();
   return (
@@ -16,7 +16,7 @@ export function DoveBadge({ size = 40 }: { size?: number }) {
         borderRadius: size,
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: t.colors.accentTint,
+        backgroundColor: t.colors.surfaceSunk,
       }}
     >
       <DoveMark size={size * 0.9} />

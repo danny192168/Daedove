@@ -30,6 +30,7 @@ import { useLocalSearchParams, router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
+import Svg, { Circle } from 'react-native-svg';
 import { Screen } from '@/ui/Screen';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { Text } from '@/ui/Text';
@@ -39,6 +40,8 @@ import { familyFor, hasHangul, TABBAR_FLOAT } from '@/design/tokens';
 import { LIST_PANE_WIDTH, THREAD_MAX_WIDTH, useWideLayout } from '@/lib/layout';
 import { Avatar } from '@/ui/Avatar';
 import { IconButton } from '@/ui/IconButton';
+import { LinkifiedText } from '@/ui/LinkifiedText';
+import { LinkPreviewCard } from '@/ui/LinkPreviewCard';
 import { Field } from '@/ui/Field';
 import { ListRow } from '@/ui/ListRow';
 import { EmptyState } from '@/ui/EmptyState';
@@ -61,9 +64,11 @@ import { useUnreadStore } from '@/lib/unread';
 import { useOnlineUsers, useIsOnline } from '@/lib/presence';
 import { setActiveConversationId } from '@/lib/notifications';
 import {
-  pickMedia, sendPickedMedia, sendGifMessage, mediaUrl, type GifResult, type PickedMedia,
+  pickMediaBatch, uploadMedia, sendMediaMessage, sendGifMessage, messageMediaItems,
+  MAX_BATCH_MEDIA, type GifResult, type PickedMedia, type UploadedMedia,
 } from '@/lib/media';
 import { translateMessage } from '@/lib/translate';
+import { firstUrl } from '@/lib/links';
 import { hydrateQuery, persistQuery } from '@/lib/queryPersist';
 import { getCachedUserId, setCachedUserId } from '@/lib/session';
 import { rememberReaction } from '@/lib/reactionRecents';
@@ -116,9 +121,11 @@ const REPLY_SWIPE = 64;
  */
 function SwipeToReply({
   onReply,
+  disabled = false,
   children,
 }: {
   onReply: () => void;
+  disabled?: boolean;
   children: React.ReactNode;
 }) {
   const t = useTheme();
@@ -165,6 +172,12 @@ function SwipeToReply({
     ],
   }));
 
+  // Browsers already have native horizontal drag semantics (back/forward,
+  // text selection) and the pan recogniser competes with touch scrolling in
+  // mobile PWAs. Hover/keyboard actions cover the desktop affordance, so the
+  // swipe gesture is native-only.
+  if (Platform.OS === 'web' || disabled) return <View>{children}</View>;
+
   return (
     <View>
       <Animated.View
@@ -185,6 +198,162 @@ function SwipeToReply({
       <GestureDetector gesture={pan}>
         <Animated.View style={contentStyle}>{children}</Animated.View>
       </GestureDetector>
+    </View>
+  );
+}
+
+const HoverView = View as unknown as React.ComponentType<
+  Omit<React.ComponentProps<typeof View>, 'onFocus' | 'onBlur'> & {
+    onPointerEnter?: () => void;
+    onPointerLeave?: () => void;
+    onFocus?: (e: { target: { matches?: (selector: string) => boolean } | null }) => void;
+    onBlur?: (e: { currentTarget: { contains?: (node: unknown) => boolean } | null; relatedTarget?: unknown }) => void;
+  }
+>;
+
+/** Pointer/keyboard-only hover region. On phones this is just a plain View. */
+function HoverRegion({
+  onChange,
+  style,
+  children,
+}: {
+  onChange: (active: boolean) => void;
+  style?: React.ComponentProps<typeof View>['style'];
+  children: React.ReactNode;
+}) {
+  if (Platform.OS !== 'web') return <View style={style}>{children}</View>;
+  return (
+    <HoverView
+      style={style}
+      onPointerEnter={() => onChange(true)}
+      onPointerLeave={() => onChange(false)}
+      onFocus={(e) => {
+        // Only keyboard focus should reveal the toolbar; a mouse click focuses
+        // a button too, and :focus-visible is the browser's own distinction.
+        if (e.target?.matches?.(':focus-visible')) onChange(true);
+      }}
+      onBlur={(e) => {
+        if (!e.currentTarget?.contains?.(e.relatedTarget)) onChange(false);
+      }}
+    >
+      {children}
+    </HoverView>
+  );
+}
+
+function QuickAction({
+  icon,
+  label,
+  onPress,
+}: {
+  icon: IconName;
+  label: string;
+  onPress: () => void;
+}) {
+  const t = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={{
+        width: 32,
+        height: 32,
+        borderRadius: 16,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: t.colors.surface,
+        borderWidth: StyleSheet.hairlineWidth,
+        borderColor: t.colors.hairline,
+      }}
+    >
+      <Icon name={icon} size={16} color={t.colors.textSecondary} />
+    </Pressable>
+  );
+}
+
+type QueueStatus = 'ready' | 'preparing' | 'uploading' | 'done' | 'error';
+
+type QueuedMedia = PickedMedia & {
+  key: string;
+  status: QueueStatus;
+  /** Real upload percentage; null while compressing / before bytes move. */
+  progress: number | null;
+  uploaded?: UploadedMedia;
+  error?: string;
+};
+
+function UploadRing({
+  status,
+  progress,
+  size = 40,
+}: {
+  status: QueueStatus;
+  progress: number | null;
+  size?: number;
+}) {
+  const t = useTheme();
+  const stroke = 3;
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  const pct = Math.max(0, Math.min(100, progress ?? 0));
+
+  if (status === 'done') {
+    return (
+      <View
+        style={{
+          width: 26, height: 26, borderRadius: 13,
+          alignItems: 'center', justifyContent: 'center',
+          backgroundColor: t.colors.accentStrong,
+        }}
+      >
+        <Icon name="tick" size={15} color="#FFFFFF" strokeWidth={2.4} />
+      </View>
+    );
+  }
+
+  if (status === 'preparing') {
+    return (
+      <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+        <ActivityIndicator size="small" color="#FFFFFF" />
+      </View>
+    );
+  }
+
+  if (status === 'error') {
+    return (
+      <View
+        accessibilityLabel="Upload failed"
+        style={{
+          width: 28, height: 28, borderRadius: 14,
+          alignItems: 'center', justifyContent: 'center',
+          backgroundColor: t.colors.accentStrong,
+        }}
+      >
+        <Text variant="caption" color="#FFFFFF" style={{ fontWeight: '700' }}>!</Text>
+      </View>
+    );
+  }
+
+  return (
+    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+      <Svg width={size} height={size} style={{ position: 'absolute', transform: [{ rotate: '-90deg' }] }}>
+        <Circle cx={size / 2} cy={size / 2} r={r} stroke="rgba(255,255,255,0.30)" strokeWidth={stroke} fill="none" />
+        <Circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          stroke="#FFFFFF"
+          strokeWidth={stroke}
+          fill="none"
+          strokeDasharray={`${c} ${c}`}
+          strokeDashoffset={c - (c * pct) / 100}
+          strokeLinecap="round"
+        />
+      </Svg>
+      <Text variant="micro" color="#FFFFFF" mono style={{ fontSize: 9, lineHeight: 11 }}>
+        {Math.round(pct)}
+      </Text>
     </View>
   );
 }
@@ -318,6 +487,10 @@ function messagePreview(m: Message, tr: (key: string) => string): string {
   if (m.kind === 'image') return tr('chats.photo');
   if (m.kind === 'video') return tr('chats.video');
   if (m.kind === 'gif') return m.metadata?.title ?? tr('chats.gif');
+  if (m.kind === 'album') {
+    const n = messageMediaItems(m).length;
+    return n > 1 ? `${tr('chats.album')} · ${n}` : tr('chats.album');
+  }
   return tr('chats.message');
 }
 
@@ -674,11 +847,9 @@ function ChatView({
 
   const isSending = sendMutation.isPending;
   const [text, setText] = useState('');
-  const [uploading, setUploading] = useState(false);
-  /** Progress of the current media upload (0-100). */
-  const [uploadProgress, setUploadProgress] = useState(0);
-  /** The media currently being uploaded, for the Telegram-style progress row. */
-  const [uploadMedia, setUploadMedia] = useState<PickedMedia | null>(null);
+  /** Selected media waiting in the composer tray, with per-item upload state. */
+  const [queue, setQueue] = useState<QueuedMedia[]>([]);
+  const [uploadingBatch, setUploadingBatch] = useState(false);
   const uploadAbortRef = useRef<AbortController | null>(null);
   const [attachOpen, setAttachOpen] = useState(false);
   const [gifsOpen, setGifsOpen] = useState(false);
@@ -693,6 +864,10 @@ function ChatView({
 
   const [replyTo, setReplyTo] = useState<Message | null>(null);
   const [actionsFor, setActionsFor] = useState<Message | null>(null);
+  /** Message under the mouse / keyboard focus in a desktop browser. */
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
+  /** Message whose text is temporarily selectable with native handles. */
+  const [selectingId, setSelectingId] = useState<string | null>(null);
   const [translations, setTranslations] = useState<Record<string, string>>({});
   const [translatingId, setTranslatingId] = useState<string | null>(null);
   const [typingUsers, setTypingUsers] = useState<Map<string, { name: string }>>(
@@ -713,38 +888,30 @@ function ChatView({
 
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [galleryIndex, setGalleryIndex] = useState(0);
-  const galleryItems = useMemo<{ url: string; kind: string; poster: string | null; duration: number | null }[]>(() => {
+  const galleryItems = useMemo(() => {
     const items: { url: string; kind: string; poster: string | null; duration: number | null }[] = [];
-    for (const m of messages) {
-      if (m.kind !== 'image' && m.kind !== 'video' && m.kind !== 'gif') continue;
-      const url = mediaUrl(m);
-      if (!url) continue;
-      items.push({
-        url,
-        kind: m.kind,
-        poster: m.kind === 'video' ? (m.metadata?.thumbnail_url ?? null) : null,
-        duration: m.metadata?.duration ?? null,
-      });
-    }
+    for (const m of messages) items.push(...messageMediaItems(m));
     return items;
   }, [messages]);
 
-  const galleryIndexById = useMemo(() => {
+  const galleryBaseById = useMemo(() => {
     const map = new Map<string, number>();
-    let i = 0;
+    let offset = 0;
     for (const m of messages) {
-      if (m.kind === 'image' || m.kind === 'video' || m.kind === 'gif') {
-        const u = mediaUrl(m);
-        if (u) map.set(m.id, i++);
+      const items = messageMediaItems(m);
+      if (items.length) {
+        map.set(m.id, offset);
+        offset += items.length;
       }
     }
     return map;
   }, [messages]);
 
-  const openGallery = (messageId: string) => {
-    const i = galleryIndexById.get(messageId);
-    if (i == null) return;
-    setGalleryIndex(i);
+  const openGallery = (messageId: string, itemIndex = 0) => {
+    const base = galleryBaseById.get(messageId);
+    if (base == null) return;
+    const next = Math.min(galleryItems.length - 1, base + itemIndex);
+    setGalleryIndex(Math.max(0, next));
     setGalleryOpen(true);
   };
 
@@ -952,7 +1119,7 @@ function ChatView({
   // short pause or when the field is emptied.
   useEffect(() => {
     if (!typingChannelRef.current) return;
-    if (text.trim() && !isSending && !uploading) {
+    if (text.trim() && !isSending && !uploadingBatch) {
       void typingChannelRef.current.send(true, myName);
       if (typingTimerRef.current) clearTimeout(typingTimerRef.current);
       typingTimerRef.current = setTimeout(() => {
@@ -966,7 +1133,7 @@ function ChatView({
         typingTimerRef.current = null;
       }
     }
-  }, [text, isSending, uploading, myName]);
+  }, [text, isSending, uploadingBatch, myName]);
 
   /** Search is a panel, not a screen: back closes it before it leaves the chat. */
   const closeSearch = useCallback(() => {
@@ -1040,18 +1207,53 @@ function ChatView({
     return () => clearTimeout(timer);
   }, [convId, searchOpen, searchQuery]);
 
+  /** Pull one page of older messages when the user scrolls up near the top. */
+  const loadOlder = useCallback(async () => {
+    if (loadingOlder || !hasOlder) return;
+    const current = queryClient.getQueryData<Message[]>(['messages', convId]) ?? [];
+    const oldest = current.find((m) => m.seq > 0);
+    if (!oldest) return;
+    setLoadingOlder(true);
+    try {
+      const page = await listMessages(convId, 50, oldest.seq);
+      if (page.length < 50) setHasOlder(false);
+      if (page.length) {
+        queryClient.setQueryData<Message[]>(['messages', convId], (old: Message[] | undefined) => {
+          if (!old) return page;
+          const known = new Set(old.map((m) => m.id));
+          return [...page.filter((m) => !known.has(m.id)), ...old];
+        });
+      }
+    } catch {
+      // Keep `hasOlder` as-is so the next scroll retries.
+    } finally {
+      setLoadingOlder(false);
+    }
+  }, [convId, hasOlder, loadingOlder, queryClient]);
+
   async function handleSend() {
     const body = text.trim();
-    if (!body || isSending) return;
-    setText('');
-    setReplyTo(null);
-    const id = Crypto.randomUUID();
-    const createdAt = new Date().toISOString();
-    try {
-      await sendMutation.mutateAsync({ body, replyToId: replyTo?.id ?? null, id, createdAt });
-    } catch (e) {
-      console.warn('[CHAT] sendMessage failed:', e);
-      setText(body);
+    if ((!body && !queue.length) || isSending || uploadingBatch) return;
+
+    if (!queue.length) {
+      setText('');
+      setReplyTo(null);
+      const id = Crypto.randomUUID();
+      const createdAt = new Date().toISOString();
+      try {
+        await sendMutation.mutateAsync({ body, replyToId: replyTo?.id ?? null, id, createdAt });
+      } catch (e) {
+        console.warn('[CHAT] sendMessage failed:', e);
+        setText(body);
+      }
+      return;
+    }
+
+    // Text typed alongside media travels as the media caption in the same
+    // message; if the upload fails the text stays in the composer untouched.
+    const ok = await uploadBatchAndSend(body);
+    if (ok) {
+      setText((current) => (current === text ? '' : current));
     }
   }
 
@@ -1062,62 +1264,131 @@ function ChatView({
     setTimeout(() => listRef.current?.scrollToOffset({ offset: 0, animated: true }), 50);
   }
 
-  async function handlePick(type: 'image' | 'video') {
-    if (isSending || uploading) return;
+  async function handlePick(type: 'image' | 'video' | 'mixed') {
+    if (isSending || uploadingBatch) return;
     setAttachOpen(false);
-    const ctrl = new AbortController();
-    uploadAbortRef.current = ctrl;
-    setUploadProgress(0);
-    setUploading(true);
-
+    const remaining = MAX_BATCH_MEDIA - queue.length;
+    if (remaining <= 0) return;
     try {
-      const media = await pickMedia(type);
-      if (!media) { setUploading(false); return; }
-      setUploadMedia(media);
-
-      const uploaded = await sendPickedMedia(convId, media, {
-        onProgress: (p) => {
-          if (!ctrl.signal.aborted) setUploadProgress(p);
-        },
-        signal: ctrl.signal,
-      });
-
-      if (ctrl.signal.aborted) return;
-      appendMessage(uploaded);
+      const picked = await pickMediaBatch(type === 'mixed' ? undefined : type, remaining);
+      if (!picked.length) return;
+      setQueue((prev) => [
+        ...prev,
+        ...picked.slice(0, Math.max(0, MAX_BATCH_MEDIA - prev.length)).map((media) => ({
+          ...media,
+          key: Crypto.randomUUID(),
+          status: 'ready' as const,
+          progress: null,
+        })),
+      ]);
     } catch (e: any) {
-      if (e?.message === 'aborted' || ctrl.signal.aborted) {
-        // Cancelled by user.
-      } else {
-        Alert.alert(tr('chats.uploadFailed'), e?.message ?? tr('common.tryAgain'));
-      }
-    } finally {
-      setUploading(false);
-      setUploadProgress(0);
-      setUploadMedia(null);
-      uploadAbortRef.current = null;
+      Alert.alert(tr('chats.uploadFailed'), e?.message ?? tr('common.tryAgain'));
     }
   }
 
-  async function cancelUpload() {
-    const ctrl = uploadAbortRef.current;
-    if (!ctrl) return;
-    ctrl.abort();
-    setUploading(false);
-    setUploadProgress(0);
-    setUploadMedia(null);
+  function removeQueued(key: string) {
+    if (uploadingBatch) return;
+    setQueue((prev) => prev.filter((item) => item.key !== key));
+  }
+
+  function cancelUpload() {
+    uploadAbortRef.current?.abort();
+  }
+
+  /**
+   * Upload every queued item (at most two at a time), then insert one media
+   * message or one album. Items that already uploaded are reused on retry, so
+   * pressing Send again after a network hiccup never duplicates a Cloudinary
+   * asset.
+   */
+  async function uploadBatchAndSend(caption = ''): Promise<boolean> {
+    if (!queue.length) return true;
+    const batch = queue;
+    const ctrl = new AbortController();
+    uploadAbortRef.current = ctrl;
+    setUploadingBatch(true);
+    const uploadedByKey = new Map<string, UploadedMedia>();
+    for (const item of batch) if (item.uploaded) uploadedByKey.set(item.key, item.uploaded);
+
+    const setItem = (key: string, patch: Partial<QueuedMedia>) => {
+      setQueue((prev) => prev.map((x) => (x.key === key ? { ...x, ...patch } : x)));
+    };
+
+    let hadError = false;
+    let cursor = 0;
+    async function worker() {
+      while (true) {
+        if (ctrl.signal.aborted) return;
+        const index = cursor++;
+        if (index >= batch.length) return;
+        const item = batch[index];
+        if (item.uploaded) continue;
+        try {
+          setItem(item.key, { status: 'preparing', progress: null, error: undefined });
+          const uploaded = await uploadMedia(item, {
+            signal: ctrl.signal,
+            onStage: (stage) => setItem(item.key, {
+              status: stage === 'preparing' ? 'preparing' : 'uploading',
+              progress: stage === 'preparing' ? null : 0,
+            }),
+            onProgress: (percent) => setItem(item.key, { status: 'uploading', progress: percent }),
+          });
+          if (ctrl.signal.aborted) return;
+          uploadedByKey.set(item.key, uploaded);
+          setItem(item.key, { status: 'done', progress: 100, uploaded, error: undefined });
+        } catch (e: any) {
+          if (e?.message === 'aborted' || ctrl.signal.aborted) {
+            setItem(item.key, { status: 'ready', progress: null });
+            return;
+          }
+          hadError = true;
+          setItem(item.key, {
+            status: 'error',
+            progress: null,
+            error: e?.message ?? tr('common.tryAgain'),
+          });
+        }
+      }
+    }
+
+    await Promise.all([worker(), worker()]);
     uploadAbortRef.current = null;
+
+    if (ctrl.signal.aborted) {
+      setUploadingBatch(false);
+      return false;
+    }
+    if (hadError || batch.some((item) => !uploadedByKey.has(item.key))) {
+      setUploadingBatch(false);
+      Alert.alert(tr('chats.uploadFailed'), tr('common.tryAgain'));
+      return false;
+    }
+
+    try {
+      const ordered = batch.map((item) => uploadedByKey.get(item.key)!);
+      const sent = await sendMediaMessage(convId, ordered, {
+        body: caption || null,
+        replyToId: replyTo?.id ?? null,
+      });
+      appendMessage(sent);
+      setQueue([]);
+      if (replyTo) setReplyTo(null);
+      return true;
+    } catch (e: any) {
+      Alert.alert(tr('chats.uploadFailed'), e?.message ?? tr('common.tryAgain'));
+      return false;
+    } finally {
+      setUploadingBatch(false);
+    }
   }
 
   async function handleGif(gif: GifResult) {
-    if (isSending || uploading) return;
+    if (isSending || uploadingBatch) return;
     setGifsOpen(false);
-    setUploading(true);
     try {
       appendMessage(await sendGifMessage(convId, gif));
     } catch (e: any) {
       Alert.alert(tr('chats.couldNotSendGif'), e?.message ?? tr('common.tryAgain'));
-    } finally {
-      setUploading(false);
     }
   }
 
@@ -1227,30 +1498,6 @@ function ChatView({
     }
   }
 
-  /** Pull one page of older messages when the user scrolls up near the top. */
-  const loadOlder = useCallback(async () => {
-    if (loadingOlder || !hasOlder) return;
-    const current = queryClient.getQueryData<Message[]>(['messages', convId]) ?? [];
-    const oldest = current.find((m) => m.seq > 0);
-    if (!oldest) return;
-    setLoadingOlder(true);
-    try {
-      const page = await listMessages(convId, 50, oldest.seq);
-      if (page.length < 50) setHasOlder(false);
-      if (page.length) {
-        queryClient.setQueryData<Message[]>(['messages', convId], (old: Message[] | undefined) => {
-          if (!old) return page;
-          const known = new Set(old.map((m) => m.id));
-          return [...page.filter((m) => !known.has(m.id)), ...old];
-        });
-      }
-    } catch {
-      // Keep `hasOlder` as-is so the next scroll retries.
-    } finally {
-      setLoadingOlder(false);
-    }
-  }, [convId, hasOlder, loadingOlder, queryClient]);
-
   async function handleTranslate(m: Message) {
     if (!m.body?.trim()) return;
     setActionsFor(null);
@@ -1320,7 +1567,7 @@ function ChatView({
 
   function renderMessage(m: Message, index: number, data: Message[]) {
     const isMine = m.sender_id === me;
-    const hasMedia = (m.kind === 'image' || m.kind === 'video' || m.kind === 'gif') && !!mediaUrl(m);
+    const hasMedia = messageMediaItems(m).length > 0;
     const quoted = m.reply_to_id ? messages.find((x) => x.id === m.reply_to_id) : null;
     const translated = translations[m.id];
     const reactionList = reactions[m.id] ?? [];
@@ -1336,6 +1583,10 @@ function ChatView({
 
     const bubbleBg = hasMedia ? 'transparent' : (isMine ? t.colors.accentStrong : t.colors.surface);
     const bodyColor = isMine ? t.colors.onAccent : t.colors.text;
+
+    const showHoverActions = Platform.OS === 'web' && hoveredId === m.id;
+    const selecting = selectingId === m.id;
+    const previewHref = firstUrl(m.body);
 
     return (
       <View
@@ -1353,15 +1604,35 @@ function ChatView({
             <View style={{ width: 28 }} />
           )
         ) : null}
-        <View style={{ maxWidth: '78%', marginLeft: isMine ? 0 : 8, marginBottom: reactionList.length ? 12 : 0 }}>
-          {/* Bubble and reactions share one wrapper so the pills can straddle
-              the bubble's bottom edge. Swiping right replies to this message. */}
-          <SwipeToReply onReply={() => handleReply(m)}>
-          <View>
+        <View style={{ maxWidth: '78%', marginLeft: isMine ? 0 : 8 }}>
+          {/* Swiping right replies on touch devices. On desktop a hover/focus
+              toolbar floats into the gutter beside the bubble instead. */}
+          <SwipeToReply onReply={() => handleReply(m)} disabled={selecting}>
+          <HoverRegion
+            onChange={(active) => setHoveredId((cur) => (active ? m.id : cur === m.id ? null : cur))}
+            style={{ position: 'relative' }}
+          >
+          {showHoverActions ? (
+            <View
+              style={{
+                position: 'absolute',
+                top: 2,
+                ...(isMine ? { right: '100%', marginRight: 8 } : { left: '100%', marginLeft: 8 }),
+                flexDirection: 'row',
+                gap: 4,
+                zIndex: 5,
+              }}
+            >
+              <QuickAction icon="reply" label={tr('shared.reply')} onPress={() => handleReply(m)} />
+              <QuickAction icon="heart" label={tr('shared.react')} onPress={() => void handleReact(m, '❤️')} />
+              <QuickAction icon="more" label={tr('chats.messageActionsA11y')} onPress={() => setActionsFor(m)} />
+            </View>
+          ) : null}
           <Pressable
-            onLongPress={() => setActionsFor(m)}
+            onLongPress={selecting ? undefined : () => setActionsFor(m)}
             accessibilityLabel={tr('chats.messageActionsA11y')}
             style={{
+              ...(selecting && Platform.OS === 'web' ? ({ userSelect: 'text' } as object) : null),
               borderRadius: t.radius.xl,
               borderBottomRightRadius: isMine && isLastInGroup ? 6 : t.radius.xl,
               borderBottomLeftRadius: !isMine && isLastInGroup ? 6 : t.radius.xl,
@@ -1405,16 +1676,33 @@ function ChatView({
             ) : null}
 
             {hasMedia ? (
-              <MediaBubble
-                message={m}
-                onMediaPress={() => openGallery(m.id)}
-                onLongPress={() => setActionsFor(m)}
-              />
+              <>
+                <MediaBubble
+                  message={m}
+                  onMediaPress={(itemIndex = 0) => openGallery(m.id, itemIndex)}
+                  onLongPress={() => setActionsFor(m)}
+                />
+                {m.body?.trim() ? (
+                  <View style={{ paddingHorizontal: 6, paddingTop: 6, paddingBottom: 6, maxWidth: 260 }}>
+                    <LinkifiedText
+                      text={m.body ?? ''}
+                      variant="body"
+                      color={t.colors.text}
+                      selectable={selecting}
+                    />
+                    {previewHref ? <LinkPreviewCard href={previewHref} /> : null}
+                  </View>
+                ) : null}
+              </>
             ) : (
-              <View style={{ paddingHorizontal: 12, paddingTop: 8, paddingBottom: reactionList.length ? 20 : 6 }}>
-                <Text variant="body" color={bodyColor}>
-                  {m.body ?? ''}
-                </Text>
+              <View style={{ paddingHorizontal: 12, paddingTop: 8, paddingBottom: 6 }}>
+                <LinkifiedText
+                  text={m.body ?? ''}
+                  variant="body"
+                  color={bodyColor}
+                  selectable={selecting}
+                />
+                {previewHref ? <LinkPreviewCard href={previewHref} /> : null}
                 {translated ? (
                   <View
                     style={{
@@ -1432,9 +1720,13 @@ function ChatView({
                     >
                       {tr('chats.translated')}
                     </Text>
-                    <Text variant="body" color={bodyColor} style={{ marginTop: 2 }}>
-                      {translated}
-                    </Text>
+                    <LinkifiedText
+                      text={translated}
+                      variant="body"
+                      color={bodyColor}
+                      selectable={selecting}
+                      style={{ marginTop: 2 }}
+                    />
                   </View>
                 ) : null}
                 <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 4, marginTop: 3 }}>
@@ -1455,7 +1747,7 @@ function ChatView({
           {hasMedia ? (
             <View
               style={{
-                marginTop: reactionList.length ? 16 : 4,
+                marginTop: 4,
                 paddingHorizontal: 4,
                 flexDirection: 'row',
                 alignItems: 'center',
@@ -1476,20 +1768,17 @@ function ChatView({
           ) : null}
 
           {reactionList.length ? (
-            // Straddle the bubble's bottom-outer corner: half on the bubble,
-            // half hanging below, with a ring in the page colour so the pill
-            // reads as attached to the bubble rather than floating under it.
+            // Reactions own a row below the bubble/media, so a tall GIF or a
+            // video's timestamp never sits underneath a floating pill.
             <View
               style={{
-                position: 'absolute',
-                bottom: -12,
-                ...(isMine ? { right: 8 } : { left: 8 }),
+                marginTop: 6,
+                marginBottom: 2,
+                alignSelf: isMine ? 'flex-end' : 'flex-start',
                 flexDirection: 'row',
                 flexWrap: 'wrap',
                 gap: 4,
                 maxWidth: '100%',
-                zIndex: 2,
-                elevation: 2,
               }}
             >
               {reactionList.map((r) => (
@@ -1505,8 +1794,8 @@ function ChatView({
                     paddingHorizontal: 8,
                     borderRadius: 999,
                     backgroundColor: r.mine ? t.colors.accentTint : t.colors.surface,
-                    borderWidth: 2,
-                    borderColor: t.colors.bg,
+                    borderWidth: StyleSheet.hairlineWidth,
+                    borderColor: t.colors.hairline,
                   }}
                 >
                   <Text variant="caption">{r.emoji}</Text>
@@ -1515,7 +1804,7 @@ function ChatView({
               ))}
             </View>
           ) : null}
-          </View>
+          </HoverRegion>
           </SwipeToReply>
         </View>
       </View>
@@ -1529,6 +1818,7 @@ function ChatView({
     if (Platform.OS !== 'web') return;
     function onKey(e: KeyboardEvent) {
       if (e.key !== 'Escape') return;
+      if (selectingId) return setSelectingId(null);
       if (actionsFor) return setActionsFor(null);
       if (attachOpen) return setAttachOpen(false);
       if (gifsOpen) return setGifsOpen(false);
@@ -1537,9 +1827,9 @@ function ChatView({
     }
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [onClose, actionsFor, attachOpen, gifsOpen, searchOpen]);
+  }, [onClose, actionsFor, attachOpen, gifsOpen, searchOpen, selectingId]);
 
-  const canSend = !!text.trim() && !isSending && !uploading;
+  const canSend = (!!text.trim() || queue.length > 0) && !isSending && !uploadingBatch;
 
   return (
     <View style={{ flex: 1, backgroundColor: t.colors.bg, paddingTop: insets.top }}>
@@ -1824,6 +2114,30 @@ function ChatView({
             paddingBottom: keyboardOpen ? 8 : Math.max(insets.bottom, 8),
           }}
         >
+          {selectingId ? (
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                paddingHorizontal: 10,
+                paddingVertical: 7,
+                marginBottom: 8,
+                borderRadius: 10,
+                backgroundColor: t.colors.surface,
+                borderWidth: StyleSheet.hairlineWidth,
+                borderColor: t.colors.hairline,
+              }}
+            >
+              <Text variant="micro" color={t.colors.textSecondary} style={{ flex: 1 }}>
+                {tr('chats.selectTextHint')}
+              </Text>
+              <Pressable onPress={() => setSelectingId(null)} accessibilityRole="button" style={{ paddingHorizontal: 8, paddingVertical: 2 }}>
+                <Text variant="caption" color={t.colors.accent}>{tr('shared.done')}</Text>
+              </Pressable>
+            </View>
+          ) : null}
+
           {replyTo ? (
             <View
               style={{
@@ -1852,53 +2166,107 @@ function ChatView({
             </View>
           ) : null}
 
-          {uploadMedia ? (
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 10,
-                paddingHorizontal: 10,
-                paddingVertical: 8,
-                backgroundColor: t.colors.surface,
-                borderRadius: 10,
-                marginBottom: 8,
-              }}
-            >
-              <View style={{ width: 44, height: 44, borderRadius: 10, overflow: 'hidden', backgroundColor: t.colors.surfaceSunk }}>
-                {uploadMedia.type === 'video' ? (
-                  <Image source={{ uri: uploadMedia.uri }} style={StyleSheet.absoluteFill} contentFit="cover" />
-                ) : (
-                  <Image source={{ uri: uploadMedia.uri }} style={StyleSheet.absoluteFill} contentFit="cover" />
-                )}
-                {uploadMedia.type === 'video' ? (
-                  <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
-                    <Icon name="film" size={20} color="rgba(255,255,255,0.8)" />
-                  </View>
+          {queue.length ? (
+            <View style={{ marginBottom: 8 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6, paddingHorizontal: 2 }}>
+                <Text variant="micro" color={t.colors.textTertiary} mono>
+                  {uploadingBatch ? tr('chats.uploading') : `${queue.length} / ${MAX_BATCH_MEDIA}`}
+                </Text>
+                {uploadingBatch ? (
+                  <Pressable onPress={cancelUpload} accessibilityRole="button" accessibilityLabel={tr('common.cancel')} style={{ paddingVertical: 2, paddingHorizontal: 6 }}>
+                    <Text variant="micro" color={t.colors.accent}>{tr('common.cancel')}</Text>
+                  </Pressable>
                 ) : null}
               </View>
-              <View style={{ flex: 1, gap: 4 }}>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <Text variant="caption" color={t.colors.textSecondary} numberOfLines={1}>
-                    {uploadMedia.type === 'video' ? tr('chats.video') : tr('chats.photo')}
-                  </Text>
-                  <Text variant="micro" color={t.colors.textTertiary} mono>
-                    {Math.round(uploadProgress)}%
-                  </Text>
-                </View>
-                <View style={{ height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.12)', overflow: 'hidden' }}>
-                  <View style={{ width: `${Math.max(0, Math.min(100, uploadProgress))}%`, height: 6, backgroundColor: t.colors.accentStrong }} />
-                </View>
-              </View>
-              <Pressable onPress={cancelUpload} accessibilityLabel={tr('common.cancel')} style={{ padding: 4 }}>
-                <Icon name="close" size={18} color={t.colors.textSecondary} />
-              </Pressable>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                keyboardShouldPersistTaps="handled"
+                contentContainerStyle={{ gap: 8, paddingHorizontal: 1 }}
+              >
+                {queue.map((item) => {
+                  const busy = item.status === 'preparing' || item.status === 'uploading';
+                  return (
+                    <View
+                      key={item.key}
+                      style={{
+                        width: 64,
+                        height: 64,
+                        borderRadius: 10,
+                        overflow: 'hidden',
+                        backgroundColor: t.colors.surfaceSunk,
+                        borderWidth: StyleSheet.hairlineWidth,
+                        borderColor: item.status === 'error' ? t.colors.accent : t.colors.hairline,
+                      }}
+                    >
+                      <Image source={{ uri: item.uri }} style={StyleSheet.absoluteFill} contentFit="cover" />
+                      {item.type === 'video' && !busy && item.status !== 'error' ? (
+                        <View pointerEvents="none" style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(19,16,13,0.18)' }]}>
+                          <View style={{ width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(19,16,13,0.62)' }}>
+                            <Icon name="play" size={14} color="#FFFFFF" />
+                          </View>
+                        </View>
+                      ) : null}
+                      {busy || item.status === 'error' ? (
+                        <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(19,16,13,0.52)' }]}>
+                          <UploadRing status={item.status} progress={item.progress} size={38} />
+                        </View>
+                      ) : null}
+                      {item.status === 'done' ? (
+                        <View pointerEvents="none" style={{ position: 'absolute', right: 4, bottom: 4 }}>
+                          <UploadRing status="done" progress={100} />
+                        </View>
+                      ) : null}
+                      {!uploadingBatch && item.status !== 'preparing' && item.status !== 'uploading' ? (
+                        <Pressable
+                          onPress={() => removeQueued(item.key)}
+                          accessibilityRole="button"
+                          accessibilityLabel={tr('chats.removeMediaA11y')}
+                          style={{
+                            position: 'absolute',
+                            top: 3,
+                            right: 3,
+                            width: 20,
+                            height: 20,
+                            borderRadius: 10,
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            backgroundColor: 'rgba(19,16,13,0.72)',
+                          }}
+                        >
+                          <Icon name="close" size={12} color="#FFFFFF" />
+                        </Pressable>
+                      ) : null}
+                    </View>
+                  );
+                })}
+                {!uploadingBatch && queue.length < MAX_BATCH_MEDIA ? (
+                  <Pressable
+                    onPress={() => setAttachOpen(true)}
+                    accessibilityRole="button"
+                    accessibilityLabel={tr('chats.addMoreMediaA11y')}
+                    style={{
+                      width: 64,
+                      height: 64,
+                      borderRadius: 10,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      backgroundColor: t.colors.surfaceSunk,
+                      borderWidth: StyleSheet.hairlineWidth,
+                      borderColor: t.colors.hairline,
+                    }}
+                  >
+                    <Icon name="plus" size={20} color={t.colors.textSecondary} />
+                  </Pressable>
+                ) : null}
+              </ScrollView>
             </View>
           ) : null}
 
           <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
             <Pressable
               onPress={() => setAttachOpen(true)}
+              disabled={uploadingBatch || queue.length >= MAX_BATCH_MEDIA}
               accessibilityRole="button"
               accessibilityLabel={tr('chats.attachA11y')}
               style={{
@@ -1908,6 +2276,7 @@ function ChatView({
                 alignItems: 'center',
                 justifyContent: 'center',
                 backgroundColor: t.colors.surfaceSunk,
+                opacity: uploadingBatch || queue.length >= MAX_BATCH_MEDIA ? 0.45 : 1,
               }}
             >
               <Icon name="plus" size={22} color={t.colors.textSecondary} />
@@ -2065,8 +2434,7 @@ function ChatView({
             />
             <Text variant="heading" style={{ marginBottom: 14 }}>{tr('chats.sendSheetTitle')}</Text>
             <View style={{ flexDirection: 'row', gap: 12 }}>
-              <AttachOption icon="images" label={tr('chats.photoOption')} onPress={() => handlePick('image')} />
-              <AttachOption icon="video" label={tr('chats.videoOption')} onPress={() => handlePick('video')} />
+              <AttachOption icon="images" label={tr('chats.mediaOption')} onPress={() => handlePick('mixed')} />
               <AttachOption
                 icon="gif"
                 label={tr('chats.gifOption')}
@@ -2099,6 +2467,12 @@ function ChatView({
         onReact={(emoji) => { if (actionsFor) handleReact(actionsFor, emoji); }}
         onCopy={() => { if (actionsFor) void handleCopy(actionsFor); }}
         canCopy={!!actionsFor?.body?.trim()}
+        onSelectText={() => {
+          if (!actionsFor) return;
+          setSelectingId(actionsFor.id);
+          setActionsFor(null);
+        }}
+        canSelectText={!!actionsFor?.body?.trim()}
         onTranslate={() => { if (actionsFor) void handleTranslate(actionsFor); }}
         canTranslate={!!actionsFor?.body?.trim()}
         translating={!!actionsFor && translatingId === actionsFor.id}

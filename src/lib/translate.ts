@@ -8,7 +8,8 @@ import type { Language } from '@/i18n/language';
 export async function translateMessage(text: string, target: Language): Promise<string> {
   const source = text.trim();
   if (!source) return '';
-  const key = `${target}:${source}`;
+  // v2 invalidates partial translations cached before output-completeness checks.
+  const key = `v2:${target}:${source}`;
 
   const { data: cached } = await supabase
     .from('translation_cache')

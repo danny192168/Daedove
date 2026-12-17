@@ -105,11 +105,16 @@ nodes pass AA, tightest 5.15:1 light and 5.30:1 dark.
 
 ### Deliberate brand choices (recorded, not slop)
 
-- Vermilion (#C63624) is the only spot colour: the dove's beak, the primary
-  action, the wax seal on the hero asset, the unread pill/badge, the typing
-  indicator, the active tab indicator. One hue answers both "what do I press?"
-  and "what needs me?" — a second spot colour (tried marigold) muddied the
-  palette and was removed.
+- Vermilion (#C63624) is the only UI spot colour: the primary action, the wax
+  seal on the hero asset, the unread pill/badge, the typing indicator, the
+  active tab indicator. One hue answers both "what do I press?" and "what needs
+  me?" — a second UI spot colour (tried marigold) muddied the palette and was
+  removed.
+- The logo is the one fixed exception: the supplied seal is reproduced verbatim
+  in its own five inks — vermilion #CA3827, bone #F1EFE5, white #FEFEFE, amber
+  #F5AF37 (beak) and charcoal #1D1D1C. It is transparent outside the bubble and
+  needs no theme swap; components render it as-is rather than recolouring it to
+  the UI tokens.
 - Green means presence and nothing else — a dot on an avatar, either colour
   mode. It never colours text, never appears as a fill larger than the dot.
 - Bone (#F4F0E6) and charcoal (#1B1A18) are paper and ink, not "warm cream with
@@ -207,11 +212,16 @@ moment per surface — the typing indicator is the app's.
 
 ## Components
 
-Dove mark — one geometric drawing (body swoosh + raised wing, punched-out eye),
-shared byte-for-byte by `scripts/generate-brand.mjs`, `src/ui/DoveMark.tsx` and
-`web/src/components/dove.tsx`. Body takes the current ink; the beak takes the
-accent. Two size modes: glyph fill ~0.68 below 64px, splash fill 0.45 at hero
-scale, so the bird reads at 24px and breathes at 512px.
+Dove mark — the full-colour seal: a bone dove inside a vermilion speech bubble.
+Eight opaque paths in five inks (vermilion, bone, white, amber, charcoal) are
+defined once in `brand/dove.mjs` and mirrored to `web/src/lib/dove.mjs`; the
+generator, `src/ui/DoveMark.tsx` and `web/src/components/dove.tsx` all read that
+geometry. The mark is transparent outside the bubble and renders unchanged on
+bone and charcoal. `FILL` controls how much of its square the ink occupies: 0.82
+for inline marks, 0.72 for launcher tiles, 0.80 for small favicons, 0.60 for
+Android adaptive foregrounds and 0.50 for the splash. Opaque icon tiles sit on
+the paper canvas #F4F0E6; Android themed and notification icons use the bubble
+silhouette in white.
 
 Icons — Lucide, stroke 1.5, round caps and joins, 24-unit grid. One semantic
 layer per surface (`src/ui/Icon.tsx`, `web/src/components/icon.tsx`) so icon
@@ -372,7 +382,10 @@ onboarding and the `/profile` route behind "Edit profile"):
 - src/ui/Text.tsx (script-aware family resolution)
 - src/ui/Icon.tsx (Lucide semantic layer)
 - src/ui/DoveMark.tsx (shared mark)
+- brand/dove.mjs (mark geometry, inks, framing)
+- web/src/lib/dove.mjs (web copy of the mark geometry)
+- scripts/generate-brand.mjs (app icon, adaptive layers, splash, favicon, PWA icons)
 - web/src/app/globals.css (web design tokens + components)
 - web/tailwind.config.ts (web colour/radius/spacing map)
-- assets/brand/dove-*.svg (dove mark sources)
+- assets/brand/dove-*.svg (generated mark sources)
 - PRODUCT.md (product truth)

@@ -51,7 +51,7 @@ Mobile native (Expo, Android) plus web (Next.js landing → full web chat client
 ## Brand commitments
 
 - Name: Daedove
-- Mark: dove logo — ink body, accent beak, punched-out eye
+- Mark: full-colour seal — a bone dove in a vermilion speech bubble, with a white wing facet, amber beak and charcoal eye; transparent outside so it works on light and dark grounds
 - Design system: "Dove" — white canvas, near-black ink, one signal red (`#FF385C` fills, `#D32B61` for anything carrying text), hairlines instead of shadows, four radii (4/6/10/999)
 - Type: Outfit + Pretendard (Hangul) + CommitMono in the app; Excon leads display on the web
 - Icons: Lucide, stroke 1.5, one semantic layer per surface

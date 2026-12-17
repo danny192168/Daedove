@@ -17,6 +17,8 @@ import CircleCheck from 'lucide-react-native/icons/circle-check';
 import Compass from 'lucide-react-native/icons/compass';
 import Copy from 'lucide-react-native/icons/copy';
 import Dices from 'lucide-react-native/icons/dices';
+import Download from 'lucide-react-native/icons/download';
+import Ellipsis from 'lucide-react-native/icons/ellipsis';
 import Eye from 'lucide-react-native/icons/eye';
 import Film from 'lucide-react-native/icons/film';
 import Heart from 'lucide-react-native/icons/heart';
@@ -34,6 +36,7 @@ import NotebookText from 'lucide-react-native/icons/notebook-text';
 import Pencil from 'lucide-react-native/icons/pencil';
 import Play from 'lucide-react-native/icons/play';
 import Plus from 'lucide-react-native/icons/plus';
+import RefreshCw from 'lucide-react-native/icons/refresh-cw';
 import Reply from 'lucide-react-native/icons/reply';
 import RotateCcw from 'lucide-react-native/icons/rotate-ccw';
 import RotateCw from 'lucide-react-native/icons/rotate-cw';
@@ -127,6 +130,9 @@ const ICONS = {
   logIn: LogIn,
   info: Info,
   heart: Heart,
+  more: Ellipsis,
+  download: Download,
+  refresh: RefreshCw,
   edit: SquarePen,
   trash: Trash2,
   pencil: Pencil,

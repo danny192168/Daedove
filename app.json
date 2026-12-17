@@ -2,7 +2,7 @@
   "expo": {
     "name": "Daedove",
     "slug": "daedove",
-    "version": "2.2.1",
+    "version": "2.2.2",
     "orientation": "portrait",
     "scheme": "daedove",
     "userInterfaceStyle": "automatic",
@@ -84,7 +84,8 @@
       "policy": "appVersion"
     },
     "updates": {
-      "url": "https://u.expo.dev/6f73ca23-5815-4c79-bafd-228cd210fca7"
+      "url": "https://u.expo.dev/6f73ca23-5815-4c79-bafd-228cd210fca7",
+      "checkAutomatically": "NEVER"
     }
   }
 }
