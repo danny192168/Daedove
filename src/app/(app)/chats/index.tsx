@@ -1683,7 +1683,16 @@ function ChatView({
                   onLongPress={() => setActionsFor(m)}
                 />
                 {m.body?.trim() ? (
-                  <View style={{ paddingHorizontal: 6, paddingTop: 6, paddingBottom: 6, maxWidth: 260 }}>
+                  <View
+                    style={{
+                      paddingHorizontal: 6,
+                      paddingTop: 6,
+                      // Reactions straddle the bubble's bottom edge, so the
+                      // caption needs room to clear the pill.
+                      paddingBottom: reactionList.length ? 20 : 6,
+                      maxWidth: 260,
+                    }}
+                  >
                     <LinkifiedText
                       text={m.body ?? ''}
                       variant="body"
@@ -1695,7 +1704,15 @@ function ChatView({
                 ) : null}
               </>
             ) : (
-              <View style={{ paddingHorizontal: 12, paddingTop: 8, paddingBottom: 6 }}>
+              <View
+                style={{
+                  paddingHorizontal: 12,
+                  paddingTop: 8,
+                  // Extra bottom padding so the timestamp clears the reaction
+                  // pills straddling the bubble's bottom edge.
+                  paddingBottom: reactionList.length ? 20 : 6,
+                }}
+              >
                 <LinkifiedText
                   text={m.body ?? ''}
                   variant="body"
@@ -1744,10 +1761,63 @@ function ChatView({
             )}
           </Pressable>
 
+          {reactionList.length ? (
+            // Reactions straddle the bubble's bottom edge rather than floating
+            // below it: the row is pulled up by half a pill so the pills sit
+            // half on the bubble and half off, inset 8 from the outer corner.
+            // The bubble's extra bottom padding keeps its content clear.
+            <View
+              pointerEvents="box-none"
+              style={{
+                marginTop: -13,
+                alignSelf: 'stretch',
+                alignItems: isMine ? 'flex-end' : 'flex-start',
+                paddingHorizontal: 8,
+                zIndex: 2,
+              }}
+            >
+              <View
+                pointerEvents="box-none"
+                style={{
+                  flexDirection: 'row',
+                  flexWrap: 'wrap',
+                  justifyContent: isMine ? 'flex-end' : 'flex-start',
+                  gap: 4,
+                }}
+              >
+                {reactionList.map((r) => (
+                  <Pressable
+                    key={r.emoji}
+                    onPress={() => handleReact(m, r.emoji)}
+                    accessibilityLabel={tr('chats.toggleReactionA11y', { emoji: r.emoji })}
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 3,
+                      minHeight: 26,
+                      paddingHorizontal: 8,
+                      borderRadius: 999,
+                      backgroundColor: r.mine ? t.colors.accentTint : t.colors.surface,
+                      // A 2px page-background ring so the pill reads as attached
+                      // to the bubble where it overlaps, never as a floating chip.
+                      borderWidth: 2,
+                      borderColor: t.colors.bg,
+                    }}
+                  >
+                    <Text variant="caption">{r.emoji}</Text>
+                    <Text variant="micro" color={t.colors.textSecondary} mono>{r.count}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            </View>
+          ) : null}
+
           {hasMedia ? (
             <View
               style={{
-                marginTop: 4,
+                // With reactions the pills own the space just under the media,
+                // so the timestamp sits below them instead of under a pill.
+                marginTop: reactionList.length ? 8 : 4,
                 paddingHorizontal: 4,
                 flexDirection: 'row',
                 alignItems: 'center',
@@ -1764,44 +1834,6 @@ function ChatView({
                 {translatingId === m.id ? tr('chats.translating') : formatClock(m.created_at, language)}
               </Text>
               {isMine && showTicks ? renderTicks(m, 'plain') : null}
-            </View>
-          ) : null}
-
-          {reactionList.length ? (
-            // Reactions own a row below the bubble/media, so a tall GIF or a
-            // video's timestamp never sits underneath a floating pill.
-            <View
-              style={{
-                marginTop: 6,
-                marginBottom: 2,
-                alignSelf: isMine ? 'flex-end' : 'flex-start',
-                flexDirection: 'row',
-                flexWrap: 'wrap',
-                gap: 4,
-                maxWidth: '100%',
-              }}
-            >
-              {reactionList.map((r) => (
-                <Pressable
-                  key={r.emoji}
-                  onPress={() => handleReact(m, r.emoji)}
-                  accessibilityLabel={tr('chats.toggleReactionA11y', { emoji: r.emoji })}
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: 3,
-                    minHeight: 26,
-                    paddingHorizontal: 8,
-                    borderRadius: 999,
-                    backgroundColor: r.mine ? t.colors.accentTint : t.colors.surface,
-                    borderWidth: StyleSheet.hairlineWidth,
-                    borderColor: t.colors.hairline,
-                  }}
-                >
-                  <Text variant="caption">{r.emoji}</Text>
-                  <Text variant="micro" color={t.colors.textSecondary} mono>{r.count}</Text>
-                </Pressable>
-              ))}
             </View>
           ) : null}
           </HoverRegion>
